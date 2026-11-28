@@ -61,7 +61,7 @@
   ],
   "headers": [
     {
-      "source": "/(mireyaestrada|_template)/(.*)",
+      "source": "/(mireyaestrada|dylan|_template)/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
