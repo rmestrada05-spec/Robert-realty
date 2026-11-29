@@ -1,6 +1,16 @@
 {
   "redirects": [
     {
+      "source": "/dylan",
+      "destination": "/dylan/",
+      "permanent": false
+    },
+    {
+      "source": "/mireyaestrada",
+      "destination": "/mireyaestrada/",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [
         {
