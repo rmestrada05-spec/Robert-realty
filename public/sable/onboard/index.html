@@ -48,7 +48,9 @@
   .colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
   @media(max-width:520px){.colors{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .colors label{margin:0 0 6px}
-  .colors input[type=color]{width:100%;height:44px;padding:3px;cursor:pointer}
+  .colors input[type=color]{width:100%;height:44px;padding:3px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .colors input[type=color]:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+  .tap{letter-spacing:.08em;text-transform:none;color:var(--accent)}
   .contrast{font-size:13px;color:#8a3b2e;margin-top:10px}
   .preview{margin-top:22px}
   .cv{display:block;width:100%;height:auto;border:1px solid var(--hair)}
@@ -123,15 +125,15 @@
 
     <div class="step">Step 2 — Look</div>
     <h2>Your luxury brand</h2>
-    <p class="hint">Start from one of four palettes, or set your own colors below. This is how your site, email banner, cards and buyer packets will look.</p>
+    <p class="hint">Pick one of four palettes, then tap any color square below to fine-tune it. This is how your site, email banner, cards and buyer packets will look.</p>
     <label>Design</label>
     <div class="packs" id="layouts"></div>
     <label>Colors</label>
     <div class="packs" id="packs"></div>
     <div class="colors">
-      <div><label for="c-bg">Background</label><input type="color" id="c-bg"></div>
-      <div><label for="c-text">Text</label><input type="color" id="c-text"></div>
-      <div><label for="c-accent">Accent</label><input type="color" id="c-accent"></div>
+      <div><label for="c-bg">Background <span class="tap">tap to change</span></label><input type="color" id="c-bg"></div>
+      <div><label for="c-text">Text <span class="tap">tap to change</span></label><input type="color" id="c-text"></div>
+      <div><label for="c-accent">Accent <span class="tap">tap to change</span></label><input type="color" id="c-accent"></div>
     </div>
     <p class="contrast" id="contrast" hidden></p>
     <div class="preview" id="preview">
@@ -193,18 +195,10 @@
   function stop(text) { gate.innerHTML = `<p class="hint">${text}</p>`; }
 
   const DEMO = /YOUR-PROJECT/.test(window.SABLE.supabaseUrl);
-  let testUnlocked = false;
   async function boot() {
-    if (DEMO && !testUnlocked) {
-      gate.innerHTML = `<h2>Enter your access code</h2><p class="hint">Enter the code you were given.</p>
-        <input id="tcode" inputmode="numeric" autocomplete="off" style="max-width:220px;text-align:center;letter-spacing:.3em">
-        <br><button type="button" class="primary" id="tgo" style="max-width:220px">Unlock</button><p class="msg err" id="tmsg"></p>`;
-      $("tgo").onclick = () => {
-        if ($("tcode").value.trim() !== "1917") { $("tmsg").textContent = "That code didn't work."; return; }
-        testUnlocked = true;
-        boot();
-      };
-      return;
+    // Preview mode (before the database is connected): only reachable after /join checks a code on the server.
+    if (DEMO && sessionStorage.getItem("sable_preview") !== "1") {
+      return stop('Start at <a href="/join">sable.estate/join</a> with your access code.');
     }
     if (DEMO) {
       gate.hidden = true; form.hidden = false;

@@ -2,10 +2,10 @@
    color packs plus full color control. One canvas renderer draws the live preview
    and the downloadable kit, so what buyers see is exactly what they get. */
 window.SABLE_PACKS = [
-  { id: "onyx-bone",    name: "Onyx & Bone",      bg: "#121212", text: "#ebe7df", accent: "#a29d92" },
-  { id: "ivory-ink",    name: "Ivory & Ink",      bg: "#f4f1eb", text: "#1b1b1b", accent: "#6f6a62" },
-  { id: "graphite-linen", name: "Graphite & Linen", bg: "#2c2c2b", text: "#efebe3", accent: "#b3aa99" },
-  { id: "olive-stone",  name: "Deep Olive & Stone", bg: "#20251f", text: "#e7e3d8", accent: "#9c9786" },
+  { id: "onyx-bone",   name: "Onyx & Bone",     bg: "#121212", text: "#ebe7df", accent: "#a29d92" },
+  { id: "harbor-blue", name: "Harbor Blue",     bg: "#13233b", text: "#eef2f7", accent: "#8fa9c8" },
+  { id: "white-red",   name: "White & Red",     bg: "#fbfaf8", text: "#b3121d", accent: "#b9b9b9" },
+  { id: "espresso",    name: "Espresso & Sand", bg: "#2a1d15", text: "#efe6d8", accent: "#b08d6a" },
 ];
 
 window.SABLE_LAYOUTS = [
