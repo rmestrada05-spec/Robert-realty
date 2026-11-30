@@ -1,6 +1,17 @@
 {
   "redirects": [
     {
+      "source": "/eden",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/join",
+      "permanent": false
+    },
+    {
       "source": "/dylan",
       "destination": "/dylan/",
       "permanent": false
@@ -8,28 +19,6 @@
     {
       "source": "/mireyaestrada",
       "destination": "/mireyaestrada/",
-      "permanent": false
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "sable.estate"
-        }
-      ],
-      "destination": "/sable/",
-      "permanent": false
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.sable.estate"
-        }
-      ],
-      "destination": "/sable/",
       "permanent": false
     },
     {
@@ -60,10 +49,66 @@
     {
       "source": "/",
       "destination": "/contracts/",
-      "permanent": false
+      "permanent": false,
+      "missing": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/"
+    },
+    {
+      "source": "/join",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/start/"
+    },
+    {
+      "source": "/policies",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/policies/"
+    },
+    {
+      "source": "/welcome",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/welcome/"
+    },
+    {
+      "source": "/onboard",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/onboard/"
+    },
     {
       "source": "/leads",
       "destination": "/index.html"

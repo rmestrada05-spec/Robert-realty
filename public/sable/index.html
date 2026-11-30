@@ -3,45 +3,339 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sable</title>
-<meta name="description" content="The open house, reimagined.">
+<title>Sable — The off-market operating system</title>
+<meta name="description" content="For real estate investors who work directly with owners. One operator per county.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sable.estate/">
+<meta property="og:title" content="Sable — The off-market operating system">
+<meta property="og:description" content="For off-market real estate investors. One operator per county.">
+<meta property="og:image" content="https://sable.estate/sable/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4f3ef">
+<link rel="icon" href="/sable/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/sable/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300;14..32,400&family=DM+Mono:wght@300;400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300;14..32,400;14..32,500&family=DM+Mono:wght@300;400&display=swap">
+<script src="/sable/config.js"></script>
 <style>
   :root{
     --quartz:#f4f3ef; --ink:#14130f; --body:#48453d; --muted:#8c887e;
-    --hair:#e0ddd4; --accent:#9a7b3f;
+    --hair:#e0ddd4; --accent:#9a7b3f; --card:#fbfaf7;
     --sans:"Inter","Helvetica Neue",Arial,sans-serif;
     --mono:"DM Mono",ui-monospace,Menlo,monospace;
     color-scheme:light;
   }
   *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
   html,body{margin:0}
   body{background:var(--quartz); color:var(--body); font-family:var(--sans); font-weight:300;
-    font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased;
-    min-height:100vh; display:flex; align-items:center; justify-content:center;
-    padding:max(48px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-left))
-            max(48px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-right))}
-  .wrap{max-width:420px; text-align:center}
-  .stem{display:block; width:1.7px; height:52px; background:var(--ink); margin:0 auto 28px; border-radius:1px}
-  .mark{font-family:var(--sans); font-weight:200; font-size:30px; letter-spacing:-.035em; color:var(--ink); line-height:1}
-  h1{font-family:var(--sans); font-weight:200; font-size:clamp(26px,7vw,34px); letter-spacing:-.03em;
-    line-height:1.18; color:var(--ink); margin:46px 0 0}
-  p{color:var(--muted); font-size:15px; margin:18px auto 0; max-width:32ch}
-  .rule{height:1px; background:var(--hair); margin:40px auto; max-width:60px}
-  .foot{font-family:var(--mono); font-size:9.5px; letter-spacing:.26em; text-transform:uppercase; color:var(--muted)}
-  .foot a{color:var(--accent); text-decoration:none}
+    font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  button{font:inherit; color:inherit}
+  .wrap{max-width:720px; margin:0 auto; padding:0 24px}
+  header{padding:26px 0; display:flex; justify-content:space-between; align-items:center}
+  .logo{font-weight:200; font-size:22px; letter-spacing:-.035em; line-height:1; color:var(--ink); text-decoration:none}
+  .nav a{font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); text-decoration:none; margin-left:18px}
+  .nav a:hover{color:var(--ink)}
+  .mono{font-family:var(--mono)}
+
+  /* hero */
+  .hero{text-align:center; padding:64px 0 60px}
+  .stem{display:block; width:1.7px; height:56px; background:var(--ink); margin:0 auto 26px; border-radius:1px; transform-origin:top; animation:draw 1.1s cubic-bezier(.6,0,.2,1) both}
+  @keyframes draw{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  .hero .mark{font-weight:200; font-size:34px; letter-spacing:-.035em; color:var(--ink); line-height:1; animation:fade .9s .5s both}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+  h1{font-weight:200; font-size:clamp(30px,6.4vw,46px); letter-spacing:-.035em; line-height:1.12; color:var(--ink); margin:44px auto 0; max-width:16ch; animation:fade .9s .75s both}
+  .typed{font-family:var(--mono); font-size:13px; color:var(--body); margin-top:20px; min-height:22px; animation:fade .9s 1s both}
+  .typed .k{color:var(--muted)}
+  .caret{display:inline-block; width:7px; height:14px; background:var(--accent); vertical-align:-2px; margin-left:2px; animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .lede{color:var(--muted); font-size:17px; margin:18px auto 0; max-width:40ch; animation:fade .9s 1.1s both}
+  .ctas{margin-top:34px; animation:fade .9s 1.2s both}
+  .cta{display:inline-block; background:var(--ink); color:var(--quartz); text-decoration:none; padding:15px 30px; font-size:14px; letter-spacing:.04em; border:1px solid var(--ink); cursor:pointer; transition:transform .15s, background .15s}
+  .cta:hover{transform:translateY(-1px)}
+  .cta.ghost{background:transparent; color:var(--ink); margin-left:10px}
+  .cta[disabled]{opacity:.55; cursor:wait}
+  .small{font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin-top:18px}
+
+  section{padding:56px 0; border-top:1px solid var(--hair)}
+  .eyebrow{font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--accent); margin-bottom:14px}
+  h2{font-weight:200; font-size:clamp(24px,4.6vw,32px); letter-spacing:-.03em; color:var(--ink); line-height:1.2; margin:0 0 18px}
+  .reveal{opacity:0; transform:translateY(10px); transition:opacity .7s, transform .7s}
+  .reveal.in{opacity:1; transform:none}
+
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:28px 36px; margin-top:28px}
+  .grid h3{font-weight:400; font-size:15px; color:var(--ink); margin:0 0 6px}
+  .grid p{margin:0; font-size:14.5px}
+
+  /* county */
+  .county{display:grid; grid-template-columns:1fr 84px auto; gap:8px; margin-top:22px}
+  .county input, .stay input{font:inherit; font-size:15px; padding:13px 14px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:0; width:100%; min-width:0}
+  .county input:focus, .stay input:focus{outline:none; border-color:var(--ink)}
+  .county .cta{padding:13px 22px}
+  .result{font-family:var(--mono); font-size:13px; margin-top:16px; min-height:20px; color:var(--ink)}
+  .dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:1px}
+  .stay{display:none; grid-template-columns:1fr auto; gap:8px; margin-top:12px}
+  .stay.on{display:grid}
+  .hp{position:absolute; left:-9999px}
+
+  /* steps */
+  ol.steps{list-style:none; padding:0; margin:28px 0 0; counter-reset:s}
+  ol.steps li{counter-increment:s; display:grid; grid-template-columns:44px 1fr; padding:14px 0; border-bottom:1px solid var(--hair)}
+  ol.steps li::before{content:"0" counter(s); font-family:var(--mono); font-size:12px; color:var(--muted); padding-top:3px}
+
+  /* pricing */
+  .plans{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:28px}
+  .plan{border:1px solid var(--hair); padding:20px; background:var(--card); text-align:left; cursor:pointer; transition:border-color .2s, transform .2s}
+  .plan:hover{transform:translateY(-2px)}
+  .plan[aria-checked="true"]{border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
+  .plan .lbl{font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted)}
+  .plan .amt{font-weight:200; font-size:28px; color:var(--ink); letter-spacing:-.02em; margin-top:8px}
+  .plan .sub{font-size:13px; margin-top:4px}
+  .timeline{position:relative; margin:30px 0 8px; height:64px}
+  .timeline .rail{position:absolute; left:0; right:0; top:10px; height:1px; background:var(--hair)}
+  .tick{position:absolute; top:5px; transform:translateX(-50%); text-align:center; transition:left .45s cubic-bezier(.6,0,.2,1), opacity .3s}
+  .tick i{display:inline-block; width:11px; height:11px; border-radius:50%; background:var(--quartz); border:1px solid var(--ink)}
+  .tick:first-child i{background:var(--ink)}
+  .tick span{display:block; font-family:var(--mono); font-size:10px; color:var(--muted); margin-top:8px; white-space:nowrap}
+  .tick b{display:block; font-family:var(--mono); font-weight:400; font-size:11px; color:var(--ink)}
+  .sum{display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-top:22px}
+  .sum .t{font-size:14px}
+  .sum .t strong{font-weight:400; color:var(--ink)}
+  .fine{font-size:12.5px; color:var(--muted); margin-top:14px}
+
+  details{border-bottom:1px solid var(--hair); padding:16px 0}
+  summary{cursor:pointer; color:var(--ink); font-weight:400; font-size:15px; list-style:none; display:flex; justify-content:space-between}
+  summary::after{content:"+"; font-family:var(--mono); color:var(--muted); transition:transform .2s}
+  details[open] summary::after{transform:rotate(45deg)}
+  summary::-webkit-details-marker{display:none}
+  details p{font-size:14.5px; margin:10px 0 0}
+  footer{border-top:1px solid var(--hair); padding:36px 0 60px; font-size:12.5px; color:var(--muted)}
+  footer a{color:var(--muted)}
+  .disc{font-size:11.5px; line-height:1.6; margin-top:16px}
+
+  @media (max-width:640px){
+    .grid{grid-template-columns:1fr}
+    .plans{gap:8px}
+    .plan{padding:14px 12px}
+    .plan .lbl{font-size:9px; letter-spacing:.14em}
+    .plan .amt{font-size:21px}
+    .plan .sub{font-size:11.5px; line-height:1.4}
+    .cta.ghost{margin:10px 0 0}
+    .nav a:not(:last-child){display:none}
+    .county{grid-template-columns:1fr 72px}
+    .county .cta{grid-column:1/-1}
+    .tick span{font-size:9px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important; transition:none!important}
+    .reveal{opacity:1; transform:none}
+  }
 </style>
 </head>
 <body>
-  <div class="wrap">
+<div class="wrap">
+  <header>
+    <a class="logo" href="/" aria-label="Sable home">sable</a>
+    <nav class="nav"><a href="#pricing">Pricing</a><a href="/join">Member access</a></nav>
+  </header>
+
+  <div class="hero">
     <span class="stem" aria-hidden="true"></span>
     <div class="mark">sable</div>
-    <h1>The open house, reimagined.</h1>
-    <p>A white card on the counter. Buyers tap it. Every name lands in one place.</p>
-    <div class="rule"></div>
-    <p class="foot">For agents &middot; <a href="sms:+16617139667">661-713-9667</a></p>
+    <h1>The off-market operating system.</h1>
+    <div class="typed" aria-live="off"><span class="k">sable</span> <span id="typed"></span><span class="caret"></span></div>
+    <p class="lede">For real estate investors who work directly with owners. One operator per county.</p>
+    <div class="ctas"><a class="cta" href="#pricing">Get access</a></div>
+    <div class="small">Real estate investor education · Delivered digitally</div>
   </div>
+
+
+
+  <section id="county" class="reveal">
+    <div class="eyebrow">One operator per county</div>
+    <h2>Is your county open?</h2>
+    <form id="cform" class="county" autocomplete="off">
+      <input id="cty" placeholder="County" aria-label="County" required>
+      <input id="st" placeholder="TN" maxlength="2" aria-label="State" required style="text-transform:uppercase; text-align:center">
+      <button class="cta" type="submit">Check</button>
+    </form>
+    <div class="result" id="cres" aria-live="polite"></div>
+    <form id="stay" class="stay">
+      <input id="cemail" type="email" placeholder="you@email.com" aria-label="Email" required>
+      <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="cta" type="submit" style="padding:13px 22px">Keep me posted</button>
+    </form>
+  </section>
+
+  <section class="reveal">
+    <div class="eyebrow">How it works</div>
+    <h2>Buy, onboard, run.</h2>
+    <ol class="steps">
+      <li><span>Choose pay-in-full or a payment plan. Your one-time access code arrives by email.</span></li>
+      <li><span>Onboard at sable.estate/join and sign the license agreement.</span></li>
+      <li><span>Everything unlocks the moment you submit.</span></li>
+      <li><span>Updates and support come through your Sable email for as long as your license is active.</span></li>
+    </ol>
+  </section>
+
+  <section id="pricing" class="reveal">
+    <div class="eyebrow">Pricing</div>
+    <h2>One system. Pick how you pay.</h2>
+    <div class="plans" role="radiogroup" aria-label="Payment option">
+      <button class="plan" role="radio" data-plan="full" aria-checked="true"><div class="lbl">Pay in full</div><div class="amt">$10,000</div><div class="sub">One payment.</div></button>
+      <button class="plan" role="radio" data-plan="monthly" aria-checked="false"><div class="lbl">Sable Monthly</div><div class="amt">$2,000</div><div class="sub">today, then $200 a month</div></button>
+    </div>
+    <div class="timeline" id="tl" aria-hidden="true"><div class="rail"></div></div>
+    <div class="sum">
+      <div class="t" id="sumtxt"></div>
+      <button class="cta" id="pay">Pay $10,000</button>
+    </div>
+    <p class="fine" id="fine"></p>
+    <p class="fine">Questions first? <a href="mailto:team@sable.estate">team@sable.estate</a></p>
+  </section>
+
+  <section class="reveal">
+    <div class="eyebrow">Questions</div>
+    <details><summary>Is this a course or software?</summary><p>Both. Sable is a real estate investing education program delivered digitally, with licensed software tools.</p></details>
+    <details><summary>Do I need a real estate license?</summary><p>No. Licensed and unlicensed members get versions of the system built for their status. Some states regulate wholesaling or require a license or registration for parts of it; the system checks your state before your first deal.</p></details>
+    <details><summary>Do I need money to start?</summary><p>The program has a track for members starting with little capital and a track for members with capital. Real estate always carries risk, including the loss of earnest money.</p></details>
+    <details><summary>How does Sable Monthly work?</summary><p>$2,000 today unlocks everything. Then $200 a month to the same card until you've paid $10,000 total, and it stops on its own. Want to pay it off early? Email <a href="mailto:support@sable.estate">support@sable.estate</a> and we'll send a payoff link for your remaining balance. If a payment fails and isn't made good, access pauses until it is.</p></details>
+    <details><summary>Will I make money?</summary><p>We don't make income or earnings promises. Results depend on your effort, your market, and how you follow the law where you work.</p></details>
+    <details><summary>What's the refund policy?</summary><p>Before you access the materials, you can cancel for a full refund. Because the program is digital and delivered instantly, sales are final once your materials are revealed. <a href="/policies">Full policies</a>.</p></details>
+  </section>
+
+  <footer>
+    <div>Sable · <a href="mailto:support@sable.estate">support@sable.estate</a> · <a href="/policies">Policies</a> · <a href="/join">Member access</a></div>
+    <p class="disc">Sable is an educational program with software tools. It is not legal, tax, or financial advice, and Sable is not a law firm, brokerage, or lender. Sable makes no guarantee of income or results. Real estate and wholesaling laws vary by state; members are responsible for complying with the laws where they do business.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Hero: rotating typed line.
+  const lines = ["works while you sleep.", "keeps you organized.", "covers your county.", "grows with you."];
+  let li = 0;
+  async function typeLoop() {
+    const el = $("typed");
+    if (calm) { el.textContent = lines.join(" "); return; }
+    for (;;) {
+      const s = lines[li++ % lines.length];
+      for (let i = 1; i <= s.length; i++) { el.textContent = s.slice(0, i); await wait(42); }
+      await wait(1500);
+      for (let i = s.length; i >= 0; i--) { el.textContent = s.slice(0, i); await wait(18); }
+      await wait(250);
+    }
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  setTimeout(typeLoop, 1200);
+
+  // Scroll reveal.
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+
+  // County check.
+  let lastCounty = null;
+  $("st").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[^a-z]/gi, "").toUpperCase(); });
+  $("cform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const county = $("cty").value.trim().replace(/\s+county$/i, ""), state = $("st").value.trim().toUpperCase();
+    if (!county || state.length !== 2) return;
+    const res = $("cres"); res.innerHTML = '<span class="dot" style="background:var(--hair)"></span>checking ' + esc(county) + ", " + state + "…";
+    let status = "unknown";
+    try {
+      const r = await fetch("/api/sable-lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ county, state }) });
+      if (r.ok) status = (await r.json()).status || "unknown";
+    } catch {}
+    await wait(calm ? 0 : 500);
+    lastCounty = { county, state };
+    const msg = {
+      open: ["#5b8a5a", "Open right now. Leave your email and we'll hold your interest in it."],
+      taken: ["#a4553f", "Taken. Leave your email and we'll tell you when a neighboring county opens."],
+      unknown: ["var(--accent)", "Not on the map yet. Leave your email and we'll check it by hand."],
+    }[status] || [];
+    res.innerHTML = '<span class="dot" style="background:' + msg[0] + '"></span>' + esc(county) + " County, " + state + " · " + msg[1];
+    $("stay").classList.add("on");
+  });
+  $("stay").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!lastCounty) return;
+    const btn = e.submitter || e.target.querySelector("button"); btn.disabled = true;
+    try {
+      await fetch("/api/sable-lead", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...lastCounty, email: $("cemail").value, website: $("website").value }) });
+    } catch {}
+    $("stay").classList.remove("on");
+    $("cres").innerHTML += '<br><span class="dot" style="background:var(--ink)"></span>Got it. We\'ll be in touch.';
+  });
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // Pricing: plan picker + payment timeline.
+  const PLANS = {
+    full:   { today: 10000, monthly: 0,    n: 1, name: "Pay in full" },
+    monthly: { today: 2000, monthly: 200, n: 41, name: "Sable Monthly" },
+  };
+  const usd = (n) => "$" + n.toLocaleString("en-US");
+  const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+  const short = new Intl.DateTimeFormat("en-US", { month: "short" });
+  const my = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
+  let plan = "full";
+  function addMonths(d, m) { const x = new Date(d); const day = x.getDate(); x.setMonth(x.getMonth() + m); if (x.getDate() < day) x.setDate(0); return x; }
+  function render() {
+    const p = PLANS[plan], tl = $("tl"), now = new Date();
+    tl.querySelectorAll(".tick").forEach((t) => t.remove());
+    const long = p.n > 8;
+    if (long) {
+      const mid = document.createElement("div"); mid.className = "tick"; mid.style.left = "50%";
+      mid.innerHTML = "<i style=\"border-style:dashed\"></i><b>" + (p.n - 2) + " × " + usd(p.monthly) + "</b><span>monthly</span>";
+      tl.appendChild(mid);
+    }
+    for (let i = 0; i < p.n; i++) {
+      if (long && i !== 0 && i !== p.n - 1) continue;
+      const t = document.createElement("div"); t.className = "tick";
+      t.style.left = p.n === 1 ? "0%" : (i / (p.n - 1)) * 100 + "%";
+      if (i === 0) { t.style.transform = "none"; t.style.textAlign = "left"; }
+      const tight = tl.clientWidth < 520 && p.n > 4, edge = i === 0 || i === p.n - 1;
+      const when = i === 0 ? "today" : long ? my.format(addMonths(now, i)) : (tight && !edge ? short.format(addMonths(now, i)) : fmt.format(addMonths(now, i)));
+      t.innerHTML = "<i></i><b>" + (tight && !edge ? "&nbsp;" : usd(i === 0 ? p.today : p.monthly)) + "</b><span>" + when + "</span>";
+      if (i === p.n - 1 && p.n > 1) { t.style.transform = "translateX(-100%)"; t.style.textAlign = "right"; }
+      tl.appendChild(t);
+    }
+    const total = p.today + p.monthly * (p.n - 1);
+    $("sumtxt").innerHTML = p.n === 1 ? "<strong>" + usd(total) + "</strong> once. Done."
+      : "<strong>" + usd(total) + "</strong> total · " + usd(p.today) + " today, then " + usd(p.monthly) + "/mo for " + (p.n - 1) + " months · stops on its own";
+    $("pay").textContent = "Pay " + usd(p.today) + (p.n > 1 ? " today" : "");
+    $("fine").textContent = p.n === 1
+      ? "Card, or buy-now-pay-later at checkout where available. Many cards also let you split a big purchase into monthly payments in your card's app."
+      : "Your first payment unlocks everything. The rest charge monthly to the same card. Pay it off early anytime.";
+  }
+  document.querySelectorAll(".plan").forEach((b) => b.addEventListener("click", () => {
+    plan = b.dataset.plan;
+    document.querySelectorAll(".plan").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    render();
+  }));
+  render();
+  addEventListener("resize", () => { clearTimeout(window._rt); window._rt = setTimeout(render, 150); });
+
+  // Checkout: our Stripe endpoint first; a configured link second; email last.
+  $("pay").addEventListener("click", async () => {
+    const btn = $("pay"); btn.disabled = true; const label = btn.textContent; btn.textContent = "Opening checkout…";
+    try {
+      const r = await fetch("/api/sable-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
+      if (r.ok) { const { url } = await r.json(); if (url) { location.href = url; return; } }
+    } catch {}
+    const links = (window.SABLE && window.SABLE.buyLinks) || {};
+    if (links[plan] && !/YOUR-/.test(links[plan])) { location.href = links[plan]; return; }
+    location.href = "mailto:team@sable.estate?subject=" + encodeURIComponent("Sable access · " + PLANS[plan].name);
+    btn.disabled = false; btn.textContent = label;
+  });
+})();
+</script>
 </body>
 </html>
