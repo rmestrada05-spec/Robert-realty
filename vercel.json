@@ -71,6 +71,36 @@
   ],
   "rewrites": [
     {
+      "source": "/favicon.ico",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/favicon.ico"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/apple-touch-icon.png"
+    },
+    {
+      "source": "/apple-touch-icon-precomposed.png",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/apple-touch-icon.png"
+    },
+    {
       "source": "/join",
       "has": [
         {
