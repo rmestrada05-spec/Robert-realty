@@ -71,6 +71,16 @@
   ],
   "rewrites": [
     {
+      "source": "/favicon.svg",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/favicon.svg"
+    },
+    {
       "source": "/favicon.ico",
       "has": [
         {
