@@ -324,7 +324,7 @@
   render();
   addEventListener("resize", () => { clearTimeout(window._rt); window._rt = setTimeout(render, 150); });
 
-  // Checkout: our Stripe endpoint first; a configured link second; email last.
+  // Checkout: our Stripe endpoint first; a configured link second. Never opens email.
   $("pay").addEventListener("click", async () => {
     const btn = $("pay"); btn.disabled = true; const label = btn.textContent; btn.textContent = "Opening checkout…";
     try {
@@ -333,7 +333,9 @@
     } catch {}
     const links = (window.SABLE && window.SABLE.buyLinks) || {};
     if (links[plan] && !/YOUR-/.test(links[plan])) { location.href = links[plan]; return; }
-    location.href = "mailto:team@sable.estate?subject=" + encodeURIComponent("Sable access · " + PLANS[plan].name);
+    let note = document.getElementById("pay-note");
+    if (!note) { note = document.createElement("p"); note.id = "pay-note"; note.className = "fine"; note.setAttribute("role", "status"); btn.insertAdjacentElement("afterend", note); }
+    note.textContent = "Checkout is opening soon. Try again in a few minutes.";
     btn.disabled = false; btn.textContent = label;
   });
 })();
