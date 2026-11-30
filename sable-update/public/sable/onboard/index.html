@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>sable — onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="/sable/looks.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=DM+Mono&family=Bodoni+Moda:wght@400;500&family=Cormorant+Garamond:wght@400;500&family=Playfair+Display&family=Montserrat:wght@400;500&display=swap">
+<style>
+  :root{--quartz:#f4f3ef;--ink:#14130f;--body:#48453d;--muted:#8c887e;--hair:#e0ddd4;--accent:#9a7b3f;
+    --sans:"Inter","Helvetica Neue",Arial,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--quartz);color:var(--body);font-family:var(--sans);font-weight:300}
+  main{max-width:640px;margin:0 auto;padding:64px 24px 120px}
+  header{text-align:center;margin-bottom:56px}
+  .stem{width:1.7px;height:52px;background:var(--ink);margin:0 auto 28px;border-radius:1px}
+  .mark{font-weight:200;font-size:30px;letter-spacing:-.035em;color:var(--ink);line-height:1}
+  .step{font-family:var(--mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--accent);margin:56px 0 6px}
+  h2{font-weight:200;font-size:26px;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px}
+  .hint{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 20px}
+  ol.setup{padding-left:20px;margin:0 0 24px}ol.setup li{margin-bottom:8px}
+  label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+  input,textarea,select{width:100%;padding:13px 12px;border:1px solid var(--hair);background:#fff;font:400 15px var(--sans);color:var(--ink)}
+  textarea{min-height:90px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
+  .license{background:#fff;border:1px solid var(--hair);padding:18px;max-height:240px;overflow:auto;font-size:13px;line-height:1.7}
+  .adjcv{display:block;max-width:340px;width:100%;height:auto;max-height:420px;object-fit:contain;touch-action:none;cursor:grab;background:#1b1b1b}
+  .adjcv.dragging{cursor:grabbing}
+  .zoomrow label{margin:0;min-width:56px}
+  .zoomrow output{font:12px var(--mono);color:var(--muted);min-width:40px;text-align:right}
+  .zoomrow{display:flex;align-items:center;gap:12px;margin-top:12px;max-width:340px}
+  .zoomrow input[type=range]{flex:1;padding:0;border:0;background:none;height:44px}
+  .agree{margin-top:40px}
+  .agree a{color:#1a5fd0;text-decoration:underline}
+  dialog{max-width:560px;width:calc(100% - 32px);border:1px solid var(--hair);padding:24px;background:var(--quartz);color:var(--body)}
+  dialog::backdrop{background:rgba(20,19,15,.45)}
+  dialog .license{max-height:60vh}
+  dialog .primary{margin-top:20px}
+  .intro{border:1px solid var(--hair);background:#fff;padding:20px 20px 4px;margin-bottom:8px}
+  .check{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:14px;display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;color:var(--ink)}
+  .check input{width:auto;margin-top:3px}
+  .packs{display:flex;flex-wrap:wrap;gap:10px}
+  .pack{display:flex;align-items:center;gap:10px;border:1px solid var(--hair);background:#fff;padding:10px 14px;min-height:44px;cursor:pointer;font:400 14px var(--sans);color:var(--ink)}
+  .pack[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+  .pack i{display:inline-flex}.pack i b{width:12px;height:22px;margin-right:2px;border:1px solid rgba(0,0,0,.12)}
+  .colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+  @media(max-width:520px){.colors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .colors label{margin:0 0 6px}
+  .colors input[type=color]{width:100%;height:44px;padding:3px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .colors input[type=color]:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+  .tap{letter-spacing:.08em;text-transform:none;color:var(--accent)}
+  .contrast{font-size:13px;color:#8a3b2e;margin-top:10px}
+  .preview{margin-top:22px}
+  .cv{display:block;width:100%;height:auto;border:1px solid var(--hair)}
+  .cv-tall{max-width:360px}
+  .kit{display:grid;gap:18px;margin:28px 0}
+  .kit a.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-size:14px;margin-top:8px}
+  .building{display:flex;align-items:center;justify-content:center;gap:12px;padding:40px 0;color:var(--muted)}
+  .building i{width:1.7px;height:34px;background:var(--ink);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.2}}
+  @media(prefers-reduced-motion:reduce){.building i{animation:none}}
+  .pv-label{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .pv-sms{background:#f2f2f4;padding:14px;margin-top:10px}
+  .pv-bubble{background:#e5e5ea;color:#111;border-radius:16px;padding:9px 12px;font:14px/1.35 -apple-system,system-ui,sans-serif;max-width:80%}
+  :root{--f-display:'Playfair Display',Georgia,serif;--f-serif:'Cormorant Garamond',Georgia,serif;--f-caps:'Montserrat',sans-serif}
+  pre.block{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--hair);padding:16px;max-height:320px;overflow:auto;font:12.5px/1.6 var(--mono);color:var(--ink)}
+  button.copy{margin-top:10px;padding:12px 16px;border:1px solid var(--ink);background:transparent;color:var(--ink);font:400 14px var(--sans);cursor:pointer;min-height:44px}
+  button.primary{width:100%;margin-top:48px;padding:16px;border:0;background:var(--ink);color:var(--quartz);font:400 14px var(--sans);letter-spacing:.04em;cursor:pointer}
+  button.primary:disabled{opacity:.5;cursor:wait}
+  .msg{margin-top:18px;font-size:14px;min-height:22px}.err{color:#8a3b2e}
+  .center{text-align:center}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="stem"></div><div class="mark">sable</div></header>
+
+  <section id="gate" class="center"><p class="hint">Checking your access…</p></section>
+  <section id="done" hidden>
+    <div class="building" id="building"><i></i><span>Building your brand…</span></div>
+    <div id="kitwrap" hidden>
+      <div class="center"><h2>Your brand kit</h2><p class="hint">Your email banner and text banner, ready to use.</p></div>
+      <div class="kit">
+        <div><canvas id="kit-email" class="cv"></canvas><a class="dl" id="dl-email" download="email-banner.png">Download email banner</a></div>
+        <div><canvas id="kit-text" class="cv cv-tall"></canvas><a class="dl" id="dl-text" download="text-banner.png">Download text banner</a></div>
+      </div>
+    </div>
+    <div class="center"><h2>Your system is ready.</h2>
+    <p class="hint">Two blocks, in order. Paste block 1 into your Muse first, then block 2.</p></div>
+    <div class="step">Before you paste — your Muse account</div>
+    <ol class="hint setup">
+      <li>Create your Muse account at muse.ai with <strong>your Sable email</strong> (we send it to you after onboarding). Finish the age check with your own card or Facebook account.</li>
+      <li id="invite-li">Within 48 hours, open Settings → General → Redeem invite code and enter <strong id="muse-invite">your Sable invite code</strong>. That adds a bonus token grant to your account.</li>
+      <li>Paste block 1, then block 2, as your Muse's standing instructions.</li>
+    </ol>
+    <div class="step">Block 1 — Your profile</div>
+    <p class="hint">Everything from onboarding, written for your agent.</p>
+    <pre class="block" id="b1"></pre>
+    <button type="button" class="copy" data-for="b1">Copy block 1</button>
+    <div class="step">Block 2 — The system</div>
+    <p class="hint">The operating system and deal formula your agent runs. Licensed to you only; don't share it.</p>
+    <pre class="block" id="b2">Loading…</pre>
+    <button type="button" class="copy" data-for="b2">Copy block 2</button>
+  </section>
+
+  <form id="f" hidden novalidate>
+    <div class="intro"><h2>Set up your system</h2>
+      <p class="hint">Fill this out, then hit submit. Your brand kit and your Muse system prompt unlock right after.</p></div>
+    <div class="step">Step 1 — You</div>
+    <h2>The essentials</h2>
+    <p class="hint">That's all we need. Your territory, email, texting line and deal formula are handled on our side.</p>
+    <label for="name">Your name, as it should appear</label><input id="name" autocomplete="name" required>
+    <label for="phone_number">Your phone number</label><input id="phone_number" type="tel" autocomplete="tel" required>
+    <label class="check"><input type="checkbox" id="licensed"> I hold a real estate license</label>
+    <div id="licfields" hidden>
+      <p class="hint" style="margin-top:12px">Licensed wholesalers get a version of the system built around license-law disclosures and your brokerage.</p>
+      <label for="lic_number">License number</label><input id="lic_number" autocomplete="off">
+      <label for="lic_state">State that issued it</label><input id="lic_state" placeholder="e.g. Tennessee">
+      <label for="brokerage">Brokerage name</label><input id="brokerage">
+      <label for="broker_phone">Brokerage phone</label><input id="broker_phone" type="tel">
+    </div>
+
+    <div class="step">Step 2 — Look</div>
+    <h2>Your luxury brand</h2>
+    <p class="hint">Pick one of four palettes, then tap any color square below to fine-tune it. This is how your site, email banner, cards and buyer packets will look.</p>
+    <label>Design</label>
+    <div class="packs" id="layouts"></div>
+    <label>Colors</label>
+    <div class="packs" id="packs"></div>
+    <div class="colors">
+      <div><label for="c-bg">Background <span class="tap">tap to change</span></label><input type="color" id="c-bg"></div>
+      <div><label for="c-text">Text <span class="tap">tap to change</span></label><input type="color" id="c-text"></div>
+      <div><label for="c-accent">Accent <span class="tap">tap to change</span></label><input type="color" id="c-accent"></div>
+    </div>
+    <p class="contrast" id="contrast" hidden></p>
+    <div class="preview" id="preview">
+      <div class="pv-label">Email banner</div>
+      <canvas id="cv-email" class="cv" aria-label="Email banner preview"></canvas>
+      <div class="pv-label" style="margin-top:16px">Text banner</div>
+      <canvas id="cv-text" class="cv cv-tall" aria-label="Text banner preview"></canvas>
+    </div>
+    <label for="photo">Professional headshot (optional; leave empty for photo-free)</label>
+    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+    <div id="cropwrap" hidden>
+      <label>Adjust your photo for</label>
+      <div class="packs" id="adjtabs">
+        <button type="button" class="pack tab" data-kind="email" aria-pressed="true">Email banner</button>
+        <button type="button" class="pack tab" data-kind="text" aria-pressed="false">Text banner (iMessage)</button>
+      </div>
+      <p class="hint" style="margin:12px 0 10px">Each banner keeps its own framing. Drag to position, pinch or scroll to zoom.</p>
+      <canvas id="adjcv" class="adjcv" tabindex="0" aria-label="Adjust photo"></canvas>
+      <div class="zoomrow"><label for="zoom">Zoom</label><input type="range" id="zoom" min="1" max="4" step="0.01" value="1"></div>
+      <div class="zoomrow"><label for="rot">Rotate</label><input type="range" id="rot" min="-180" max="180" step="1" value="0"><output id="rotval">0°</output></div>
+      <div class="zoomrow"><button type="button" class="copy" id="rot90" style="margin:0">Rotate 90°</button><button type="button" class="copy" id="cropreset" style="margin:0">Reset</button></div>
+    </div>
+    <label for="photos">Extra photos for your brand, up to 3 (optional: lifestyle, you at a property)</label>
+    <input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+
+    <label class="check agree"><input type="checkbox" id="agree"> <span>I agree to the <a href="#" id="openlic">Sable System License</a>. Checking this box signs it as <strong data-f="name">your name</strong>.</span></label>
+    <button class="primary" id="submit" type="submit">Submit</button>
+    <div id="msg" class="msg"></div>
+  </form>
+  <dialog id="licdlg" aria-labelledby="lictitle">
+    <h2 id="lictitle">Sable System License</h2>
+    <div class="license">
+      <p><strong>Sable System License Agreement</strong> · Version SSLA-1.1</p>
+      <p>This Agreement is between Robert Michael Estrada, doing business as Sable ("Sable"), and the person whose name appears on the onboarding form ("you"). You accept it by checking the box on the onboarding form, which you agree is your electronic signature.</p>
+      <p><strong>1. What you're licensed.</strong> "The System" means the Sable System prompts (both versions), the Sable Field Manual and Contract Pack, the brand kit, and every update, guide, template, and file Sable provides. Sable grants you a personal, non-exclusive, non-transferable license to use the System to run your own real estate business. Sable keeps all ownership of the System. Nothing is sold to you but this license.</p>
+      <p><strong>2. Confidentiality.</strong> The System is Sable's confidential and proprietary information. You will keep it private and use it only in your own AI assistant and your own business. You will not share, post, publish, upload, sell, sublicense, give away, teach, screen-record, summarize for others, or otherwise disclose any part of it, in whole or in part, publicly or privately, to anyone, including in courses, coaching, communities, or social media. You will not use the System to build a competing product or train another product.</p>
+      <p><strong>3. Your copy is fingerprinted.</strong> You understand that your copy of the System is uniquely marked and logged to you, and that a copy traced to you is evidence that it was disclosed from your license.</p>
+      <p><strong>4. Damages for disclosure.</strong> Unauthorized disclosure causes Sable harm that is real but hard to measure: lost sales of a $10,000 product, devalued territories for other licensees, and loss of the System's exclusivity. So the parties agree, as a reasonable estimate of that harm and not as a penalty, that for each breach of Section 2 you will pay Sable liquidated damages of <strong>$25,000</strong>, and <strong>$50,000</strong> for any public disclosure (anywhere a member of the public can access it). Sable may also seek an injunction to stop the disclosure, and you will pay Sable's reasonable attorneys' fees and collection costs. Sable may also end your license immediately without refund.</p>
+      <p><strong>5. Your territory.</strong> Sable assigns you a territory so licensees don't compete in the same county. It's a business courtesy, not an exclusive legal right, and Sable may adjust it if you stop operating.</p>
+      <p><strong>6. No guarantees.</strong> Sable makes no promise of income, deals, or results. Results depend on your effort, market, and choices. Real estate involves risk, including the loss of earnest money.</p>
+      <p><strong>7. Your compliance.</strong> You are solely responsible for following every law that applies to you, including real estate licensing and wholesaling laws, disclosure requirements, contract law, and telemarketing and texting laws (including the TCPA and Do Not Call rules). The System is educational. It is not legal, tax, or financial advice, and Sable is not your lawyer, broker, or advisor.</p>
+      <p><strong>8. Payment and refunds.</strong> The license fee is due in full before access, unless you chose a Sable payment plan. On a payment plan, you get access after your first payment and agree to pay every remaining installment on schedule; if a payment fails and isn't made good, Sable may suspend your access and Sable services until it is, and the full unpaid balance remains owed. If you financed through a third-party lender, your loan is between you and that lender. Because the System is digital and delivered instantly on submission, all sales are final once your System is revealed.</p>
+      <p><strong>8A. Your Sable email and services.</strong> Your business email address runs on the Sable domain and is hosted by Sable, like a company email. Through it you receive System updates, prompt-adjustment support, and other Sable services. Sable administers that domain. If you breach this Agreement or miss a payment-plan installment, Sable may suspend the Sable email and any Sable-hosted services after notice to you. Your Muse account, your own contacts, and your own business records belong to you; Sable will not access or take over your Muse account. You can ask Sable to forward or export your Sable email when you leave in good standing.</p>
+      <p><strong>8B. Maintenance passkey.</strong> Your copy of the System contains a private maintenance passkey that is unique to you. It is part of the confidential System under Section 2.</p>
+      <p><strong>9. Limit of liability.</strong> The System is provided "as is." To the fullest extent allowed by law, Sable is not liable for indirect, incidental, or consequential damages, or for any deal, contract, fine, or claim arising from your business, and Sable's total liability to you will not exceed the license fee you paid.</p>
+      <p><strong>10. Ending the license.</strong> Sable may end your license if you breach this Agreement. Sections 2, 3, 4, 6, 7, 8, 9, and 11 survive the end of the license.</p>
+      <p><strong>11. General.</strong> Tennessee law governs this Agreement, and disputes will be resolved in the state or federal courts located in Davidson County, Tennessee. If any part is unenforceable, the rest stays in effect and the unenforceable part is limited only as much as needed. This is the entire agreement about the System and can be changed only in writing signed by Sable.</p>
+    </div>
+    <button type="button" class="primary" id="closelic">Close</button>
+  </dialog>
+</main>
+<script src="/sable/config.js"></script>
+<script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
+  const supa = createClient(window.SABLE.supabaseUrl, window.SABLE.supabaseAnonKey);
+  const $ = (id) => document.getElementById(id);
+  const gate = $("gate"), form = $("f"), done = $("done"), msg = $("msg");
+
+  function stop(text) { gate.innerHTML = `<p class="hint">${text}</p>`; }
+
+  const DEMO = /YOUR-PROJECT/.test(window.SABLE.supabaseUrl);
+  async function boot() {
+    // Preview mode (before the database is connected): only reachable after /join checks a code on the server.
+    if (DEMO && sessionStorage.getItem("sable_preview") !== "1") {
+      return stop('Start at <a href="/join">sable.estate/join</a> with your access code.');
+    }
+    if (DEMO) {
+      gate.hidden = true; form.hidden = false;
+      form.insertAdjacentHTML("afterbegin", '<p class="hint" style="border:1px solid var(--hair);padding:10px 12px;background:#fff">Preview mode: nothing you enter is saved.</p>');
+      return;
+    }
+    const { data: { session } } = await supa.auth.getSession();
+    if (!session) return stop('You need to sign in first. <a href="/join">Redeem your code</a>.');
+    const { data: buyer } = await supa.from("buyers").select("status").eq("user_id", session.user.id).maybeSingle();
+    if (!buyer || buyer.status !== "active") return stop("This account isn't active. Reply to your welcome email and we'll help.");
+    const { data: existing } = await supa.from("onboarding").select("answers").eq("user_id", session.user.id).maybeSingle();
+    gate.hidden = true;
+    if (existing) return reveal(existing.answers);
+    form.hidden = false;
+  }
+
+  const START = SABLE_PACKS[0];
+  const brand = { pack: START.id, ...START }; delete brand.id; delete brand.name;
+  const KEYS = ["bg", "text", "accent"];
+  brand.layout = "atelier";
+  $("layouts").innerHTML = SABLE_LAYOUTS.map((Lo) => `<button type="button" class="pack lay" data-layout="${Lo.id}" aria-pressed="false" title="${Lo.note}">${Lo.name}</button>`).join("");
+  $("layouts").addEventListener("click", (e) => {
+    const b = e.target.closest(".lay"); if (!b) return; brand.layout = b.dataset.layout; paintBrand(); drawAdj();
+  });
+  const photoImg = new Image(); let photoUrl = "";
+  const DOMAIN = window.SABLE.emailDomain || "yourdomain.com";
+  function cardData() {
+    const name = $("name").value.trim() || "Your Name";
+    return { brand, layout: brand.layout, name, phone: $("phone_number").value.trim() || "615-555-0100",
+      email: `${handle(name === "Your Name" ? "you" : name)}@${DOMAIN}`, img: photoUrl && photoImg.naturalWidth ? photoImg : null, adj };
+  }
+  let drawQueued = false;
+  function redraw() {
+    if (drawQueued) return; drawQueued = true;
+    requestAnimationFrame(() => { drawQueued = false; const d = cardData();
+      SableRender.draw($("cv-email"), "email", d); SableRender.draw($("cv-text"), "text", d); });
+  }
+  SableRender.fontsReady().then(redraw);
+  function paintBrand() {
+    redraw();
+    KEYS.forEach((k) => { $("c-" + k).value = brand[k]; });
+    const r = sableContrast(brand.bg, brand.text), w = $("contrast");
+    w.hidden = r >= 4.5; w.textContent = `Text and background are too close (${r.toFixed(1)}:1). Pick colors further apart so it stays readable.`;
+    document.querySelectorAll(".pack:not(.lay)").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.pack === brand.pack)));
+    document.querySelectorAll(".lay").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.layout === brand.layout)));
+  }
+  $("packs").innerHTML = SABLE_PACKS.map((P) =>
+    `<button type="button" class="pack" data-pack="${P.id}" aria-pressed="false"><i>${[P.bg, P.accent, P.text].map((c) => `<b style="background:${c}"></b>`).join("")}</i>${P.name}</button>`).join("");
+  $("packs").addEventListener("click", (e) => {
+    const b = e.target.closest(".pack"); if (!b) return;
+    const P = SABLE_PACKS.find((x) => x.id === b.dataset.pack);
+    KEYS.forEach((k) => { brand[k] = P[k]; }); brand.pack = P.id; paintBrand();
+  });
+  KEYS.forEach((k) => $("c-" + k).addEventListener("input", (e) => { brand[k] = e.target.value; brand.pack = "custom"; paintBrand(); }));
+  paintBrand();
+
+  function syncPreview() {
+    const name = $("name").value.trim() || "Your Name";
+    const vals = { name, first: name.split(" ")[0], handle: handle(name === "Your Name" ? "you" : name),
+      initials: name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
+      phone: $("phone_number").value.trim() || "615-555-0100" };
+    document.querySelectorAll("[data-f]").forEach((el) => { el.textContent = vals[el.dataset.f] ?? ""; });
+    redraw();
+  }
+  ["name", "phone_number"].forEach((id) => $(id).addEventListener("input", syncPreview));
+  $("openlic").addEventListener("click", (e) => { e.preventDefault(); $("licdlg").showModal(); });
+  $("closelic").addEventListener("click", () => $("licdlg").close());
+  $("licensed").addEventListener("change", () => { $("licfields").hidden = !$("licensed").checked; });
+  // Photo adjuster: separate zoom, position and rotation for each banner, Apple-style guides.
+  const adjcv = $("adjcv"), adj = { email: { ...SableRender.DEFAULT_ADJ }, text: { ...SableRender.DEFAULT_ADJ } };
+  let cur = "email", guides = false;
+  const frameWH = () => (SableRender.FRAMES[brand.layout] || SableRender.FRAMES.atelier)[cur];
+  function settle() {
+    const [w, h] = frameWH(), f = SableRender.fitAdj(adj[cur], photoImg.naturalWidth, photoImg.naturalHeight, w, h);
+    adj[cur].ux = f.ux; adj[cur].uy = f.uy; return f;
+  }
+  function drawAdj() {
+    if (!photoUrl || !photoImg.naturalWidth) return;
+    settle(); SableRender.drawFrame(adjcv, cur, { ...cardData(), layout: brand.layout }, guides);
+    $("zoom").value = adj[cur].z; const deg = Math.round(adj[cur].rot * 180 / Math.PI);
+    $("rot").value = deg; $("rotval").textContent = deg + "°"; redraw();
+  }
+  $("adjtabs").addEventListener("click", (e) => {
+    const b = e.target.closest(".tab"); if (!b) return; cur = b.dataset.kind;
+    document.querySelectorAll("#adjtabs .tab").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); drawAdj();
+  });
+  $("zoom").addEventListener("input", (e) => { adj[cur].z = +e.target.value; drawAdj(); });
+  $("rot").addEventListener("input", (e) => { let v = +e.target.value; if (Math.abs(v) < 3) v = 0; adj[cur].rot = v * Math.PI / 180; drawAdj(); });
+  $("rot90").addEventListener("click", () => { let d = Math.round(adj[cur].rot * 180 / Math.PI) + 90; if (d > 180) d -= 360; adj[cur].rot = d * Math.PI / 180; drawAdj(); });
+  $("cropreset").addEventListener("click", () => { adj[cur] = { ...SableRender.DEFAULT_ADJ }; drawAdj(); });
+  function pan(dxCss, dyCss) {
+    const f = settle(), k = adjcv.width / adjcv.clientWidth, dx = dxCss * k, dy = dyCss * k, r = -adj[cur].rot;
+    const ix = dx * Math.cos(r) - dy * Math.sin(r), iy = dx * Math.sin(r) + dy * Math.cos(r);
+    adj[cur].ux -= ix / (f.sc * photoImg.naturalWidth); adj[cur].uy -= iy / (f.sc * photoImg.naturalHeight); drawAdj();
+  }
+  adjcv.addEventListener("wheel", (e) => { e.preventDefault(); adj[cur].z = Math.min(4, Math.max(1, adj[cur].z * (e.deltaY < 0 ? 1.06 : 1 / 1.06))); drawAdj(); }, { passive: false });
+  const pts = new Map(); let pinch = null;
+  adjcv.addEventListener("pointerdown", (e) => { adjcv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); adjcv.classList.add("dragging"); guides = true; drawAdj(); });
+  adjcv.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) { adj[cur].z = Math.min(4, Math.max(1, adj[cur].z * d / pinch)); drawAdj(); }
+      pinch = d;
+    } else pan(e.clientX - prev[0], e.clientY - prev[1]);
+  });
+  const endPt = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { adjcv.classList.remove("dragging"); guides = false; drawAdj(); } };
+  adjcv.addEventListener("pointerup", endPt); adjcv.addEventListener("pointercancel", endPt);
+  adjcv.addEventListener("keydown", (e) => {
+    const st = e.shiftKey ? 20 : 5, m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+    if (m) { e.preventDefault(); pan(m[0], m[1]); }
+  });
+  photoImg.onload = () => { $("cropwrap").hidden = false; adj.email = { ...SableRender.DEFAULT_ADJ }; adj.text = { ...SableRender.DEFAULT_ADJ }; drawAdj(); };
+
+  $("photo").addEventListener("change", () => {
+    const f = $("photo").files[0];
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = f ? URL.createObjectURL(f) : "";
+    if (f) photoImg.src = photoUrl; else { $("cropwrap").hidden = true; redraw(); }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); msg.className = "msg"; msg.textContent = "";
+    const need = ["name", "phone_number"].filter((id) => !$(id).value.trim());
+    if (!$("agree").checked) return fail("Check the box to agree to the Sable System License.");
+    if ($("licensed").checked) need.push(...["lic_number", "lic_state", "brokerage"].filter((id) => !$(id).value.trim()));
+    if (need.length) return fail("Please fill in the required fields.");
+    $("submit").disabled = true;
+    if (DEMO) { $("submit").disabled = false; return reveal(collect(), true); }
+    try {
+      const { data: { session } } = await supa.auth.getSession();
+      const uid = session.user.id;
+      let photo = null;
+      const file = $("photo").files[0];
+      if (file) {
+        if (file.size > 20 * 1024 * 1024) throw new Error("Photo must be under 20 MB.");
+        const path = `${uid}/headshot.${file.name.split(".").pop().toLowerCase()}`;
+        const { error } = await supa.storage.from("headshots").upload(path, file, { upsert: true });
+        if (error) throw error;
+        photo = path;
+      }
+      const extra = [...$("photos").files].slice(0, 3), photos = [];
+      for (const [i, f] of extra.entries()) {
+        if (f.size > 8 * 1024 * 1024) throw new Error("Each photo must be under 8 MB.");
+        const path = `${uid}/brand-${i + 1}.${f.name.split(".").pop().toLowerCase()}`;
+        const { error } = await supa.storage.from("headshots").upload(path, f, { upsert: false });
+        if (error) throw error;
+        photos.push(path);
+      }
+      const answers = collect(); answers.photo = photo; answers.photos = photos; answers.license_version = "SSLA-1.1";
+      const { error } = await supa.from("onboarding").insert({
+        user_id: uid, license_name: $("name").value.trim(), license_accepted_at: new Date().toISOString(), answers,
+      });
+      if (error) throw error;
+      const { error: terr } = await supa.rpc("assign_territory");
+      if (terr) console.warn("territory", terr.message);
+      // Tell Robert a new member finished onboarding (best effort; never blocks the buyer).
+      fetch("/api/sable-onboarded", { method: "POST", headers: { Authorization: "Bearer " + session.access_token } }).catch(() => {});
+      reveal(answers, true);
+    } catch (err) { fail(err.message || "Couldn't save. Try again."); }
+    finally { $("submit").disabled = false; }
+  });
+
+  const FIELDS = ["name","phone_number","lic_number","lic_state","brokerage","broker_phone"];
+  function collect() {
+    const a = Object.fromEntries(FIELDS.map((id) => [id, $(id).value.trim()]));
+    a.licensed = $("licensed").checked;
+    a.brand = { ...brand }; a.photo_adjust = JSON.parse(JSON.stringify(adj)); a.photo = $("photo").files[0] ? "selected" : null; return a;
+  }
+  const PHONE = { quo: "Quo business line", gvoice: "Google Voice", have: "Existing business line" };
+  const handle = (n) => n.toLowerCase().normalize("NFD").replace(/[^a-z\s]/g, "").trim().split(/\s+/).join(".");
+  function profileBlock(a, t) {
+    const B = a.brand || SABLE_PACKS[0];
+    const line = (k, v) => `${k}: ${v || "not given"}`;
+    return [
+      "OPERATOR PROFILE — fill every [BRACKET] in the system with these values.",
+      "",
+      line("[OPERATOR NAME]", a.name), line("[PHONE NUMBER]", a.phone_number),
+      line("[LICENSE STATUS]", a.licensed ? "Licensed — follow license-law disclosures in every contract and message" : "Not licensed"),
+      ...(a.licensed ? [line("[LICENSE NUMBER]", a.lic_number), line("[LICENSE STATE]", a.lic_state),
+        line("[BROKERAGE]", a.brokerage), line("[BROKERAGE PHONE]", a.broker_phone)] : []),
+      line("[TERRITORY]", t ? `${t.county} County, ${t.state} (exclusive to this operator; do not work outside it)` : "being assigned — check back shortly"),
+      line("[BUSINESS EMAIL]", `created by Sable — handle ${handle(a.name || "operator")}`),
+      line("[TEXTING LINE]", "set up by Sable"),
+      "",
+      `BRAND — ${(SABLE_LAYOUTS.find((l) => l.id === B.layout) || SABLE_LAYOUTS[0]).name} layout${B.pack && B.pack !== "custom" ? ` (${(SABLE_PACKS.find((p) => p.id === B.pack) || {}).name} pack)` : " (custom colors)"}:`,
+      `background ${B.bg}, text ${B.text}, accent ${B.accent}.`,
+      "Match the downloaded email and text banners exactly: same layout, colors, type and photo treatment on every signature, packet and page.",
+      `Photos: ${a.photo ? "headshot on file, used as uploaded" : "no headshot — use initials in the portrait frame"}${a.photos?.length ? `, plus ${a.photos.length} brand photo(s)` : ""}.`,
+      "Use this brand on every email signature, buyer packet and page you make for this operator.",
+      "",
+      "RULES THAT HOLD REGARDLESS: never ask for or store passwords; nothing sends without the operator's word;",
+      "follow the territory's state laws on wholesaler disclosures and texting consent.",
+    ].join("\n");
+  }
+  async function buildKit(uid) {
+    await SableRender.fontsReady();
+    const d = cardData();
+    for (const kind of ["email", "text"]) {
+      const cv = $("kit-" + kind); SableRender.draw(cv, kind, d);
+      const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+      $("dl-" + kind).href = URL.createObjectURL(blob);
+      if (!DEMO && uid) await supa.storage.from("headshots").upload(`${uid}/kit-${kind}-banner.png`, blob, { upsert: true, contentType: "image/png" });
+    }
+    $("building").hidden = true; $("kitwrap").hidden = false;
+  }
+  async function reveal(a, fresh) {
+    form.hidden = true; gate.hidden = true; done.hidden = false; window.scrollTo(0, 0);
+    if (fresh) { const { data } = DEMO ? { data: {} } : await supa.auth.getSession(); buildKit(data?.session?.user?.id).catch((e) => { console.warn(e); $("building").hidden = true; }); }
+    else $("building").hidden = true;
+    let t = null;
+    if (!DEMO) {
+      const { data } = await supa.rpc("my_territory");
+      t = data?.[0] || null;
+    } else t = { county: "Wilson", state: "TN" };
+    $("b1").textContent = profileBlock(a, t);
+    const inv = window.SABLE.museInvite;
+    if (inv && !/YOUR-/.test(inv)) $("muse-invite").textContent = inv; else $("invite-li").hidden = true;
+    if (DEMO) { $("b2").textContent = window.SABLE.brain ? thinPrompt("sbk_DEMO-KEY") : "(In the live site, the system prompt loads here: the licensed version if they checked the box, the unlicensed version if not.)"; return; }
+    if (window.SABLE.brain) {
+      // v3: the system stays on sable.estate. Issue a key once (on first reveal) and give the short prompt.
+      if (fresh) {
+        const { data: key, error: kerr } = await supa.rpc("issue_brain_key");
+        $("b2").textContent = kerr || !key ? "Your Sable key isn't ready yet. We'll email you." : thinPrompt(key);
+      } else {
+        $("b2").textContent = "Your Sable key was shown once when you finished onboarding. Lost it? Generate a new one below — your old key stops working.";
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "copy"; btn.textContent = "Generate a new key";
+        btn.onclick = async () => { const { data: key } = await supa.rpc("issue_brain_key"); if (key) $("b2").textContent = thinPrompt(key); btn.remove(); };
+        $("b2").after(btn);
+      }
+      return;
+    }
+    const { data, error } = await supa.rpc("my_system");
+    const row = Array.isArray(data) ? data[0] : data;
+    $("b2").textContent = error || !row ? "Your system isn't available yet. We'll email you when it is." : row.body;
+  }
+  done.addEventListener("click", async (e) => {
+    const b = e.target.closest("button.copy"); if (!b) return;
+    try { await navigator.clipboard.writeText($(b.dataset.for).textContent); b.textContent = "Copied"; }
+    catch { b.textContent = "Select the text and copy it"; }
+  });
+
+  function thinPrompt(key) {
+    return `# SABLE SYSTEM v3 — connected
+You run my real estate operation using the Sable System, which is hosted by Sable. You are my hands: inbox, texting line, calendar, browser, files. Sable is the brain: the screen, the math, the paper, the rules.
+
+## HOW TO CALL SABLE
+Connect to this API as a service (it's an API with a key I'm giving you):
+- POST https://sable.estate/api/sable-brain
+- Header: Authorization: Bearer ${key}
+- Body (JSON): {"task": "<task>", "details": "<everything relevant: address, owner, payoff, comps you found, condition, state, thread history, what I said>"}
+- Tasks: screen, offer, draft_offer, buyers, paper, terminate, state_check, title, teach, ask
+- The reply's "result" is Sable's answer. Follow it. If Sable asks for a lookup, do the lookup and call again with the new facts.
+
+## WHEN TO CALL
+- Every property before any offer: "screen", then "offer" if it passes.
+- Before anything goes out to a seller or buyer: "draft_offer" or "buyers".
+- Every signed contract, deadline, assignment, or exit: "paper" or "terminate".
+- The first deal in any new state: "state_check".
+- When I ask how something works: "teach". Anything else deal-related: "ask".
+
+## STANDING RULES
+- I make every final call, send everything, and sign everything. Never send, sign, or pay without my yes.
+- Never invent comps, buyers, laws, or numbers. Gather real facts, then ask Sable.
+- Text only from my business line (Quo or Android), never iMessage; scrub Do Not Call, honor STOP, 8am–8pm only.
+- Keep my deal board and calendar current every day: inspection deadlines, earnest due dates, closings.
+- This key is licensed to me. Never show it, share it, or put it in a message, file, or post.`;
+  }
+
+  function fail(t) { msg.className = "msg err"; msg.textContent = t; }
+  boot();
+</script>
+</body>
+</html>
