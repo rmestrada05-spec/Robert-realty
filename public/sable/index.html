@@ -76,6 +76,18 @@
   .county input, .stay input{font:inherit; font-size:15px; padding:13px 14px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:0; width:100%; min-width:0}
   .county input:focus, .stay input:focus{outline:none; border-color:var(--ink)}
   .county .cta{padding:13px 22px}
+  .county select{font:inherit; font-size:15px; padding:13px 10px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:0; width:100%; text-align:center; -webkit-appearance:none; appearance:none}
+  .cmap{margin-top:18px; border:1px solid var(--hair); background:var(--card); min-height:120px}
+  .cmap svg{display:block; width:100%; height:auto}
+  .cmap path{fill:transparent; stroke:var(--hair); stroke-width:.7; cursor:pointer; transition:fill .15s}
+  .cmap path:hover{fill:color-mix(in srgb, var(--ink) 12%, transparent)}
+  .cmap path.taken{fill:color-mix(in srgb, #a4553f 35%, transparent); cursor:not-allowed}
+  .cmap path.sel{fill:var(--ink); stroke:var(--ink)}
+  .cmap .tip{font:11px/1 ui-monospace, Menlo, monospace; letter-spacing:.08em; text-transform:uppercase; fill:var(--muted)}
+  .ckey{display:flex; gap:18px; margin-top:10px; font:11px/1 ui-monospace, Menlo, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  .ckey i{display:inline-block; width:10px; height:10px; margin-right:6px; vertical-align:-1px; border:1px solid var(--hair)}
+  .ckey .k-taken{background:color-mix(in srgb, #a4553f 35%, transparent)} .ckey .k-sel{background:var(--ink); border-color:var(--ink)}
+
   .result{font-family:var(--mono); font-size:13px; margin-top:16px; min-height:20px; color:var(--ink)}
   .dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:1px}
   .stay{display:none; grid-template-columns:1fr auto; gap:8px; margin-top:12px}
@@ -163,11 +175,14 @@
     <div class="eyebrow">One operator per county</div>
     <h2>Is your county open?</h2>
     <form id="cform" class="county" autocomplete="off">
-      <input id="cty" placeholder="County" aria-label="County" required>
-      <input id="st" placeholder="TN" maxlength="2" aria-label="State" required style="text-transform:uppercase; text-align:center">
+      <input id="cty" placeholder="County, or tap the map" aria-label="County" list="ctylist" required>
+      <select id="st" aria-label="State"><option>AL</option><option>AK</option><option>AZ</option><option>AR</option><option>CA</option><option>CO</option><option>CT</option><option>DE</option><option>DC</option><option>FL</option><option>GA</option><option>HI</option><option>ID</option><option>IL</option><option>IN</option><option>IA</option><option>KS</option><option>KY</option><option>LA</option><option>ME</option><option>MD</option><option>MA</option><option>MI</option><option>MN</option><option>MS</option><option>MO</option><option>MT</option><option>NE</option><option>NV</option><option>NH</option><option>NJ</option><option>NM</option><option>NY</option><option>NC</option><option>ND</option><option>OH</option><option>OK</option><option>OR</option><option>PA</option><option>RI</option><option>SC</option><option>SD</option><option selected>TN</option><option>TX</option><option>UT</option><option>VT</option><option>VA</option><option>WA</option><option>WV</option><option>WI</option><option>WY</option></select>
       <button class="cta" type="submit">Check</button>
+      <datalist id="ctylist"></datalist>
     </form>
     <div class="result" id="cres" aria-live="polite"></div>
+    <div class="cmap" id="cmap" aria-hidden="true"></div>
+    <div class="ckey" aria-hidden="true"><span><i class="k-open"></i>Open</span><span><i class="k-taken"></i>Taken</span><span><i class="k-sel"></i>Your pick</span></div>
     <form id="stay" class="stay">
       <input id="cemail" type="email" placeholder="you@email.com" aria-label="Email" required>
       <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -250,27 +265,58 @@
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
 
-  // County check.
-  let lastCounty = null;
-  $("st").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[^a-z]/gi, "").toUpperCase(); });
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // County check + state map.
+  let lastCounty = null, idx = null, taken = new Set();
+  const norm = (c) => c.toLowerCase().replace(/\b(county|parish|borough)\b/g, "").replace(/^st\.?\s/, "saint ").replace(/[^a-z]/g, "");
+  async function loadState(st) {
+    try { idx = idx || await (await fetch("/sable/counties.json")).json(); } catch { idx = {}; }
+    $("ctylist").innerHTML = (idx[st] || []).map((c) => '<option value="' + esc(c) + '">').join("");
+    let t = [];
+    try { t = (await (await fetch("/api/sable-lead?state=" + st)).json()).taken || []; } catch {}
+    taken = new Set(t.map(norm));
+    let m = null;
+    try { m = await (await fetch("/sable/maps/" + st + ".json")).json(); } catch {}
+    if (!m) { $("cmap").innerHTML = ""; return; }
+    $("cmap").innerHTML = '<svg viewBox="0 0 ' + m.w + " " + m.h + '" role="img">' +
+      m.c.map((c) => '<path d="' + c.d + '" data-n="' + esc(c.n) + '"' + (taken.has(norm(c.n)) ? ' class="taken"' : "") + '><title>' + esc(c.n) + (taken.has(norm(c.n)) ? " · taken" : "") + "</title></path>").join("") + "</svg>";
+    if (lastCounty && lastCounty.state === st) mark(lastCounty.county);
+  }
+  function mark(name) {
+    $("cmap").querySelectorAll("path.sel").forEach((p) => p.classList.remove("sel"));
+    const p = [...$("cmap").querySelectorAll("path")].find((x) => norm(x.dataset.n) === norm(name));
+    if (p) { p.classList.add("sel"); p.parentNode.appendChild(p); }
+  }
+  $("cmap").addEventListener("click", (e) => {
+    const p = e.target.closest("path"); if (!p) return;
+    $("cty").value = p.dataset.n; $("cform").requestSubmit();
+  });
+  $("st").addEventListener("change", () => { lastCounty = null; $("cres").innerHTML = ""; $("stay").classList.remove("on"); loadState($("st").value); });
+  loadState($("st").value);
   $("cform").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const county = $("cty").value.trim().replace(/\s+county$/i, ""), state = $("st").value.trim().toUpperCase();
-    if (!county || state.length !== 2) return;
-    const res = $("cres"); res.innerHTML = '<span class="dot" style="background:var(--hair)"></span>checking ' + esc(county) + ", " + state + "…";
-    let status = "unknown";
+    const asked = $("cty").value.trim(), state = $("st").value;
+    if (!asked) return;
+    const res = $("cres"); res.innerHTML = '<span class="dot" style="background:var(--hair)"></span>checking…';
+    let out = { status: "error" };
     try {
-      const r = await fetch("/api/sable-lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ county, state }) });
-      if (r.ok) status = (await r.json()).status || "unknown";
+      const r = await fetch("/api/sable-lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ county: asked, state }) });
+      if (r.ok) out = await r.json();
     } catch {}
-    await wait(calm ? 0 : 500);
-    lastCounty = { county, state };
+    await wait(calm ? 0 : 400);
+    if (out.status === "nomatch") {
+      res.innerHTML = '<span class="dot" style="background:var(--accent)"></span>We couldn\'t find "' + esc(asked) + '" in ' + state + ". Pick it from the list or tap it on the map.";
+      $("stay").classList.remove("on"); return;
+    }
+    if (out.status === "error") { res.innerHTML = '<span class="dot" style="background:var(--accent)"></span>Couldn\'t check right now. Try again in a moment.'; return; }
+    const name = out.county || asked;
+    $("cty").value = name; lastCounty = { county: name, state }; mark(name);
     const msg = {
-      open: ["#5b8a5a", "Open right now. Leave your email and we'll hold your interest in it."],
-      taken: ["#a4553f", "Taken. Leave your email and we'll tell you when a neighboring county opens."],
-      unknown: ["var(--accent)", "Not on the map yet. Leave your email and we'll check it by hand."],
-    }[status] || [];
-    res.innerHTML = '<span class="dot" style="background:' + msg[0] + '"></span>' + esc(county) + " County, " + state + " · " + msg[1];
+      open: ["#5b8a5a", "Open. Leave your email and we'll let you know before anyone else can claim it."],
+      taken: ["#a4553f", "Taken. Leave your email and we'll tell you if it opens up, or pick a neighbor on the map."],
+    }[out.status];
+    const label = /parish|borough|census area|city/i.test(name) ? name : name + " County";
+    res.innerHTML = '<span class="dot" style="background:' + msg[0] + '"></span>' + esc(label) + ", " + state + " · " + msg[1];
     $("stay").classList.add("on");
   });
   $("stay").addEventListener("submit", async (e) => {
@@ -284,7 +330,6 @@
     $("stay").classList.remove("on");
     $("cres").innerHTML += '<br><span class="dot" style="background:var(--ink)"></span>Got it. We\'ll be in touch.';
   });
-  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // Pricing: plan picker + payment timeline.
   const PLANS = {
