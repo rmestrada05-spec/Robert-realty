@@ -71,6 +71,16 @@
   ],
   "rewrites": [
     {
+      "source": "/ops",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/ops/"
+    },
+    {
       "source": "/gym/m/:id",
       "has": [
         {
