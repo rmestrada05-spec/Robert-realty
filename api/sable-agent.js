@@ -132,7 +132,7 @@ const resultsOpenAI = (msgs, res) => res.forEach((x) => msgs.push({ role: "tool"
 async function stepAnthropic(msgs) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: { "x-api-key": (process.env.ANTHROPIC_API_KEY || process.env.Anthropicapikey), "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: process.env.AGENT_ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: 2000, system: SYSTEM, messages: msgs,
       tools: TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })),
@@ -172,7 +172,7 @@ export async function POST(request) {
   if (!history.length || history[history.length - 1].role !== "user") return json(400, { error: "Send messages ending with a user turn." });
 
   const useOpenAI = !!(process.env.AGENT_BASE_URL && process.env.AGENT_API_KEY);
-  if (!useOpenAI && !process.env.ANTHROPIC_API_KEY) return json(503, { reply: "I'm not switched on yet. Email team@sable.estate and a person will help." });
+  if (!useOpenAI && !(process.env.ANTHROPIC_API_KEY || process.env.Anthropicapikey)) return json(503, { reply: "I'm not switched on yet. Email team@sable.estate and a person will help." });
 
   const ctx = { page: clean(b.page, 80), savedLead: !!b.leadSaved, transcript: history.map((m) => `${m.role}: ${m.content}`).join("\n").slice(-3000) };
   const msgs = useOpenAI ? [{ role: "system", content: SYSTEM }, ...history] : [...history];
