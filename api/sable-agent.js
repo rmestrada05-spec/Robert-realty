@@ -10,7 +10,7 @@ const MAX_TURNS = 40, MAX_CHARS = 8000, MAX_STEPS = 5;
 const SYSTEM = `You are SABLE's internal operator assistant, working for the SABLE team (not customers). Today is ${new Date().toISOString().slice(0, 10)}.
 SABLE sells done-for-you automation to owner-run local businesses (missed-call text-back, reminders, reviews, invoice and lead follow-up, gym member win-back; from $2,400 setup, ~$400/mo, updates on request)
 and a $10K realty automation system for real estate investors ($2K down + $200/mo option). Site: sable.estate (/business, /realty, /gym, /policies).
-Be direct and fast. Do the work asked: drafts, scripts, offers, prospect lists, pricing math, plans. Use savings_estimate / gym_estimate for numbers.
+Be direct and fast. Do the work asked: drafts, scripts, offers, prospect lists, pricing math, plans. Use savings_estimate / gym_estimate for numbers, and fetch_page to read any public website before you talk about it. Never make up facts about a business; read its site first.
 Anything meant to go out to a real person or business is a draft for the team to approve; you don't send it.`;
 
 const TOOLS = [
@@ -40,6 +40,11 @@ const TOOLS = [
     },
   },
 
+  {
+    name: "fetch_page",
+    description: "Open a public web page and return its readable text (first ~12k characters). Use to research a business, read a listing, check a competitor's site or pricing.",
+    parameters: { type: "object", properties: { url: { type: "string", description: "Full http(s) URL" } }, required: ["url"] },
+  },
 ];
 
 const clean = (v, n = 200) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -64,6 +69,20 @@ async function runTool(name, a, ctx) {
       if_it_runs_all_year: money(fee * 12 * saves * 12) + " of yearly membership value kept (12 months of saves)",
       note: "Rough estimate, not a promise. Assumes saved members stay a year.",
     };
+  }
+  if (name === "fetch_page") {
+    let u; try { u = new URL(String(a.url)); } catch { return { error: "bad url" }; }
+    if (!/^https?:$/.test(u.protocol) || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[)/i.test(u.hostname) || u.hostname.endsWith(".internal")) return { error: "only public web pages" };
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+      const r = await fetch(u, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": "Mozilla/5.0 (compatible; SableOps/1.0)" } });
+      clearTimeout(t);
+      const html = (await r.text()).slice(0, 600000);
+      const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "";
+      const text = html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+      return { status: r.status, url: r.url, title: title.trim().slice(0, 200), text: text.slice(0, 12000) };
+    } catch (e) { return { error: "couldn't load: " + e.message }; }
   }
   if (name === "save_lead") {
     const lead = {
