@@ -1,6 +1,6 @@
 // "Is my county open?" + interest list. Saves the lead and emails Robert.
 // Uses the service key server-side; the territories table stays private.
-// GET ?state=TN -> { taken: [county names] } for the map. POST { county, state, email? } -> { status, county }.
+// GET ?state=TN -> { working: { county: members } } for the map. POST { county, state, email? } -> { status, county, members }.
 import { json, db, sendEmail, normalizeEmail, alertEmail, ALERT_TO } from "./_sable.js";
 import { COUNTIES } from "./_counties.js";
 
@@ -15,23 +15,25 @@ function match(state, county) {
   return list.find((c) => key(c) === k) || null;
 }
 
-async function takenIn(state) {
-  if (!hasDb()) return [];
-  const ts = await db(`territories?state=eq.${state}&active=eq.true&select=id,county,capacity`);
-  if (!ts.length) return [];
+// Members working each county in a state: { "Wilson": 2, ... }. Counties are shared, not exclusive.
+async function workingIn(state) {
+  if (!hasDb()) return {};
+  const ts = await db(`territories?state=eq.${state}&active=eq.true&select=id,county`);
+  if (!ts.length) return {};
   const as = await db(`territory_assignments?territory_id=in.(${ts.map((t) => t.id).join(",")})&select=territory_id`);
-  const count = {};
-  for (const a of as) count[a.territory_id] = (count[a.territory_id] || 0) + 1;
-  return ts.filter((t) => (count[t.id] || 0) >= (t.capacity || 1)).map((t) => t.county);
+  const name = Object.fromEntries(ts.map((t) => [t.id, t.county]));
+  const out = {};
+  for (const a of as) { const c = name[a.territory_id]; if (c) out[c] = (out[c] || 0) + 1; }
+  return out;
 }
 
 export async function GET(request) {
   const state = clean(new URL(request.url).searchParams.get("state"), 2).toUpperCase();
   if (!COUNTIES[state]) return json(400, { error: "state" });
   try {
-    const taken = await takenIn(state);
-    return new Response(JSON.stringify({ taken }), { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } });
-  } catch (err) { console.error(err); return json(200, { taken: [] }); }
+    const working = await workingIn(state);
+    return new Response(JSON.stringify({ working }), { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } });
+  } catch (err) { console.error(err); return json(200, { working: {} }); }
 }
 
 export async function POST(request) {
@@ -48,16 +50,17 @@ export async function POST(request) {
   const county = match(state, asked);
   if (!county) return json(200, { status: "nomatch" });
 
-  let status = "open";
+  const status = "ok";
+  let members = 0;
   try {
-    const taken = await takenIn(state);
-    if (taken.some((t) => key(t) === key(county))) status = "taken";
-    if ((email || phone) && hasDb()) await db("sable_leads", { method: "POST", body: { email: email || null, phone: phone || null, state, county, status } });
+    const w = await workingIn(state);
+    for (const [c, n] of Object.entries(w)) if (key(c) === key(county)) members = n;
+    if ((email || phone) && hasDb()) await db("sable_leads", { method: "POST", body: { email: email || null, phone: phone || null, state, county, status: members ? `${members} members` : "no members" } });
   } catch (err) { console.error(err); }
   if ((email || phone) && process.env.RESEND_API_KEY) {
     try {
-      await sendEmail({ to: ALERT_TO(), subject: `Sable lead · ${county}, ${state}`, html: alertEmail("new lead", { County: `${county}, ${state}`, Status: status, Email: email, Phone: phone }) });
+      await sendEmail({ to: ALERT_TO(), subject: `Sable lead · ${county}, ${state}`, html: alertEmail("new lead", { County: `${county}, ${state}`, Members: String(members), Email: email, Phone: phone }) });
     } catch (err) { console.error(err); }
   }
-  return json(200, { status, county });
+  return json(200, { status, county, members });
 }
