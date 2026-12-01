@@ -32,20 +32,25 @@
   a{color:inherit}
   .wrap{max-width:760px; margin:0 auto; padding:0 24px}
   header{padding:26px 0; display:flex; justify-content:space-between; align-items:center}
-  .word{font-weight:600; font-size:17px; letter-spacing:.32em; color:var(--ink); text-decoration:none}
+  .logo{font-weight:200; font-size:22px; letter-spacing:-.035em; line-height:1; color:var(--ink); text-decoration:none}
   .nav a{font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); text-decoration:none; margin-left:18px}
   .nav a:hover{color:var(--ink)}
   @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
   .eyebrow{font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--muted); margin-bottom:14px}
   h1{font-weight:200; font-size:clamp(36px,7vw,58px); letter-spacing:-.04em; line-height:1.04; color:var(--ink); margin:0; max-width:13ch}
   h2{font-weight:200; font-size:clamp(26px,4.6vw,36px); letter-spacing:-.03em; line-height:1.12; color:var(--ink); margin:0 0 6px}
-  .hero{padding:64px 0 40px; animation:fade .9s both}
-  .hero p{font-size:18px; max-width:44ch; margin:22px 0 0}
+  .hero{padding:64px 0 56px; text-align:center}
+  .hero .mark{font-weight:200; font-size:34px; letter-spacing:-.035em; color:var(--ink); line-height:1; animation:fade .9s both}
+  .hero h1{margin:40px auto 0; animation:fade .9s .25s both}
+  .typed{font-family:var(--mono); font-size:13px; color:var(--body); margin-top:20px; min-height:22px; animation:fade .9s .45s both}
+  .typed .k{color:var(--muted)}
+  .caret{display:inline-block; width:7px; height:14px; background:#9a7b3f; vertical-align:-2px; margin-left:2px; animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .hero .small{font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--muted); margin-top:22px; animation:fade .9s .7s both}
   .cta{display:inline-block; background:var(--ink); color:var(--quartz); text-decoration:none; padding:15px 28px; font-size:14px; letter-spacing:.04em; border:1px solid var(--ink); cursor:pointer; transition:transform .15s; font-family:var(--sans)}
   .cta:hover{transform:translateY(-1px)}
   .cta[disabled]{opacity:.55; cursor:wait}
-  .hero .ctas{margin-top:30px; display:flex; gap:18px; align-items:center; flex-wrap:wrap}
-  .hero .ctas span{font-family:var(--mono); font-size:11px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase}
+  .hero .ctas{margin-top:30px; animation:fade .9s .6s both}
   section{padding:56px 0; border-top:1px solid var(--hair)}
 
   /* the math */
@@ -94,20 +99,21 @@
 <body>
 <div class="wrap">
   <header>
-    <a class="word" href="/" aria-label="Sable home">SABLE</a>
+    <a class="logo" href="/" aria-label="Sable home">sable</a>
     <nav class="nav"><a href="#check">Free check</a><a href="/realty">Realty</a></nav>
   </header>
 
   <div class="hero">
-    <div class="eyebrow">Business automation · Lebanon, Tennessee</div>
+    <div class="mark">sable</div>
     <h1>Your office, on autopilot.</h1>
-    <p>We set up the stuff that eats your office's day: missed calls, reminders, reviews and chasing invoices. Your people spend their time on customers.</p>
-    <div class="ctas"><a class="cta" href="#check">Book a free 15-minute check</a><span>Local · set up for you</span></div>
+    <div class="typed" aria-live="off"><span class="k">sable</span> <span id="typed"></span><span class="caret"></span></div>
+    <div class="ctas"><a class="cta" href="#check">Book a free 15-minute check</a></div>
+    <div class="small">Business automation · Lebanon, Tennessee</div>
   </div>
 
   <section>
     <div class="eyebrow">The math</div>
-    <h2>Not replacing anybody. Taking the busywork.</h2>
+    <h2>Your time back. Your money back.</h2>
     <div class="calc"><label for="hrs">Hours a week your office spends on callbacks, reminders and invoices:</label><input id="hrs" type="range" min="2" max="30" value="10" aria-describedby="hrsv"><b id="hrsv">10 hrs</b></div>
     <div class="math">
       <div class="box"><div class="k">That time costs you</div><div class="v" id="cost">$12,400</div><div class="s">a year</div></div>
@@ -171,6 +177,11 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+  const lines = ["catches every call.", "chases every invoice.", "gives you your time back.", "back to keeping what's yours."];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (calm) $("typed").textContent = lines[2]; else (async () => { await wait(900); for (let i = 0;; i++) { const t = lines[i % lines.length];
+    for (let k = 1; k <= t.length; k++) { $("typed").textContent = t.slice(0, k); await wait(42); } await wait(1600);
+    for (let k = t.length; k >= 0; k--) { $("typed").textContent = t.slice(0, k); await wait(18); } await wait(250); } })();
   // The math: hours/week × $17.70/hr × 1.35 × 52, rounded to $100.
   const usd = (n) => "$" + (Math.round(n / 100) * 100).toLocaleString("en-US");
   const upd = () => { const h = +$("hrs").value; $("hrsv").textContent = h + " hrs"; $("cost").textContent = usd(h * 17.7 * 1.35 * 52); };
