@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sable — The off-market operating system</title>
-<meta name="description" content="For real estate investors who work directly with owners.">
+<title>Sable — The busywork, handled.</title>
+<meta name="description" content="Sable sets up the automation that runs the busywork, for local businesses and real estate investors.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sable.estate/">
-<meta property="og:title" content="Sable — The off-market operating system">
-<meta property="og:description" content="For off-market real estate investors.">
+<meta property="og:title" content="Sable — The busywork, handled.">
+<meta property="og:description" content="Automation for local businesses and real estate investors.">
 <meta property="og:image" content="https://sable.estate/sable/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
@@ -18,7 +18,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300;14..32,400;14..32,500&family=DM+Mono:wght@300;400&display=swap">
-<script src="/sable/config.js"></script>
 <style>
   :root{
     --quartz:#f4f3ef; --ink:#14130f; --body:#48453d; --muted:#8c887e;
@@ -28,312 +27,140 @@
     color-scheme:light;
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
   html,body{margin:0}
-  body{background:var(--quartz); color:var(--body); font-family:var(--sans); font-weight:300;
-    font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased}
+  body{background:var(--quartz); color:var(--body); font-family:var(--sans); font-weight:300; font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased}
   a{color:inherit}
-  button{font:inherit; color:inherit}
-  .wrap{max-width:720px; margin:0 auto; padding:0 24px}
+  .wrap{max-width:960px; margin:0 auto; padding:0 24px}
   header{padding:26px 0; display:flex; justify-content:space-between; align-items:center}
   .logo{font-weight:200; font-size:22px; letter-spacing:-.035em; line-height:1; color:var(--ink); text-decoration:none}
   .nav a{font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); text-decoration:none; margin-left:18px}
   .nav a:hover{color:var(--ink)}
-  .mono{font-family:var(--mono)}
-
-  /* hero */
-  .hero{text-align:center; padding:64px 0 60px}
-  .stem{display:block; width:1.7px; height:56px; background:var(--ink); margin:0 auto 26px; border-radius:1px; transform-origin:top; animation:draw 1.1s cubic-bezier(.6,0,.2,1) both}
-  @keyframes draw{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-  .hero .mark{font-weight:200; font-size:34px; letter-spacing:-.035em; color:var(--ink); line-height:1; animation:fade .9s .5s both}
   @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
-  h1{font-weight:200; font-size:clamp(30px,6.4vw,46px); letter-spacing:-.035em; line-height:1.12; color:var(--ink); margin:44px auto 0; max-width:16ch; animation:fade .9s .75s both}
-  .typed{font-family:var(--mono); font-size:13px; color:var(--body); margin-top:20px; min-height:22px; animation:fade .9s 1s both}
-  .typed .k{color:var(--muted)}
-  .caret{display:inline-block; width:7px; height:14px; background:var(--accent); vertical-align:-2px; margin-left:2px; animation:blink 1s steps(1) infinite}
-  @keyframes blink{50%{opacity:0}}
-  .lede{color:var(--muted); font-size:17px; margin:18px auto 0; max-width:40ch; animation:fade .9s 1.1s both}
-  .ctas{margin-top:34px; animation:fade .9s 1.2s both}
-  .cta{display:inline-block; background:var(--ink); color:var(--quartz); text-decoration:none; padding:15px 30px; font-size:14px; letter-spacing:.04em; border:1px solid var(--ink); cursor:pointer; transition:transform .15s, background .15s}
-  .cta:hover{transform:translateY(-1px)}
-  .cta.ghost{background:transparent; color:var(--ink); margin-left:10px}
-  .cta[disabled]{opacity:.55; cursor:wait}
-  .small{font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin-top:18px}
 
-  section{padding:56px 0; border-top:1px solid var(--hair)}
-  .eyebrow{font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--accent); margin-bottom:14px}
-  h2{font-weight:200; font-size:clamp(24px,4.6vw,32px); letter-spacing:-.03em; color:var(--ink); line-height:1.2; margin:0 0 18px}
-  .reveal{opacity:0; transform:translateY(10px); transition:opacity .7s, transform .7s}
-  .reveal.in{opacity:1; transform:none}
+  /* thesis */
+  .thesis{text-align:center; padding:72px 0 48px}
+  .eyebrow{font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--accent); animation:fade .8s both}
+  h1{font-weight:200; font-size:clamp(36px,7.4vw,64px); letter-spacing:-.04em; line-height:1.04; color:var(--ink); margin:22px auto 0; max-width:12ch; animation:fade .9s .15s both}
+  .thesis p{max-width:46ch; margin:26px auto 0; font-size:17px; color:var(--body); animation:fade .9s .3s both}
+  .thesis p.quiet{color:var(--muted); font-size:15px; margin-top:12px}
 
+  /* swipe deck */
+  .deckhead{display:flex; justify-content:space-between; align-items:end; margin:24px 0 16px}
+  .deckhead .eyebrow{animation:none}
+  .arrows button{all:unset; cursor:pointer; width:40px; height:40px; border:1px solid var(--hair); display:inline-grid; place-items:center; color:var(--ink); margin-left:6px; transition:border-color .15s, opacity .15s}
+  .arrows button:hover{border-color:var(--ink)}
+  .arrows button[disabled]{opacity:.3; cursor:default}
+  .deck{display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; padding-bottom:6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .deck::-webkit-scrollbar{display:none}
+  .card{flex:0 0 min(84%, 560px); scroll-snap-align:start; background:var(--card); border:1px solid var(--hair); padding:34px 32px 30px; display:flex; flex-direction:column; min-height:440px; text-decoration:none; color:var(--body); transition:border-color .2s, transform .2s}
+  .card:hover{border-color:var(--ink)}
+  .card .n{font-family:var(--mono); font-size:11px; letter-spacing:.2em; color:var(--accent)}
+  .card h2{font-weight:200; font-size:clamp(28px,4.6vw,38px); letter-spacing:-.035em; line-height:1.08; color:var(--ink); margin:16px 0 0}
+  .card .who{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin-top:12px}
+  .card ul{list-style:none; padding:0; margin:24px 0 0; border-top:1px solid var(--hair)}
+  .card li{padding:11px 0; border-bottom:1px solid var(--hair); font-size:15px; display:flex; gap:12px}
+  .card li::before{content:""; flex:0 0 6px; height:6px; margin-top:9px; background:var(--ink)}
+  .card .go{margin-top:auto; padding-top:26px; display:flex; justify-content:space-between; align-items:center; color:var(--ink); font-size:14px; letter-spacing:.04em}
+  .card .go span:last-child{transition:transform .2s}
+  .card:hover .go span:last-child{transform:translateX(4px)}
+  .card.dark{background:var(--ink); border-color:var(--ink); color:#c9c5bb}
+  .card.dark h2, .card.dark .go{color:var(--quartz)}
+  .card.dark ul, .card.dark li{border-color:#2c2a24}
+  .card.dark li::before{background:var(--quartz)}
+  .dots{display:flex; gap:8px; justify-content:center; margin-top:18px}
+  .dots button{all:unset; cursor:pointer; width:28px; height:2px; background:var(--hair); transition:background .2s}
+  .dots button.on{background:var(--ink)}
 
-  .grid{display:grid; grid-template-columns:1fr 1fr; gap:28px 36px; margin-top:28px}
-  .grid h3{font-weight:400; font-size:15px; color:var(--ink); margin:0 0 6px}
-  .grid p{margin:0; font-size:14.5px}
-
-  /* county */
-  .county{display:grid; grid-template-columns:1fr 84px auto; gap:8px; margin-top:22px}
-  .county input, .stay input{font:inherit; font-size:15px; padding:13px 14px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:0; width:100%; min-width:0}
-  .county input:focus, .stay input:focus{outline:none; border-color:var(--ink)}
-  .county .cta{padding:13px 22px}
-  .county select{font:inherit; font-size:15px; padding:13px 10px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:0; width:100%; text-align:center; -webkit-appearance:none; appearance:none}
-  .cmap{margin-top:18px; border:1px solid var(--hair); background:var(--card); min-height:120px}
-  .cmap svg{display:block; width:100%; height:auto; max-height:460px; margin:0 auto}
-  .cmap path{fill:transparent; stroke:var(--hair); stroke-width:.7; cursor:pointer; transition:fill .15s}
-  .cmap path:hover{fill:color-mix(in srgb, var(--ink) 12%, transparent)}
-  .cmap path.taken{fill:color-mix(in srgb, var(--accent) 35%, transparent)}
-  .cmap path.sel{fill:var(--ink); stroke:var(--ink)}
-  .cmap .tip{font:11px/1 ui-monospace, Menlo, monospace; letter-spacing:.08em; text-transform:uppercase; fill:var(--muted)}
-  .ckey{display:flex; gap:18px; margin-top:10px; font:11px/1 ui-monospace, Menlo, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
-  .ckey i{display:inline-block; width:10px; height:10px; margin-right:6px; vertical-align:-1px; border:1px solid var(--hair)}
-  .ckey .k-taken{background:color-mix(in srgb, var(--accent) 35%, transparent)} .ckey .k-sel{background:var(--ink); border-color:var(--ink)}
-
-  .result{font-family:var(--mono); font-size:13px; margin-top:16px; min-height:20px; color:var(--ink)}
-  .dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:1px}
-  .stay{display:none; grid-template-columns:1fr auto; gap:8px; margin-top:12px}
-  .stay.on{display:grid}
-  .hp{position:absolute; left:-9999px}
-
-  /* steps */
-  .how{display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-top:30px; border-top:1px solid var(--hair)}
-  .hstep{all:unset; box-sizing:border-box; cursor:pointer; padding:22px 18px 18px 0; display:flex; flex-direction:column; gap:10px; opacity:.38; transition:opacity .4s}
-  .hstep + .hstep{padding-left:18px; border-left:1px solid var(--hair)}
-  .hstep.on, .hstep:hover, .hstep:focus-visible{opacity:1}
-  .hn{font-family:var(--mono); font-size:11px; letter-spacing:.2em; color:var(--accent)}
-  .hw{font-size:30px; letter-spacing:-.02em; font-weight:300}
-  .hl{color:var(--muted); font-size:15px; line-height:1.5; min-height:4.5em}
-  .bar{display:block; height:1px; background:var(--hair); margin-top:4px; overflow:hidden}
-  .bar i{display:block; height:100%; width:0; background:var(--ink)}
-  .hstep.on .bar i{animation:fill 4.2s linear forwards}
-  .how.still .hstep.on .bar i{animation:none; width:100%}
-  @keyframes fill{to{width:100%}}
-  .howfoot{margin-top:22px; font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
-  @media (max-width:640px){ .how{grid-template-columns:1fr} .hstep + .hstep{padding-left:0; border-left:0; border-top:1px solid var(--hair)} .hl{min-height:0} }
-  ol.steps{list-style:none; padding:0; margin:28px 0 0; counter-reset:s}
-  ol.steps li{counter-increment:s; display:grid; grid-template-columns:44px 1fr; padding:14px 0; border-bottom:1px solid var(--hair)}
-  ol.steps li::before{content:"0" counter(s); font-family:var(--mono); font-size:12px; color:var(--muted); padding-top:3px}
-
-  /* pricing */
-  .plans{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:28px}
-  .plan{border:1px solid var(--hair); padding:20px; background:var(--card); text-align:left; cursor:pointer; transition:border-color .2s, transform .2s}
-  .plan:hover{transform:translateY(-2px)}
-  .plan[aria-checked="true"]{border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
-  .plan .lbl{font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted)}
-  .plan .amt{font-weight:200; font-size:28px; color:var(--ink); letter-spacing:-.02em; margin-top:8px}
-  .plan .sub{font-size:13px; margin-top:4px}
-  .timeline{position:relative; margin:30px 0 8px; height:64px}
-  .timeline .rail{position:absolute; left:0; right:0; top:10px; height:1px; background:var(--hair)}
-  .tick{position:absolute; top:5px; transform:translateX(-50%); text-align:center; transition:left .45s cubic-bezier(.6,0,.2,1), opacity .3s}
-  .tick i{display:inline-block; width:11px; height:11px; border-radius:50%; background:var(--quartz); border:1px solid var(--ink)}
-  .tick:first-child i{background:var(--ink)}
-  .tick span{display:block; font-family:var(--mono); font-size:10px; color:var(--muted); margin-top:8px; white-space:nowrap}
-  .tick b{display:block; font-family:var(--mono); font-weight:400; font-size:11px; color:var(--ink)}
-  .sum{display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-top:22px}
-  .sum .t{font-size:14px}
-  .sum .t strong{font-weight:400; color:var(--ink)}
-  .fine{font-size:12.5px; color:var(--muted); margin-top:14px}
-  .guarantee{border:1px solid var(--line,#d9d7d0); padding:18px 20px; margin:6px 0 26px}
-  .guarantee b{display:block; font-size:17px; margin-bottom:6px}
-  .guarantee p{margin:0; color:var(--muted); line-height:1.55}
-  .guarantee a{color:inherit}
-
-  details{border-bottom:1px solid var(--hair); padding:16px 0}
-  summary{cursor:pointer; color:var(--ink); font-weight:400; font-size:15px; list-style:none; display:flex; justify-content:space-between}
-  summary::after{content:"+"; font-family:var(--mono); color:var(--muted); transition:transform .2s}
-  details[open] summary::after{transform:rotate(45deg)}
-  summary::-webkit-details-marker{display:none}
-  details p{font-size:14.5px; margin:10px 0 0}
-  footer{border-top:1px solid var(--hair); padding:36px 0 60px; font-size:12.5px; color:var(--muted)}
-  footer a{color:var(--muted)}
-  .disc{font-size:11.5px; line-height:1.6; margin-top:16px}
-
+  /* belief */
+  .belief{margin:96px 0 0; display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--hair)}
+  .belief div{padding:22px 18px 0 0}
+  .belief div + div{padding-left:18px; border-left:1px solid var(--hair)}
+  .belief b{display:block; font-weight:300; font-size:20px; letter-spacing:-.02em; color:var(--ink); margin-bottom:6px}
+  .belief p{margin:0; font-size:14px; color:var(--muted)}
+  footer{margin:96px 0 0; padding:26px 0 48px; border-top:1px solid var(--hair); font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px}
+  footer a{text-decoration:none} footer a:hover{color:var(--ink)}
   @media (max-width:640px){
-    .grid{grid-template-columns:1fr}
-    .plans{gap:8px}
-    .plan{padding:14px 12px}
-    .plan .lbl{font-size:9px; letter-spacing:.14em}
-    .plan .amt{font-size:21px}
-    .plan .sub{font-size:11.5px; line-height:1.4}
-    .cta.ghost{margin:10px 0 0}
-    .nav a:not(:last-child){display:none}
-    .county{grid-template-columns:1fr 72px}
-    .county .cta{grid-column:1/-1}
-    .tick span{font-size:9px}
+    .thesis{padding:44px 0 28px}
+    .card{flex-basis:88%; padding:28px 22px 24px; min-height:420px}
+    .belief{grid-template-columns:1fr} .belief div + div{padding-left:0; border-left:0; border-top:1px solid var(--hair); margin-top:22px}
+    .arrows{display:none}
   }
-  @media (prefers-reduced-motion:reduce){
-    *,*::before,*::after{animation:none!important; transition:none!important}
-    .reveal{opacity:1; transform:none}
-  }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important; transition:none!important} .deck{scroll-behavior:auto} }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <a class="logo" href="/" aria-label="Sable home">sable</a>
-    <nav class="nav"><a href="#pricing">Pricing</a><a href="/join">Member access</a></nav>
+    <nav class="nav"><a href="/business">Business</a><a href="/realty">Realty</a><a href="/join">Member access</a></nav>
   </header>
 
-  <div class="hero">
-    <span class="stem" aria-hidden="true"></span>
-    <div class="mark">sable</div>
-    <h1>The off-market operating system.</h1>
-    <div class="typed" aria-live="off"><span class="k">sable</span> <span id="typed"></span><span class="caret"></span></div>
-    <div class="ctas"><a class="cta" href="#pricing">Get access</a></div>
-    <div class="small">Real estate investor education · Delivered digitally</div>
+  <section class="thesis">
+    <div class="eyebrow">The Sable thesis</div>
+    <h1>The busywork, handled.</h1>
+    <p>Most of the work that keeps a business alive never gets done on time: the missed call, the follow-up, the reminder, the invoice. Sable sets up the systems that do it for you, so people get to do the part only people can.</p>
+    <p class="quiet">Swipe to see what we run.</p>
+  </section>
+
+  <div class="deckhead">
+    <div class="eyebrow">What Sable runs</div>
+    <div class="arrows"><button id="prev" aria-label="Previous">&#8592;</button><button id="next" aria-label="Next">&#8594;</button></div>
   </div>
+  <div class="deck" id="deck" aria-label="Sable offerings">
+    <a class="card" href="/business">
+      <span class="n">01</span>
+      <h2>Business automation</h2>
+      <div class="who">For local shops and offices</div>
+      <ul>
+        <li>Missed calls get a text back and a booked visit</li>
+        <li>Reminders, reschedules and no-show follow-ups</li>
+        <li>Quote follow-ups and invoice reminders</li>
+        <li>Review requests after every job</li>
+      </ul>
+      <div class="go"><span>Book a free 15-minute check</span><span>&#8594;</span></div>
+    </a>
+    <a class="card dark" href="/realty">
+      <span class="n">02</span>
+      <h2>Realty automation</h2>
+      <div class="who">For real estate investors</div>
+      <ul>
+        <li>Finds owners and runs the numbers</li>
+        <li>Drafts every offer for your OK</li>
+        <li>Keeps your deals, deadlines and follow-ups on track</li>
+        <li>Your brand, your line, your county</li>
+      </ul>
+      <div class="go"><span>The off-market operating system</span><span>&#8594;</span></div>
+    </a>
+  </div>
+  <div class="dots" id="dots"></div>
 
-
-
-
-  <section class="reveal" id="how">
-    <div class="eyebrow">How it works</div>
-    <h2>Buy. Onboard. Run.</h2>
-    <div class="how" role="tablist" aria-label="How Sable works">
-      <button class="hstep on" role="tab" aria-selected="true" data-i="0"><span class="hn">01</span><span class="hw">Buy</span><span class="hl">Pick a plan. Your access code is in your inbox in minutes.</span><span class="bar"><i></i></span></button>
-      <button class="hstep" role="tab" aria-selected="false" data-i="1"><span class="hn">02</span><span class="hw">Onboard</span><span class="hl">About ten minutes. Your brand, your line, your county. Sign and you're in.</span><span class="bar"><i></i></span></button>
-      <button class="hstep" role="tab" aria-selected="false" data-i="2"><span class="hn">03</span><span class="hw">Run</span><span class="hl">Sable finds owners, runs the numbers and drafts every offer. You answer the ones who say yes.</span><span class="bar"><i></i></span></button>
-    </div>
-    <p class="howfoot">Autonomous, not unattended. Nothing goes out without your OK.</p>
-  </section>
-
-
-  <section id="pricing" class="reveal">
-    <div class="eyebrow">Pricing</div>
-    <h2>One system. Pick how you pay.</h2>
-    <div class="guarantee">
-      <b>Close a deal or get your money back.</b>
-      <p>Whether your first deal takes a week, a month, or three, Sable keeps working your county with you. Send 500 Sable-approved offers yourself in your first 120 days, answer every seller who replies within 24 hours, and if you haven't closed a deal by day 120, we refund every dollar you've paid. <a href="/policies#guarantee">Full terms</a></p>
-    </div>
-    <div class="plans" role="radiogroup" aria-label="Payment option">
-      <button class="plan" role="radio" data-plan="full" aria-checked="true"><div class="lbl">Pay in full</div><div class="amt">$10,000</div><div class="sub">One payment.</div></button>
-      <button class="plan" role="radio" data-plan="monthly" aria-checked="false"><div class="lbl">Sable Monthly</div><div class="amt">$2,000</div><div class="sub">today, then $200 a month</div></button>
-    </div>
-    <div class="timeline" id="tl" aria-hidden="true"><div class="rail"></div></div>
-    <div class="sum">
-      <div class="t" id="sumtxt"></div>
-      <button class="cta" id="pay">Pay $10,000</button>
-    </div>
-    <p class="fine" id="fine"></p>
-    <p class="fine">One assignment fee can cover the full cost of Sable. That's a possibility, not a promise: many people never close a deal, and results depend on your effort, your market, and the law where you work.</p>
-    <p class="fine">Questions first? <a href="mailto:team@sable.estate">team@sable.estate</a></p>
-  </section>
-
-  <section class="reveal">
-    <div class="eyebrow">Questions</div>
-    <details><summary>Is this a course or software?</summary><p>Both. Sable is a real estate investing education program delivered digitally, with licensed software tools.</p></details>
-    <details><summary>Do I need a real estate license?</summary><p>No. Licensed and unlicensed members get versions of the system built for their status. Some states regulate wholesaling or require a license or registration for parts of it; the system checks your state before your first deal.</p></details>
-    <details><summary>Do I need money to start?</summary><p>The program has a track for members starting with little capital and a track for members with capital. Real estate always carries risk, including the loss of earnest money.</p></details>
-    <details><summary>How does Sable Monthly work?</summary><p>$2,000 today unlocks everything. Then $200 a month to the same card until you've paid $10,000 total, and it stops on its own. Want to pay it off early? Email <a href="mailto:support@sable.estate">support@sable.estate</a> and we'll send a payoff link for your remaining balance. If a payment fails and isn't made good, access pauses until it is.</p></details>
-    <details><summary>Will I make money?</summary><p>We don't make income or earnings promises. Results depend on your effort, your market, and how you follow the law where you work.</p></details>
-    <details><summary>What's the refund policy?</summary><p>Before you access the materials, you can cancel for a full refund. Because the program is digital and delivered instantly, sales are final once your materials are revealed. <a href="/policies">Full policies</a>.</p></details>
+  <section class="belief">
+    <div><b>Set up for you.</b><p>We build it around how you already work. You don't touch settings.</p></div>
+    <div><b>Your OK first.</b><p>Nothing goes out to a customer or a seller without your say-so.</p></div>
+    <div><b>Hours back.</b><p>Your people keep their jobs and lose the busywork.</p></div>
   </section>
 
   <footer>
-    <div>Sable · <a href="mailto:support@sable.estate">support@sable.estate</a> · <a href="/policies">Policies</a> · <a href="/join">Member access</a></div>
-    <p class="disc">Sable is built from the founder's own off-market workflow and runs on its own, but nothing goes out without your OK, and results come from the operator behind it: your market, your follow-through, your decisions. Sable doesn't promise income; the Close-or-Refund Guarantee is the one promise we make. Sable is an educational program with software tools. It is not legal, tax, or financial advice, and Sable is not a law firm, brokerage, or lender. Real estate and wholesaling laws vary by state, and you're responsible for following the laws where you work.</p>
+    <span>Sable · <a href="mailto:team@sable.estate">team@sable.estate</a></span>
+    <span><a href="/business">Business</a> · <a href="/realty">Realty</a> · <a href="/policies">Policies</a></span>
   </footer>
 </div>
-
 <script>
-(function () {
-  const $ = (id) => document.getElementById(id);
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  // Hero: rotating typed line.
-  const lines = ["works while you sleep.", "keeps you organized.", "covers your county.", "grows with you."];
-  let li = 0;
-  async function typeLoop() {
-    const el = $("typed");
-    if (calm) { el.textContent = lines.join(" "); return; }
-    for (;;) {
-      const s = lines[li++ % lines.length];
-      for (let i = 1; i <= s.length; i++) { el.textContent = s.slice(0, i); await wait(42); }
-      await wait(1500);
-      for (let i = s.length; i >= 0; i--) { el.textContent = s.slice(0, i); await wait(18); }
-      await wait(250);
-    }
-  }
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  setTimeout(typeLoop, 1200);
-
-  // Scroll reveal.
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
-  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-
-
-  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  // How it works: steps take turns; tap to pick one.
-  (() => {
-    const box = document.querySelector(".how"); if (!box) return;
-    const steps = [...box.querySelectorAll(".hstep")]; let i = 0, t = null;
-    const show = (n) => { i = n; steps.forEach((s, k) => { s.classList.toggle("on", k === n); s.setAttribute("aria-selected", k === n); const b = s.querySelector(".bar i"); b.style.animation = "none"; b.offsetWidth; b.style.animation = ""; }); };
-    const loop = () => { clearInterval(t); if (!calm) t = setInterval(() => show((i + 1) % steps.length), 4200); };
-    steps.forEach((s, k) => s.addEventListener("click", () => { show(k); loop(); }));
-    if (calm) box.classList.add("still");
-    new IntersectionObserver((e) => { if (e[0].isIntersecting) loop(); else clearInterval(t); }).observe(box);
-  })();
-
-  // Pricing: plan picker + payment timeline.
-  const PLANS = {
-    full:   { today: 10000, monthly: 0,    n: 1, name: "Pay in full" },
-    monthly: { today: 2000, monthly: 200, n: 41, name: "Sable Monthly" },
-  };
-  const usd = (n) => "$" + n.toLocaleString("en-US");
-  const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-  const short = new Intl.DateTimeFormat("en-US", { month: "short" });
-  const my = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
-  let plan = "full";
-  function addMonths(d, m) { const x = new Date(d); const day = x.getDate(); x.setMonth(x.getMonth() + m); if (x.getDate() < day) x.setDate(0); return x; }
-  function render() {
-    const p = PLANS[plan], tl = $("tl"), now = new Date();
-    tl.querySelectorAll(".tick").forEach((t) => t.remove());
-    const long = p.n > 8;
-    if (long) {
-      const mid = document.createElement("div"); mid.className = "tick"; mid.style.left = "50%";
-      mid.innerHTML = "<i style=\"border-style:dashed\"></i><b>" + (p.n - 2) + " × " + usd(p.monthly) + "</b><span>monthly</span>";
-      tl.appendChild(mid);
-    }
-    for (let i = 0; i < p.n; i++) {
-      if (long && i !== 0 && i !== p.n - 1) continue;
-      const t = document.createElement("div"); t.className = "tick";
-      t.style.left = p.n === 1 ? "0%" : (i / (p.n - 1)) * 100 + "%";
-      if (i === 0) { t.style.transform = "none"; t.style.textAlign = "left"; }
-      const tight = tl.clientWidth < 520 && p.n > 4, edge = i === 0 || i === p.n - 1;
-      const when = i === 0 ? "today" : long ? my.format(addMonths(now, i)) : (tight && !edge ? short.format(addMonths(now, i)) : fmt.format(addMonths(now, i)));
-      t.innerHTML = "<i></i><b>" + (tight && !edge ? "&nbsp;" : usd(i === 0 ? p.today : p.monthly)) + "</b><span>" + when + "</span>";
-      if (i === p.n - 1 && p.n > 1) { t.style.transform = "translateX(-100%)"; t.style.textAlign = "right"; }
-      tl.appendChild(t);
-    }
-    const total = p.today + p.monthly * (p.n - 1);
-    $("sumtxt").innerHTML = p.n === 1 ? "<strong>" + usd(total) + "</strong> once. Done."
-      : "<strong>" + usd(total) + "</strong> total · " + usd(p.today) + " today, then " + usd(p.monthly) + "/mo for " + (p.n - 1) + " months · stops on its own";
-    $("pay").textContent = "Pay " + usd(p.today) + (p.n > 1 ? " today" : "");
-    $("fine").textContent = p.n === 1
-      ? "Card, or buy-now-pay-later at checkout where available. Many cards also let you split a big purchase into monthly payments in your card's app."
-      : "Your first payment unlocks everything. The rest charge monthly to the same card. Pay it off early anytime.";
-  }
-  document.querySelectorAll(".plan").forEach((b) => b.addEventListener("click", () => {
-    plan = b.dataset.plan;
-    document.querySelectorAll(".plan").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-    render();
-  }));
-  render();
-  addEventListener("resize", () => { clearTimeout(window._rt); window._rt = setTimeout(render, 150); });
-
-  // Checkout: our Stripe endpoint first; a configured link second. Never opens email.
-  $("pay").addEventListener("click", async () => {
-    const btn = $("pay"); btn.disabled = true; const label = btn.textContent; btn.textContent = "Opening checkout…";
-    try {
-      const r = await fetch("/api/sable-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
-      if (r.ok) { const { url } = await r.json(); if (url) { location.href = url; return; } }
-    } catch {}
-    const links = (window.SABLE && window.SABLE.buyLinks) || {};
-    if (links[plan] && !/YOUR-/.test(links[plan])) { location.href = links[plan]; return; }
-    let note = document.getElementById("pay-note");
-    if (!note) { note = document.createElement("p"); note.id = "pay-note"; note.className = "fine"; note.setAttribute("role", "status"); btn.insertAdjacentElement("afterend", note); }
-    note.textContent = "Checkout is opening soon. Try again in a few minutes.";
-    btn.disabled = false; btn.textContent = label;
-  });
+(() => {
+  const deck = document.getElementById("deck"), cards = [...deck.children];
+  const dots = document.getElementById("dots"), prev = document.getElementById("prev"), next = document.getElementById("next");
+  cards.forEach((c, i) => { const b = document.createElement("button"); b.setAttribute("aria-label", "Show " + c.querySelector("h2").textContent); b.onclick = () => go(i); dots.appendChild(b); });
+  const step = () => cards[0].getBoundingClientRect().width + 16;
+  const at = () => Math.round(deck.scrollLeft / step());
+  const go = (i) => deck.scrollTo({ left: Math.max(0, Math.min(cards.length - 1, i)) * step() });
+  const sync = () => { const i = Math.min(cards.length - 1, at()); [...dots.children].forEach((d, k) => d.classList.toggle("on", k === i));
+    prev.disabled = deck.scrollLeft < 4; next.disabled = deck.scrollLeft + deck.clientWidth >= deck.scrollWidth - 4; };
+  prev.onclick = () => go(at() - 1); next.onclick = () => go(at() + 1);
+  deck.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
+  addEventListener("resize", sync);
+  deck.tabIndex = 0;
+  deck.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(at() + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(at() - 1); } });
+  sync();
 })();
 </script>
 </body>

@@ -71,6 +71,26 @@
   ],
   "rewrites": [
     {
+      "source": "/business",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/business/"
+    },
+    {
+      "source": "/realty",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/realty/"
+    },
+    {
       "source": "/favicon.svg",
       "has": [
         {

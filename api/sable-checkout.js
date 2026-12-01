@@ -16,7 +16,7 @@ export async function POST(request) {
 
   const f = {
     success_url: `${SITE}/welcome?s={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${SITE}/#pricing`,
+    cancel_url: `${SITE}/realty#pricing`,
     billing_address_collection: "required",
     "phone_number_collection[enabled]": "true",
     allow_promotion_codes: "true",

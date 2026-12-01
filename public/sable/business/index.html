@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SABLE — Your office, on autopilot.</title>
+<meta name="description" content="SABLE sets up the stuff that eats your office's day: missed calls, reminders, reviews and invoices. Local in Lebanon, Tennessee.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sable.estate/business">
+<meta property="og:title" content="SABLE — Your office, on autopilot.">
+<meta property="og:description" content="Missed calls, reminders, reviews and invoices, handled. Free 15-minute check.">
+<meta property="og:image" content="https://sable.estate/sable/og.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/sable/favicon-32.png?v=2" type="image/png" sizes="32x32">
+<link rel="icon" href="/sable/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/sable/apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300;14..32,400;14..32,500;14..32,600&family=DM+Mono:wght@300;400&display=swap">
+<style>
+  :root{
+    --quartz:#f4f3ef; --ink:#14130f; --body:#48453d; --muted:#8c887e;
+    --hair:#e0ddd4; --card:#fbfaf7;
+    --sans:"Inter","Helvetica Neue",Arial,sans-serif;
+    --mono:"DM Mono",ui-monospace,Menlo,monospace;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{margin:0}
+  body{background:var(--quartz); color:var(--body); font-family:var(--sans); font-weight:300; font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:760px; margin:0 auto; padding:0 24px}
+  header{padding:26px 0; display:flex; justify-content:space-between; align-items:center}
+  .word{font-weight:600; font-size:17px; letter-spacing:.32em; color:var(--ink); text-decoration:none}
+  .nav a{font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); text-decoration:none; margin-left:18px}
+  .nav a:hover{color:var(--ink)}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+  .eyebrow{font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--muted); margin-bottom:14px}
+  h1{font-weight:200; font-size:clamp(36px,7vw,58px); letter-spacing:-.04em; line-height:1.04; color:var(--ink); margin:0; max-width:13ch}
+  h2{font-weight:200; font-size:clamp(26px,4.6vw,36px); letter-spacing:-.03em; line-height:1.12; color:var(--ink); margin:0 0 6px}
+  .hero{padding:64px 0 40px; animation:fade .9s both}
+  .hero p{font-size:18px; max-width:44ch; margin:22px 0 0}
+  .cta{display:inline-block; background:var(--ink); color:var(--quartz); text-decoration:none; padding:15px 28px; font-size:14px; letter-spacing:.04em; border:1px solid var(--ink); cursor:pointer; transition:transform .15s; font-family:var(--sans)}
+  .cta:hover{transform:translateY(-1px)}
+  .cta[disabled]{opacity:.55; cursor:wait}
+  .hero .ctas{margin-top:30px; display:flex; gap:18px; align-items:center; flex-wrap:wrap}
+  .hero .ctas span{font-family:var(--mono); font-size:11px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase}
+  section{padding:56px 0; border-top:1px solid var(--hair)}
+
+  /* the math */
+  .math{display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:center; margin-top:26px}
+  .math .box{background:var(--card); border:1px solid var(--hair); padding:22px}
+  .math .k{font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted)}
+  .math .v{font-weight:200; font-size:40px; letter-spacing:-.03em; color:var(--ink); line-height:1.1; margin-top:8px}
+  .math .s{font-size:14px; color:var(--muted)}
+  .math .vs{font-family:var(--mono); color:var(--muted)}
+  .calc{margin-top:18px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:15px}
+  .calc input[type=range]{flex:1; min-width:180px; accent-color:var(--ink)}
+  .calc b{font-weight:500; color:var(--ink)}
+  .fine{font-size:12.5px; color:var(--muted); margin-top:14px}
+
+  /* types */
+  .tabs{display:flex; flex-wrap:wrap; gap:6px; margin-top:22px}
+  .tabs button{all:unset; cursor:pointer; padding:8px 14px; border:1px solid var(--hair); font-size:14px; transition:all .15s}
+  .tabs button:hover{border-color:var(--ink)}
+  .tabs button[aria-selected=true]{background:var(--ink); color:var(--quartz); border-color:var(--ink)}
+  .panel{margin-top:16px; background:var(--card); border:1px solid var(--hair); padding:24px 24px 18px}
+  .panel q{display:block; font-weight:200; font-size:22px; letter-spacing:-.02em; color:var(--ink); quotes:none}
+  .panel ul{list-style:none; padding:0; margin:16px 0 0}
+  .panel li{padding:9px 0; border-top:1px solid var(--hair); font-size:15px}
+
+  /* steps */
+  .steps{list-style:none; padding:0; margin:22px 0 0; counter-reset:s}
+  .steps li{counter-increment:s; display:grid; grid-template-columns:48px 1fr; padding:16px 0; border-bottom:1px solid var(--hair)}
+  .steps li::before{content:"0" counter(s); font-family:var(--mono); font-size:12px; color:var(--muted); padding-top:4px}
+  .steps b{display:block; font-weight:400; color:var(--ink)}
+
+  /* form */
+  form{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px}
+  form .full{grid-column:1/-1}
+  input, select, textarea{font:inherit; font-size:15px; padding:13px 14px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:0; width:100%}
+  textarea{min-height:90px; resize:vertical}
+  input:focus, select:focus, textarea:focus{outline:none; border-color:var(--ink)}
+  .hp{position:absolute; left:-9999px}
+  .msg{grid-column:1/-1; font-size:14px; min-height:1.4em}
+  .msg.err{color:#9b3b2a}
+  footer{padding:26px 0 48px; border-top:1px solid var(--hair); font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px}
+  footer a{text-decoration:none} footer a:hover{color:var(--ink)}
+  @media (max-width:640px){ .math{grid-template-columns:1fr} .math .vs{text-align:center} form{grid-template-columns:1fr} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important; transition:none!important} html{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="word" href="/" aria-label="Sable home">SABLE</a>
+    <nav class="nav"><a href="#check">Free check</a><a href="/realty">Realty</a></nav>
+  </header>
+
+  <div class="hero">
+    <div class="eyebrow">Business automation · Lebanon, Tennessee</div>
+    <h1>Your office, on autopilot.</h1>
+    <p>We set up the stuff that eats your office's day: missed calls, reminders, reviews and chasing invoices. Your people spend their time on customers.</p>
+    <div class="ctas"><a class="cta" href="#check">Book a free 15-minute check</a><span>Local · set up for you</span></div>
+  </div>
+
+  <section>
+    <div class="eyebrow">The math</div>
+    <h2>Not replacing anybody. Taking the busywork.</h2>
+    <div class="calc"><label for="hrs">Hours a week your office spends on callbacks, reminders and invoices:</label><input id="hrs" type="range" min="2" max="30" value="10" aria-describedby="hrsv"><b id="hrsv">10 hrs</b></div>
+    <div class="math">
+      <div class="box"><div class="k">That time costs you</div><div class="v" id="cost">$12,400</div><div class="s">a year</div></div>
+      <div class="vs">vs</div>
+      <div class="box"><div class="k">SABLE runs it from</div><div class="v">$2,400</div><div class="s">a year, plus setup</div></div>
+    </div>
+    <p class="fine">Based on front-desk pay in the Nashville area (BLS, May 2025) plus taxes and benefits. Your number depends on your team and your setup; we'll work out yours in the free check.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">What we take over</div>
+    <h2>Pick your kind of shop.</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="panel" role="tabpanel" id="panel" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="eyebrow">How it works</div>
+    <h2>Fifteen minutes to start.</h2>
+    <ol class="steps">
+      <li><span><b>Free 15-minute check.</b>We look at what your office misses: calls, follow-ups, reminders, invoices. You get a dollar figure.</span></li>
+      <li><span><b>A one-page plan with a set price.</b>Only the parts that pay for themselves. Three months, then month to month.</span></li>
+      <li><span><b>We set it up on your number.</b>You keep your number and your software. Calls in about a week; texting in three to four weeks, once the carriers approve it.</span></li>
+      <li><span><b>It runs. We keep it running.</b>A short weekly check-in the first month on calls caught and jobs booked.</span></li>
+    </ol>
+  </section>
+
+  <section id="check">
+    <div class="eyebrow">Free 15-minute check</div>
+    <h2>Find out what your office is missing.</h2>
+    <form id="lead" autocomplete="on" novalidate>
+      <input id="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required>
+      <input id="business" placeholder="Business name" aria-label="Business name" autocomplete="organization" required>
+      <input id="phone" type="tel" placeholder="Phone" aria-label="Phone" autocomplete="tel">
+      <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email">
+      <select id="type" class="full" aria-label="Type of business">
+        <option value="">Type of business</option>
+        <option>HVAC, plumbing or electric</option><option>Roofing</option><option>Pest control</option><option>Towing</option>
+        <option>Auto repair</option><option>Law office</option><option>Salon or barber</option><option>Insurance or CPA office</option><option>Other</option>
+      </select>
+      <textarea id="pain" class="full" placeholder="What eats your office's day? (optional)" aria-label="What eats your office's day"></textarea>
+      <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="full"><button class="cta" type="submit">Book my free check</button></div>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+  </section>
+
+  <footer>
+    <span>SABLE · <a href="mailto:team@sable.estate">team@sable.estate</a></span>
+    <span><a href="/">Home</a> · <a href="/realty">Realty</a></span>
+  </footer>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  // The math: hours/week × $17.70/hr × 1.35 × 52, rounded to $100.
+  const usd = (n) => "$" + (Math.round(n / 100) * 100).toLocaleString("en-US");
+  const upd = () => { const h = +$("hrs").value; $("hrsv").textContent = h + " hrs"; $("cost").textContent = usd(h * 17.7 * 1.35 * 52); };
+  $("hrs").addEventListener("input", upd); upd();
+
+  // Shop types.
+  const TYPES = [
+    ["Trades", "Every call you miss under a house goes to the next guy.", ["Missed-call text-back that books the visit", "Quote follow-ups on day 2 and day 5", "Invoice reminders", "Review requests after every job"]],
+    ["Roofing", "After a storm your phone blows up for a week.", ["Instant text reply to every lead", "Inspection booking", "Estimate follow-ups", "Photo and claim checklist", "Review request after install"]],
+    ["Pest control", "Quarterly customers forget you until the bugs come back.", ["Visit reminders with reschedule links", "Renewal and win-back texts", "Autopay reminders", "Review requests"]],
+    ["Towing", "A 2 a.m. call you miss goes to the next number on Google.", ["Missed-call text asking for the location", "Job log that fills itself", "Invoice and payment reminders"]],
+    ["Auto repair", "Your service writer spends half the day saying 'it's ready.'", ["Estimate approvals by text", "Pickup updates", "Service-due reminders", "Declined-work follow-ups", "Review requests"]],
+    ["Law offices", "Your paralegal re-types every intake.", ["Intake form straight into your system", "Consult booking with reminders", "Document checklists", "Retainer reminders"]],
+    ["Salons", "No-shows are empty chairs you already paid for.", ["Booking with deposits", "Reminders and no-show rebook texts", "Slow-day openings to clients who opted in"]],
+  ];
+  const tabs = $("tabs"), panel = $("panel");
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const show = (i) => {
+    [...tabs.children].forEach((b, k) => b.setAttribute("aria-selected", k === i));
+    const [, line, items] = TYPES[i];
+    panel.innerHTML = "<q>" + esc(line) + "</q><ul>" + items.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>";
+  };
+  TYPES.forEach(([n], i) => { const b = document.createElement("button"); b.setAttribute("role", "tab"); b.textContent = n; b.onclick = () => show(i); tabs.appendChild(b); });
+  show(0);
+
+  // Free check form.
+  $("lead").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("msg"), btn = e.target.querySelector("button"); msg.className = "msg";
+    const body = { name: $("name").value, business: $("business").value, phone: $("phone").value, email: $("email").value, type: $("type").value, pain: $("pain").value, website: $("website").value };
+    if (!body.name.trim() || !body.business.trim() || (!body.phone.trim() && !body.email.trim())) { msg.className = "msg err"; msg.textContent = "Add your name, business, and a phone or email."; return; }
+    btn.disabled = true; btn.textContent = "Sending…";
+    let out = null;
+    try { const r = await fetch("/api/sable-business-lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); out = await r.json(); if (!r.ok) throw new Error(out.error || "error"); }
+    catch (err) { msg.className = "msg err"; msg.textContent = (out && out.error) || "That didn't go through. Email team@sable.estate and we'll set up your check."; btn.disabled = false; btn.textContent = "Book my free check"; return; }
+    e.target.querySelectorAll("input, select, textarea").forEach((el) => (el.disabled = true));
+    btn.textContent = "Sent";
+    msg.textContent = out.delivered
+      ? "Got it. Robert will reach out within one business day to set up your 15 minutes."
+      : "Got it. To lock in a time today, email team@sable.estate.";
+  });
+})();
+</script>
+</body>
+</html>
