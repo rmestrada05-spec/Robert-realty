@@ -71,6 +71,26 @@
   ],
   "rewrites": [
     {
+      "source": "/gym/m/:id",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/gym/"
+    },
+    {
+      "source": "/gym",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/gym/"
+    },
+    {
       "source": "/business",
       "has": [
         {
