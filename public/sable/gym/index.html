@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>sable · gym</title>
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/sable/favicon-32.png?v=2" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/sable/apple-touch-icon.png?v=2">
@@ -69,10 +71,23 @@
     </div>
   </section>
 
-  <div id="app">
+  <section id="lock" class="mine hide">
+    <div style="width:100%; max-width:360px">
+      <div class="logo" style="font-size:34px">sable</div>
+      <h1 id="lockh" style="margin-top:28px; font-size:32px">Locked</h1>
+      <p class="sub" id="locksub" style="margin:12px 0 20px"></p>
+      <input id="pass" type="password" placeholder="Passcode" autocomplete="current-password">
+      <input id="pass2" type="password" placeholder="Same passcode again" autocomplete="new-password" style="margin-top:8px">
+      <button class="btn" id="lockgo" style="width:100%; margin-top:10px">Unlock</button>
+      <button class="btn ghost sm" id="lockwipe" style="margin-top:18px">Forgot it? Erase and start over</button>
+      <p class="fine" style="margin-top:18px">AES-256 encrypted on this device. Locks itself after 10 minutes idle.</p>
+    </div>
+  </section>
+
+  <div id="app" class="hide">
     <header>
       <span class="logo">sable</span>
-      <button class="gymname" id="gymname" title="Rename gym">Your gym</button>
+      <span class="row" style="gap:14px"><button class="gymname" id="lockbtn">Lock</button><button class="gymname" id="gymname" title="Rename gym">Your gym</button></span>
     </header>
     <nav role="tablist" id="tabs">
       <button data-t="checkin" aria-selected="true">Check in</button>
@@ -150,10 +165,25 @@
   // A member tapping their own card on their phone: /gym/m/<id>
   if (/\/gym\/m\//.test(location.pathname)) { $("mine").classList.remove("hide"); $("app").classList.add("hide"); return; }
 
-  // ---- data (kept on this device) ----
-  let db = { gym: "Your gym", members: [] };
-  try { const raw = localStorage.getItem(KEY); if (raw) db = JSON.parse(raw); } catch {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+  // ---- data: encrypted on this device (AES-256-GCM, key from passcode via PBKDF2-SHA256 600k) ----
+  // Nothing readable is ever written to storage. The key lives only in memory and dies on lock/reload.
+  const ENC = KEY + "_enc", FAIL = KEY + "_fail", ITER = 600000, IDLE = 10 * 60e3;
+  let db = { gym: "Your gym", members: [] }, cryptoKey = null, salt = null, saving = Promise.resolve();
+  const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function deriveKey(pass, s, iter) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: s, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  const save = () => {
+    if (!cryptoKey) return;
+    const plain = new TextEncoder().encode(JSON.stringify(db));
+    saving = saving.then(async () => {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, plain));
+      try { localStorage.setItem(ENC, JSON.stringify({ v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) })); } catch {}
+    });
+  };
   const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
   const toast = (t) => { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2600); };
   const first = (n) => String(n).split(" ")[0];
@@ -309,7 +339,50 @@
     [...$("tabs").children].forEach((x) => x.setAttribute("aria-selected", x === b));
     document.querySelectorAll("[data-p]").forEach((s) => s.classList.toggle("hide", s.dataset.p !== b.dataset.t));
   };
-  renderAll();
+  // ---- lock screen ----
+  const hasVault = () => { try { return !!localStorage.getItem(ENC); } catch { return false; } };
+  const fails = () => +(localStorage.getItem(FAIL) || 0);
+  function showLock(msg) {
+    $("app").classList.add("hide"); $("lock").classList.remove("hide");
+    const first = !hasVault();
+    $("lockh").textContent = first ? "Set a passcode" : "Locked";
+    $("locksub").textContent = msg || (first ? "Member data is encrypted with this passcode. There is no reset: if it's lost, the data is gone." : "Enter the gym passcode.");
+    $("pass2").classList.toggle("hide", !first); $("lockwipe").classList.toggle("hide", first);
+    $("pass").value = ""; $("pass2").value = ""; $("pass").focus();
+  }
+  $("lockgo").onclick = async () => {
+    const p = $("pass").value; if (!p) return;
+    $("lockgo").disabled = true;
+    try {
+      if (!hasVault()) {
+        if (p.length < 8) return showLock("Use at least 8 characters.");
+        if (p !== $("pass2").value) return showLock("Passcodes don't match.");
+        salt = crypto.getRandomValues(new Uint8Array(16)); cryptoKey = await deriveKey(p, salt, ITER);
+        try { const old = localStorage.getItem(KEY); if (old) db = JSON.parse(old); } catch {}
+        save(); await saving; try { localStorage.removeItem(KEY); } catch {}   // drop any old unencrypted copy
+      } else {
+        const wait = Math.min(300, 2 ** fails()) * 1000, last = +(localStorage.getItem(FAIL + "_t") || 0);
+        if (fails() >= 3 && Date.now() - last < wait) return showLock(`Too many tries. Wait ${Math.ceil((wait - (Date.now() - last)) / 1000)}s.`);
+        const rec = JSON.parse(localStorage.getItem(ENC));
+        salt = unb64(rec.salt);
+        const k = await deriveKey(p, salt, rec.iter);
+        try { db = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(rec.iv) }, k, unb64(rec.ct)))); }
+        catch { localStorage.setItem(FAIL, fails() + 1); localStorage.setItem(FAIL + "_t", Date.now()); return showLock("Wrong passcode."); }
+        cryptoKey = k; localStorage.removeItem(FAIL);
+      }
+      $("lock").classList.add("hide"); $("app").classList.remove("hide"); renderAll(); bump();
+    } finally { $("lockgo").disabled = false; }
+  };
+  $("pass").onkeydown = $("pass2").onkeydown = (e) => { if (e.key === "Enter") $("lockgo").click(); };
+  $("lockwipe").onclick = () => { if (confirm("Erase all encrypted gym data on this device and start over?")) { localStorage.removeItem(ENC); localStorage.removeItem(FAIL); showLock(); } };
+  // Lock = forget the key and reload, so nothing decrypted stays in memory.
+  const lockNow = async () => { await saving; location.reload(); };
+  $("lockbtn").onclick = lockNow;
+  let idleT; const bump = () => { clearTimeout(idleT); idleT = setTimeout(lockNow, IDLE); };
+  ["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, bump, { passive: true }));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(idleT); idleT = setTimeout(lockNow, 60e3); } else bump(); });
+  if (!window.crypto || !crypto.subtle) { document.body.innerHTML = "<p style='padding:40px'>This browser can't encrypt. Open it over https in a current browser.</p>"; return; }
+  showLock();
 })();
 </script>
 </body>
