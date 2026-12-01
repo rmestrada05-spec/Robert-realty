@@ -65,6 +65,9 @@ export async function POST(request) {
     return json(200, { url: session.url });
   } catch (err) {
     console.error(err);
-    return json(502, { error: "stripe" });
+    // Surface Stripe's reason (type/code/message) so setup problems are fixable; never echo key material.
+    let detail = {};
+    try { const e = JSON.parse(String(err.message).replace(/^[^{]*/, "")).error || {}; detail = { type: e.type, code: e.code, param: e.param, message: String(e.message || "").replace(/(sk|rk)_(live|test)_\S+/g, "[key]") }; } catch {}
+    return json(502, { error: "stripe", ...detail });
   }
 }
