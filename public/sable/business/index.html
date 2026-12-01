@@ -115,6 +115,14 @@
       <div class="box"><div class="k">SABLE runs it from</div><div class="v">$2,400</div><div class="s">a year, plus setup</div></div>
     </div>
     <p class="fine">Based on front-desk pay in the Nashville area (BLS, May 2025) plus taxes and benefits. Your number depends on your team and your setup; we'll work out yours in the free check.</p>
+    <div class="calc" style="margin-top:34px"><label for="mc">Calls you miss in a week:</label><input id="mc" type="range" min="1" max="40" value="5"><b id="mcv">5</b></div>
+    <div class="calc"><label for="tk">Your average job:</label><input id="tk" type="range" min="100" max="5000" step="50" value="400"><b id="tkv">$400</b></div>
+    <div class="math">
+      <div class="box"><div class="k">Missed calls could be worth</div><div class="v" id="lost">$26,000</div><div class="s">a year, if 1 in 4 becomes a job</div></div>
+      <div class="vs">=</div>
+      <div class="box"><div class="k">Each one you catch</div><div class="v" id="per">$400</div><div class="s">back in your pocket</div></div>
+    </div>
+    <p class="fine">Your own numbers, not a promise. Plenty of missed callers never would have booked; the check shows what yours really look like.</p>
   </section>
 
   <section>
@@ -167,6 +175,9 @@
   const usd = (n) => "$" + (Math.round(n / 100) * 100).toLocaleString("en-US");
   const upd = () => { const h = +$("hrs").value; $("hrsv").textContent = h + " hrs"; $("cost").textContent = usd(h * 17.7 * 1.35 * 52); };
   $("hrs").addEventListener("input", upd); upd();
+  const upd2 = () => { const c = +$("mc").value, t = +$("tk").value; $("mcv").textContent = c; $("tkv").textContent = "$" + t.toLocaleString("en-US");
+    $("lost").textContent = usd(c * 52 * 0.25 * t); $("per").textContent = "$" + t.toLocaleString("en-US"); };
+  $("mc").addEventListener("input", upd2); $("tk").addEventListener("input", upd2); upd2();
 
   // Shop types.
   const TYPES = [
