@@ -93,6 +93,12 @@ h2{font-weight:200;color:var(--ink);font-size:clamp(30px,4.6vw,48px);line-height
 @media (prefers-reduced-motion:reduce){.next i::after{animation:none;height:100%}}
 .hero,section{position:relative}
 section>.wrap{width:100%}
+.duo{display:grid;grid-template-columns:1fr 1fr;max-width:1120px;align-items:center}
+.duo .half{padding:8px 36px}
+.duo .half+.half{border-left:1px solid var(--ink)}
+.duo h2{font-size:clamp(24px,2.6vw,36px)}
+.duo .calm,.duo .promise{max-width:34ch}
+@media (max-width:820px){.duo{grid-template-columns:1fr}.duo .half{padding:0 0 0}.duo .half+.half{border-left:0;border-top:1px solid var(--ink);margin-top:44px;padding-top:44px}}
 /* onboard overlay */
 .onboard-btn{margin-top:32px;animation:none}
 .onb{position:fixed;inset:0;z-index:50;background:var(--quartz);display:none;overflow-y:auto;text-align:center}
@@ -227,27 +233,24 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
         <div class="step reveal"><div class="n">02</div><h3>Score</h3><p>Checked against your numbers. Junk never reaches you.</p></div>
         <div class="step reveal"><div class="n">03</div><h3>Ship</h3><p>Deals that fit go straight to your pipeline in seconds.</p></div>
       </div>
-      <a class="next reveal" href="#capital">Continue<i></i></a>
-    </div>
-  </section>
-
-  <section id="capital">
-    <div class="wrap">
-      <div class="mono eyebrow reveal">Scaling</div>
-      <h2 class="reveal">Scaling isn't a money problem.<br>It's a deal flow problem.</h2>
-      <p class="calm reveal">Sable fixes the deal flow. More deals bought puts more capital to work. More capital buys bigger deals. That's how you scale.</p>
       <a class="next reveal" href="#start">Continue<i></i></a>
     </div>
   </section>
 
   <section id="start">
-    <div class="wrap">
-      <div class="mono eyebrow reveal">The offer</div>
-      <h2 class="reveal">Three weeks free.</h2>
-      <div class="price reveal">$4,000<small> / month after</small></div>
-      <p class="promise reveal">Day 21: you see every deal it caught. If it doesn't earn its keep, you walk.</p>
-      <button class="cta onboard-btn reveal" type="button" id="openOnb">Press to onboard</button>
-
+    <div class="wrap duo">
+      <div class="half">
+        <div class="mono eyebrow reveal">Scaling</div>
+        <h2 class="reveal">Scaling isn't a money problem.<br>It's a deal flow problem.</h2>
+        <p class="calm reveal">Sable fixes the deal flow. More deals bought puts more capital to work. More capital buys bigger deals. That's how you scale.</p>
+      </div>
+      <div class="half">
+        <div class="mono eyebrow reveal">The offer</div>
+        <h2 class="reveal">Three weeks free.</h2>
+        <div class="price reveal">$4,000<small> / month after</small></div>
+        <p class="promise reveal">Day 21: you see every deal it caught. If it doesn't earn its keep, you walk.</p>
+        <button class="cta onboard-btn reveal" type="button" id="openOnb">Press to onboard</button>
+      </div>
     </div>
   </section>
 </main>
