@@ -241,7 +241,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
 (function(){
   const feed=document.getElementById('feed'); if(!feed) return;
   const src=['New deal · 37206','New deal · 37209','New deal · 37211','New deal · 37115','New deal · 37208','New deal · 37013','New deal · 37216'];
-  const v=[['IN BOX · offer ready','in'],['NEGOTIATE · asks 80% ARV → 70%','neg'],['AGREED · 70% ARV · offer ready','in'],['SCORED · worth a look','in'],['PASS · flood zone','pass'],['IN BOX · offer ready','in'],['PASS · like ones you passed','pass'],['PASS · outside your area','pass']];
+  const v=[['IN BOX · offer ready','in'],['NEGOTIATE · asks 80% of ARV, counter 70%','neg'],['AGREED · 70% in 14 min · contract ready','in'],['PASS · flood zone','pass'],['IN BOX · offer ready','in'],['PASS · matches your past passes','pass'],['PASS · outside your area','pass']];
   let k=0, last='';
   function add(){
     const t=new Date().toTimeString().slice(0,8), x=v[k%v.length];
