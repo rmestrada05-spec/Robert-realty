@@ -1,184 +1,491 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sable — The busywork, handled.</title>
-<meta name="description" content="Sable sets up the automation that runs the busywork, for local businesses and real estate investors.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sable — scale</title>
+<meta name="description" content="sable is scale. Every deal read, every post answered first, on your numbers. You only pay when you close.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sable.estate/">
-<meta property="og:title" content="Sable — The busywork, handled.">
-<meta property="og:description" content="Automation for local businesses and real estate investors.">
+<meta property="og:title" content="sable is scale">
+<meta property="og:description" content="Every deal read, every post answered first, on your numbers. You only pay when you close.">
 <meta property="og:image" content="https://sable.estate/sable/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f4f3ef">
 <link rel="icon" href="/sable/favicon-32.png?v=2" type="image/png" sizes="32x32">
 <link rel="icon" href="/sable/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/sable/apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300;14..32,400;14..32,500&family=DM+Mono:wght@300;400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300;14..32,400;14..32,600&family=DM+Mono:wght@300;400&display=swap">
 <style>
-  :root{
-    --quartz:#f4f3ef; --ink:#14130f; --body:#48453d; --muted:#8c887e;
-    --hair:#e0ddd4; --accent:#9a7b3f; --card:#fbfaf7;
-    --sans:"Inter","Helvetica Neue",Arial,sans-serif;
-    --mono:"DM Mono",ui-monospace,Menlo,monospace;
-    color-scheme:light;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{background:var(--quartz); color:var(--body); font-family:var(--sans); font-weight:300; font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased}
-  a{color:inherit}
-  .wrap{max-width:960px; margin:0 auto; padding:0 24px}
-  header{padding:26px 0; display:flex; justify-content:space-between; align-items:center}
-  .logo{font-weight:200; font-size:22px; letter-spacing:-.035em; line-height:1; color:var(--ink); text-decoration:none}
-  .nav a{font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); text-decoration:none; margin-left:18px}
-  .nav a:hover{color:var(--ink)}
-  @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+:root{
+  --ink:#14130f; --mute:#8c887e; --line:#e0ddd4; --bg:#f4f3ef; --card:#fbfaf7; --accent:#9a7b3f; --body:#48453d;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,"Helvetica Neue",Arial,sans-serif;font-weight:300;color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.mono{font-family:"DM Mono",ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
 
-  /* thesis */
-  .thesis{text-align:center; padding:72px 0 48px}
-  .eyebrow{font-family:var(--mono); font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--accent); animation:fade .8s both}
-  h1{font-weight:200; font-size:clamp(34px,6.8vw,56px); letter-spacing:-.04em; line-height:1.06; color:var(--ink); margin:40px auto 0; max-width:12ch; animation:fade .9s .25s both}
-  .thesis p{max-width:34ch; margin:22px auto 0; font-size:17px; color:var(--muted); animation:fade .9s .5s both}
-  .thesis p.quiet{color:var(--muted); font-size:15px; margin-top:12px}
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgba(244,243,239,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-weight:200;font-size:22px;letter-spacing:-.035em;line-height:1;color:var(--ink);text-decoration:none}
+.logo .stem{display:inline-block;width:1.5px;height:22px;background:var(--ink);margin:0 1px;transform:translateY(3px)}
+nav .links{display:flex;gap:26px;align-items:center}
+nav .links a{text-decoration:none;font-family:"DM Mono",ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+nav .links a.btn{font-family:Inter,sans-serif;font-size:13px;letter-spacing:.04em;text-transform:none}
+nav .links a:hover{color:var(--ink)}
+.btn{display:inline-block;background:var(--ink);color:#fff !important;text-decoration:none;font-weight:400;font-size:14px;padding:11px 18px;border-radius:2px;border:0;cursor:pointer;font-family:inherit}
+.btn:hover{opacity:.85}
+.btn.ghost{background:transparent;color:var(--ink) !important;border:1px solid var(--ink)}
 
-  .thesis .mark{font-weight:200; font-size:34px; letter-spacing:-.035em; color:var(--ink); line-height:1; animation:fade .9s both}
-  .typed{font-family:var(--mono); font-size:13px; color:var(--body); margin-top:20px; min-height:22px; animation:fade .9s .45s both}
-  .typed .k{color:var(--muted)}
-  .caret{display:inline-block; width:7px; height:14px; background:var(--accent); vertical-align:-2px; margin-left:2px; animation:blink 1s steps(1) infinite}
-  @keyframes blink{50%{opacity:0}}
-  .ctas{margin-top:30px; animation:fade .9s .6s both}
-  .cta{display:inline-block; background:var(--ink); color:var(--quartz); text-decoration:none; padding:15px 30px; font-size:14px; letter-spacing:.04em; border:1px solid var(--ink); transition:transform .15s}
-  .cta:hover{transform:translateY(-1px)}
-  /* swipe deck */
-  .deckhead{display:flex; justify-content:space-between; align-items:end; margin:24px 0 16px}
-  .deckhead .eyebrow{animation:none}
-  .arrows button{all:unset; cursor:pointer; width:40px; height:40px; border:1px solid var(--hair); display:inline-grid; place-items:center; color:var(--ink); margin-left:6px; transition:border-color .15s, opacity .15s}
-  .arrows button:hover{border-color:var(--ink)}
-  .arrows button[disabled]{opacity:.3; cursor:default}
-  .deck{display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; padding-bottom:6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
-  .deck::-webkit-scrollbar{display:none}
-  .card{flex:0 0 min(84%, 560px); scroll-snap-align:start; background:var(--card); border:1px solid var(--hair); padding:34px 32px 30px; display:flex; flex-direction:column; min-height:440px; text-decoration:none; color:var(--body); transition:border-color .2s, transform .2s}
-  .card:hover{border-color:var(--ink)}
-  .card .n{font-family:var(--mono); font-size:11px; letter-spacing:.2em; color:var(--accent)}
-  .card h2{font-weight:200; font-size:clamp(28px,4.6vw,38px); letter-spacing:-.035em; line-height:1.08; color:var(--ink); margin:16px 0 0}
-  .card .who{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin-top:12px}
-  .card ul{list-style:none; padding:0; margin:24px 0 0; border-top:1px solid var(--hair)}
-  .card li{padding:11px 0; border-bottom:1px solid var(--hair); font-size:15px; display:flex; gap:12px}
-  .card li::before{content:""; flex:0 0 6px; height:6px; margin-top:9px; background:var(--ink)}
-  .card .go{margin-top:auto; padding-top:26px; display:flex; justify-content:space-between; align-items:center; color:var(--ink); font-size:14px; letter-spacing:.04em}
-  .card .go span:last-child{transition:transform .2s}
-  .card:hover .go span:last-child{transform:translateX(4px)}
-  .card.dark{background:var(--ink); border-color:var(--ink); color:#c9c5bb}
-  .card.dark h2, .card.dark .go{color:var(--quartz)}
-  .card.dark ul, .card.dark li{border-color:#2c2a24}
-  .card.dark li::before{background:var(--quartz)}
-  .dots{display:flex; gap:8px; justify-content:center; margin-top:18px}
-  .dots button{all:unset; cursor:pointer; width:28px; height:2px; background:var(--hair); transition:background .2s}
-  .dots button.on{background:var(--ink)}
+/* hero */
+.hero{padding:110px 0 70px;position:relative;overflow:hidden}
+.hero h1{font-weight:200;font-size:clamp(64px,12vw,168px);line-height:.92;letter-spacing:-.045em}
+.hero h1 em{font-style:normal;font-weight:600}
+.hero .sub{max-width:620px;font-size:clamp(19px,2.1vw,24px);font-weight:300;margin-top:34px;color:#2a2a2d}
+.hero .cta{margin-top:38px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.hero .fine{margin-top:18px}
 
-  /* belief */
-  .belief{margin:96px 0 0; display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--hair)}
-  .belief div{padding:22px 18px 0 0}
-  .belief div + div{padding-left:18px; border-left:1px solid var(--hair)}
-  .belief b{display:block; font-weight:300; font-size:20px; letter-spacing:-.02em; color:var(--ink); margin-bottom:6px}
-  .belief p{margin:0; font-size:14px; color:var(--muted)}
-  footer{margin:96px 0 0; padding:26px 0 48px; border-top:1px solid var(--hair); font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px}
-  footer a{text-decoration:none} footer a:hover{color:var(--ink)}
-  @media (max-width:640px){
-    .thesis{padding:44px 0 28px}
-    .card{flex-basis:88%; padding:28px 22px 24px; min-height:420px}
-    .belief{grid-template-columns:1fr} .belief div + div{padding-left:0; border-left:0; border-top:1px solid var(--hair); margin-top:22px}
-    .arrows{display:none}
-  }
-  @media (prefers-reduced-motion:reduce){ *{animation:none!important; transition:none!important} .deck{scroll-behavior:auto} }
+/* ceiling animation */
+.ceiling{margin-top:80px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);height:150px;position:relative;overflow:hidden}
+.ceiling .cap{position:absolute;left:0;right:0;top:50px;border-top:1px dashed #b9b9bd}
+.ceiling .cap span{position:absolute;left:0;top:-22px;background:var(--bg);padding-right:8px}
+.ceiling .bar{position:absolute;bottom:0;width:6px;background:var(--ink);opacity:.9}
+.ceiling .label{display:none}
+
+section{padding:110px 0;border-top:1px solid var(--line)}
+h2{font-weight:200;font-size:clamp(40px,6vw,76px);line-height:1;letter-spacing:-.035em;max-width:900px}
+h2 b{font-weight:600}
+.lead{font-size:20px;max-width:640px;margin-top:24px;color:#2a2a2d}
+
+/* wall */
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:60px;border-top:1px solid var(--ink)}
+.mono{color:var(--mute)}
+section>.wrap>.mono:first-child,.close .mono:first-child{color:var(--accent)}
+.wall div{padding:26px 26px 0 0}
+.wall div+div{padding-left:26px;border-left:1px solid var(--line)}
+.wall h3{font-weight:400;font-size:20px;margin:12px 0 10px}
+.wall p{color:var(--mute);font-size:16px}
+
+/* value equation */
+.eq{margin-top:64px;display:grid;grid-template-columns:1fr auto 1fr;gap:28px;align-items:center}
+.eq .side{display:grid;gap:14px}
+.eq .cell{background:var(--card);border:1px solid var(--line);padding:22px 24px}
+.eq .cell .k{font-size:22px;font-weight:400;margin:6px 0 4px}
+.eq .cell p{color:var(--mute);font-size:15px}
+.eq .div{font-weight:200;font-size:64px;color:#c5c5c9}
+.eq .up .k::after{content:" ↑";color:var(--ink)}
+.eq .down .k::after{content:" ↓";color:var(--ink)}
+
+/* engines */
+.engines{margin-top:60px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.eng{background:var(--card);border:1px solid var(--line);padding:30px 28px 34px;position:relative}
+.eng .n{font-weight:200;font-size:56px;line-height:1;letter-spacing:-.04em}
+.eng h3{font-weight:400;font-size:24px;margin:22px 0 10px}
+.eng p{color:var(--mute);font-size:16px}
+.eng ul{list-style:none;margin-top:18px;display:grid;gap:8px}
+.eng li{font-size:14px;padding-left:16px;position:relative}
+.eng li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:1px;background:var(--ink)}
+
+/* feed */
+.feedwrap{margin-top:60px;display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:start}
+.feed{background:var(--ink);color:#e9e9ea;font-family:"DM Mono",ui-monospace,Menlo,monospace;font-size:13px;padding:22px 22px 10px;height:340px;overflow:hidden;position:relative}
+.feed .row{display:grid;grid-template-columns:70px 1fr auto;gap:14px;padding:9px 0;border-bottom:1px solid #222;animation:in .5s ease}
+.feed .row .t{color:#8a8a90}
+.feed .row .s{color:#fff}
+.feed .row .s.pass{color:#6e6e74}
+.feed .tag{position:absolute;right:14px;bottom:10px;color:#6e6e74;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.race{display:grid;gap:26px}
+.race .r .mono{display:block;margin-bottom:8px}
+.track{height:8px;background:var(--line);position:relative;overflow:hidden}
+.track i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.track.slow i{width:0;animation:slow 9s linear infinite;background:#b9b9bd}
+.track.fast i{width:0;animation:fast 9s linear infinite}
+@keyframes slow{0%{width:0}100%{width:100%}}
+@keyframes fast{0%{width:0}8%{width:100%}100%{width:100%}}
+.race p{font-size:16px;color:#2a2a2d}
+
+/* dials */
+.dials{margin-top:60px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.dial{border:1px solid var(--line);background:var(--card);padding:28px}
+.dial .knob{width:72px;height:72px;border-radius:50%;border:1px solid var(--ink);position:relative;margin-bottom:22px}
+.dial .knob::after{content:"";position:absolute;left:50%;top:6px;width:1.5px;height:28px;background:var(--ink);transform-origin:50% 30px}
+.dial:nth-child(1) .knob::after{transform:rotate(-40deg)}
+.dial:nth-child(2) .knob::after{transform:rotate(20deg)}
+.dial:nth-child(3) .knob::after{transform:rotate(75deg)}
+.dial h3{font-weight:400;font-size:22px;margin-bottom:8px}
+.dial p{color:var(--mute);font-size:15px}
+.gates{margin-top:30px;display:flex;flex-wrap:wrap;gap:10px}
+.gates span{border:1px solid var(--ink);padding:8px 14px;font-size:14px}
+
+/* offer stack */
+.stack{margin-top:60px;border:1px solid var(--ink);background:var(--card)}
+.stack .item{display:grid;grid-template-columns:140px 1fr auto;gap:24px;padding:26px 30px;border-bottom:1px solid var(--line);align-items:baseline}
+.stack .item:last-child{border-bottom:0}
+.stack .when{font-family:"DM Mono",ui-monospace,Menlo,monospace;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.stack h3{font-weight:400;font-size:21px}
+.stack p{color:var(--mute);font-size:15px;margin-top:4px}
+.stack .price{font-weight:600;font-size:18px;white-space:nowrap}
+.stack .total{background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:28px 30px;flex-wrap:wrap;gap:16px}
+.stack .total b{font-weight:600;font-size:24px}
+.stack .total span{color:#bdbdc2;font-size:15px}
+
+.guarantee{margin-top:34px;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:30px;border:1px dashed var(--ink)}
+.seal{width:110px;height:110px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;text-align:center;font-family:"DM Mono",ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;line-height:1.4}
+.seal b{display:block;font-family:Inter;font-weight:200;font-size:38px;letter-spacing:-.03em;text-transform:none}
+.guarantee h3{font-weight:400;font-size:24px;margin-bottom:6px}
+.guarantee p{color:var(--mute);font-size:16px}
+
+/* trust */
+.trust{margin-top:56px;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink)}
+.trust div{padding:22px 20px 0 0}
+.trust div+div{padding-left:20px;border-left:1px solid var(--line)}
+.trust h4{font-weight:400;font-size:17px;margin:10px 0 6px}
+.trust p{color:var(--mute);font-size:14px}
+
+/* scarcity + form */
+.close{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start}
+.scarce{margin-top:30px;font-size:18px;color:#2a2a2d;max-width:460px}
+form{background:var(--card);border:1px solid var(--line);padding:30px;display:grid;gap:14px}
+label{display:grid;gap:6px;font-size:13px;color:var(--mute)}
+input,select{font-family:inherit;font-size:16px;font-weight:300;padding:12px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:0}
+input:focus,select:focus{outline:1px solid var(--ink);border-color:var(--ink)}
+form .btn{margin-top:6px;padding:15px 18px;font-size:15px}
+form small{color:var(--mute);font-size:12px}
+
+footer{border-top:1px solid var(--line);padding:40px 0 60px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+footer p{color:var(--mute);font-size:13px}
+
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}
+.reveal.on{opacity:1;transform:none}
+
+@media (max-width:860px){
+  nav .links a:not(.btn){display:none}
+  .wall,.engines,.dials,.trust{grid-template-columns:1fr}
+  .wall div+div,.trust div+div{padding-left:0;border-left:0;border-top:1px solid var(--line);margin-top:20px}
+  .eq{grid-template-columns:1fr}
+  .eq .div{display:none}
+  .feedwrap,.close{grid-template-columns:1fr}
+  .stack .item{grid-template-columns:1fr;gap:6px}
+  .guarantee{grid-template-columns:1fr}
+  section{padding:72px 0}
+  .feed{height:auto;min-height:300px;padding:44px 16px 10px;font-size:11.5px}
+  .feed .tag{top:14px;bottom:auto;left:16px;right:auto}
+  .feed .row{grid-template-columns:62px 1fr;gap:4px 10px}
+  .feed .row>span:last-child{grid-column:2;white-space:nowrap}
+  .feed .row:nth-child(n+8){display:none}
+  nav .btn .long{display:none}
+  .hero{padding:64px 0 50px}
+}
+@media (max-width:860px){
+  /* mobile: keep it stark. no boxes, hairlines only */
+  .eq .cell,.eng,.dial{background:none;border:0;border-top:1px solid var(--line);padding:22px 0 6px}
+  .eq .side{gap:0}
+  .eq{gap:0;margin-top:40px}
+  .engines,.dials{gap:0;margin-top:40px}
+  .eng .n{font-size:13px;font-family:"DM Mono",ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent)}
+  .eng h3{margin:8px 0 8px}
+  .dial{display:grid;grid-template-columns:44px 1fr;column-gap:16px;align-items:start}
+  .dial .knob{width:40px;height:40px;margin:2px 0 0;grid-row:span 2}
+  .dial .knob::after{top:4px;height:15px;transform-origin:50% 16px}
+  .gates{display:grid;gap:10px;margin-top:28px}
+  .gates span{border:0;padding:0;font-family:"DM Mono",ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
+  .gates span::before{content:"— ";color:var(--accent)}
+  .hero .cta{gap:22px}
+  .hero .cta .btn.ghost{border:0;padding:0;text-decoration:underline;text-underline-offset:4px}
+  .hero{padding:56px 0 40px}
+  .ceiling{margin-top:48px}
+  .stack .item{padding:22px 20px}
+  .stack .total{padding:24px 20px}
+  .guarantee{border-style:solid;border-color:var(--line);padding:24px 20px}
+  .seal{width:72px;height:72px;font-size:9px}
+  .seal b{font-size:26px}
+  .trust div{padding-top:16px}
+  .trust div+div{margin-top:16px}
+  form{border:0;background:none;padding:0}
+  .lead,.scarce{font-size:17px}
+}
+nav .btn .short{display:none}
+@media (max-width:860px){nav .btn .short{display:inline}}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+  .reveal{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+
+<nav>
+  <div class="wrap">
     <a class="logo" href="/" aria-label="Sable home">sable</a>
-    <nav class="nav"><a href="/business">Business</a><a href="/realty">Realty</a><a href="/join">Member access</a></nav>
-  </header>
-
-  <section class="thesis">
-    <div class="mark">sable</div>
-    <h1>The busywork, handled.</h1>
-    <div class="typed" aria-live="off"><span class="k">sable</span> <span id="typed"></span><span class="caret"></span></div>
-    <p>Own a business but hate relying on other people for the parts you can't do yourself?</p>
-    <div class="ctas"><a class="cta" href="#deck">See what we run</a></div>
-  </section>
-
-  <div class="deckhead">
-    <div class="eyebrow">What Sable runs</div>
-    <div class="arrows"><button id="prev" aria-label="Previous">&#8592;</button><button id="next" aria-label="Next">&#8594;</button></div>
+    <div class="links">
+      <a href="/business">Business</a>
+      <a href="/" style="color:var(--ink)">Realty</a>
+      <a href="/join">Member access</a>
+      <a class="btn" href="#start"><span class="long">Start the 3-week onboard</span><span class="short">Start</span></a>
+    </div>
   </div>
-  <div class="deck" id="deck" aria-label="Sable offerings">
-    <a class="card" href="/business">
-      <span class="n">01</span>
-      <h2>Business automation</h2>
-      <div class="who">For local shops and offices</div>
-      <ul>
-        <li>Missed calls get a text back and a booked visit</li>
-        <li>Reminders, reschedules and no-show follow-ups</li>
-        <li>Quote follow-ups and invoice reminders</li>
-        <li>Review requests after every job</li>
-      </ul>
-      <div class="go"><span>Book a free 15-minute check</span><span>&#8594;</span></div>
-    </a>
-    <a class="card dark" href="/realty">
-      <span class="n">02</span>
-      <h2>Realty: scale</h2>
-      <div class="who">For cash buyers and acquisition teams</div>
-      <ul>
-        <li>Every deal in your box, the minute it posts</li>
-        <li>Scored to your numbers before it reaches you</li>
-        <li>Watching 24/7, so you're first</li>
-        <li>3 weeks free, then one flat monthly price</li>
-      </ul>
-      <div class="go"><span>sable is scale</span><span>&#8594;</span></div>
-    </a>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="mono">Realty · for cash buyers and acquisition teams</div>
+    <h1 style="margin-top:22px">sable<br>is <em>scale.</em></h1>
+    <p class="sub">Every deal that fits your box, the minute it posts. Sable watches the market around the clock, scores each deal to your numbers and ships it to your phone before another buyer sees it.</p>
+    <div class="cta">
+      <a class="btn" href="#start">Start the 3-week onboard</a>
+      <a class="btn ghost" href="#offer">See the offer</a>
+    </div>
+    <p class="mono fine">Speed to lead · Automated · Scale · 3 weeks free</p>
+
+    <div class="ceiling" aria-hidden="true" id="ceiling">
+      <div class="cap"><span class="mono">ceiling: your team's hours</span></div>
+      <span class="mono label">deals worked / week</span>
+    </div>
   </div>
-  <div class="dots" id="dots"></div>
+</header>
 
-  <section class="belief">
-    <div><b>Set up for you.</b><p>We build it around how you already work. You don't touch settings.</p></div>
-    <div><b>Your OK first.</b><p>Nothing goes out to a customer or a seller without your say-so.</p></div>
-    <div><b>Hours back.</b><p>Your people keep their jobs and lose the busywork.</p></div>
-  </section>
+<section id="wall">
+  <div class="wrap">
+    <div class="mono reveal">01 — The ceiling</div>
+    <h2 class="reveal" style="margin-top:18px">Good deals don't wait. <b>The first buyer wins.</b></h2>
+    <div class="wall reveal">
+      <div>
+        <div class="mono">The inbox</div>
+        <h3>Deals post around the clock.</h3>
+        <p>Wholesaler posts, deal blasts and public notices go up at all hours. Your team doesn't.</p>
+      </div>
+      <div>
+        <div class="mono">The post</div>
+        <h3>The first reply wins.</h3>
+        <p>The first serious buyer to answer a good post gets it. Hours late is too late.</p>
+      </div>
+      <div>
+        <div class="mono">The bottleneck</div>
+        <h3>Someone has to scroll.</h3>
+        <p>Right now that's you or someone you pay, sorting junk instead of buying.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-  <footer>
-    <span>Sable · <a href="mailto:team@sable.estate">team@sable.estate</a></span>
-    <span><a href="/business">Business</a> · <a href="/realty">Realty</a> · <a href="/policies">Policies</a></span>
-  </footer>
-</div>
+<section>
+  <div class="wrap">
+    <div class="mono reveal">02 — The math</div>
+    <h2 class="reveal" style="margin-top:18px">More deals in your box. <b>Zero scrolling.</b></h2>
+    <div class="eq reveal">
+      <div class="side">
+        <div class="cell up"><div class="mono">Dream outcome</div><div class="k">More closings</div><p>More deals that fit your box, bought at your numbers.</p></div>
+        <div class="cell up"><div class="mono">Likelihood</div><div class="k">Your own sheet</div><p>Every deal is scored against your formula and your history. Not a generic model.</p></div>
+      </div>
+      <div class="div">÷</div>
+      <div class="side">
+        <div class="cell down"><div class="mono">Time delay</div><div class="k">Minutes, not days</div><p>Each deal is scored and sent the moment it posts, while it's still fresh.</p></div>
+        <div class="cell down"><div class="mono">Effort</div><div class="k">You just decide</div><p>Deals that fit hit your phone. You decide whether to buy.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="engines">
+  <div class="wrap">
+    <div class="mono reveal">03 — The engine</div>
+    <h2 class="reveal" style="margin-top:18px">Watch. Score. <b>Ship.</b></h2>
+    <div class="engines">
+      <div class="eng reveal">
+        <div class="n">01</div>
+        <h3>Watch</h3>
+        <p>Sable keeps eyes on your market 24 hours a day.</p>
+        <ul><li>Wholesaler posts and deal blasts</li><li>Public notices and auctions</li><li>Every area in your box</li></ul>
+      </div>
+      <div class="eng reveal">
+        <div class="n">02</div>
+        <h3>Score</h3>
+        <p>Every deal checked against your numbers in seconds.</p>
+        <ul><li>Your offer formula and profit floor</li><li>Your deal-killers: flood, roads, age, condition</li><li>Junk never reaches you</li></ul>
+      </div>
+      <div class="eng reveal">
+        <div class="n">03</div>
+        <h3>Ship</h3>
+        <p>Deals that fit land with you within minutes of posting.</p>
+        <ul><li>Text or email, your call</li><li>The numbers already run</li><li>You reach the poster first</li></ul>
+      </div>
+    </div>
+
+    <div class="feedwrap">
+      <div class="feed reveal" id="feed" aria-label="Illustration of a deal board">
+        <span class="tag">Illustration · not live data</span>
+      </div>
+      <div class="race reveal">
+        <div class="r">
+          <span class="mono">Human team · first reply</span>
+          <div class="track slow"><i></i></div>
+        </div>
+        <div class="r">
+          <span class="mono">sable · first reply</span>
+          <div class="track fast"><i></i></div>
+        </div>
+        <p>Speed to lead is the whole game. Our target is every in-box deal on your phone within five minutes of posting, around the clock.</p>
+        <p>You stop scrolling. You start buying.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="mono reveal">04 — Your rules</div>
+    <h2 class="reveal" style="margin-top:18px">You set the box. <b>We fill it.</b></h2>
+    <div class="dials">
+      <div class="dial reveal"><div class="knob"></div><h3>Margin</h3><p>Your offer formula, profit floor and the deals you never touch.</p></div>
+      <div class="dial reveal"><div class="knob"></div><h3>Buy box</h3><p>Counties, property types, age and condition. In, out and edge.</p></div>
+      <div class="dial reveal"><div class="knob"></div><h3>Speed</h3><p>How you want deals delivered and how fast. Text, email or both.</p></div>
+    </div>
+    <div class="gates reveal">
+      <span>Read-only. We never post for you</span>
+      <span>You decide every buy</span>
+      <span>Cancel any month</span>
+    </div>
+  </div>
+</section>
+
+<section id="offer">
+  <div class="wrap">
+    <div class="mono reveal">05 — The offer</div>
+    <h2 class="reveal" style="margin-top:18px">Three weeks free. <b>Then one flat price.</b></h2>
+    <div class="stack reveal">
+      <div class="item">
+        <div class="when">Week 1</div>
+        <div><h3>Your box loaded</h3><p>Your counties, numbers and deal-killers go in. Alerts start.</p></div>
+        <div class="price">Free</div>
+      </div>
+      <div class="item">
+        <div class="when">Week 2</div>
+        <div><h3>Full speed</h3><p>Every source in your market on. We time how fast each deal reaches you.</p></div>
+        <div class="price">Free</div>
+      </div>
+      <div class="item">
+        <div class="when">Day 21</div>
+        <div><h3>The scorecard</h3><p>Deals sent, deals you'd never have seen, false alarms, minutes to your phone, offers and contracts.</p></div>
+        <div class="price">Free</div>
+      </div>
+      <div class="item">
+        <div class="when">After</div>
+        <div><h3>Keep it running</h3><p>One flat monthly price. No setup fee, no cut of your deals, cancel any month.</p></div>
+        <div class="price">From $2,000/mo</div>
+      </div>
+      <div class="total">
+        <b>One extra deal a month pays for it many times over.</b>
+        <a class="btn ghost" style="border-color:#fff;color:#fff !important" href="#start">Start your 3 weeks</a>
+      </div>
+    </div>
+
+    <div class="guarantee reveal">
+      <div class="seal"><span><b>21</b>day test</span></div>
+      <div>
+        <h3>If it doesn't earn its keep, you walk.</h3>
+        <p>No contract to break and nothing to pay. We delete your box and settings and confirm it in writing.</p>
+      </div>
+    </div>
+
+    <div class="trust reveal">
+      <div><div class="mono">Access</div><h4>Read-only</h4><p>Sable watches and alerts. It never posts or messages for you.</p></div>
+      <div><div class="mono">Paper</div><h4>NDA first</h4><p>Signed before we touch a single file.</p></div>
+      <div><div class="mono">Data</div><h4>Yours, walled off</h4><p>Your numbers are never shared with another buyer.</p></div>
+      <div><div class="mono">Systems</div><h4>Nothing to install</h4><p>Alerts come to the phone and inbox you already use.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap close">
+    <div>
+      <div class="mono reveal">06 — Start</div>
+      <h2 class="reveal" style="margin-top:18px">Start <b>today.</b></h2>
+            <p class="scarce reveal">Tell us where you buy. We'll set up a 15-minute call, load your box and start your 3 weeks free.</p>
+    </div>
+    <form class="reveal" id="f">
+      <label>Name<input name="name" required autocomplete="name"></label>
+      <label>Company<input name="company" required autocomplete="organization"></label>
+      <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Markets you buy in<input name="markets" placeholder="Cities, counties or metros" required></label>
+      <label>Deals closed per year
+        <select name="volume">
+          <option>Under 25</option><option>25–100</option><option>100–300</option><option>300+</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Start my 3 weeks</button>
+      <small>Opens an email to team@sable.estate with your answers.</small>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="flex-direction:column;align-items:flex-start">
+    <a class="logo" href="/">sable</a>
+    <p>Sable · <a href="mailto:team@sable.estate">team@sable.estate</a> · <a href="/business">Business</a> · <a href="/policies">Policies</a></p>
+    <p style="font-size:11.5px;max-width:720px">We power the operator. Sable doesn't promise results; the day-21 scorecard is the proof. Nothing goes out in your name without your approval. Sable is not a law firm or lender, and Sable is a deal-alert service and takes no part in your purchases.</p>
+  </div>
+</footer>
+
 <script>
-(() => {
-  const lines = ["your time back.", "back to keeping what's yours.", "runs while you sleep.", "no waiting on anybody."];
-  const el = document.getElementById("typed"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  if (calm) { el.textContent = lines[0]; } else (async () => { await wait(900); for (let i = 0;; i++) { const t = lines[i % lines.length];
-    for (let k = 1; k <= t.length; k++) { el.textContent = t.slice(0, k); await wait(42); } await wait(1600);
-    for (let k = t.length; k >= 0; k--) { el.textContent = t.slice(0, k); await wait(18); } await wait(250); } })();
+// ceiling bars: grow until the dashed cap, then sable bars break through
+(function(){
+  const box=document.getElementById('ceiling'); if(!box) return;
+  const n=Math.max(24,Math.floor(box.clientWidth/22));
+  for(let i=0;i<n;i++){
+    const b=document.createElement('div'); b.className='bar';
+    b.style.left=(i/n*100)+'%';
+    const capped=i<n*0.55;
+    const h=capped? 60+Math.min(40,i*4)*.9 : 100+(i-n*0.55)*5;
+    b.style.height='0px';
+    b.style.transition='height .9s cubic-bezier(.2,.8,.2,1) '+(i*0.04)+'s';
+    if(capped) b.style.background='#b9b9bd';
+    box.appendChild(b);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.height=Math.min(h,150)+'px'}));
+  }
 })();
-(() => {
-  const deck = document.getElementById("deck"), cards = [...deck.children];
-  const dots = document.getElementById("dots"), prev = document.getElementById("prev"), next = document.getElementById("next");
-  cards.forEach((c, i) => { const b = document.createElement("button"); b.setAttribute("aria-label", "Show " + c.querySelector("h2").textContent); b.onclick = () => go(i); dots.appendChild(b); });
-  const step = () => cards[0].getBoundingClientRect().width + 16;
-  const at = () => Math.round(deck.scrollLeft / step());
-  const go = (i) => deck.scrollTo({ left: Math.max(0, Math.min(cards.length - 1, i)) * step() });
-  const sync = () => { const i = Math.min(cards.length - 1, at()); [...dots.children].forEach((d, k) => d.classList.toggle("on", k === i));
-    prev.disabled = deck.scrollLeft < 4; next.disabled = deck.scrollLeft + deck.clientWidth >= deck.scrollWidth - 4; };
-  prev.onclick = () => go(at() - 1); next.onclick = () => go(at() + 1);
-  deck.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
-  addEventListener("resize", sync);
-  deck.tabIndex = 0;
-  deck.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(at() + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(at() - 1); } });
-  sync();
+
+// illustrative feed (labeled on screen as not live data)
+(function(){
+  const feed=document.getElementById('feed'); if(!feed) return;
+  const src=['Wholesaler list','Partner portal','Trustee notice','Seller text','Online post','Auction listing','Partner email'];
+  const verdict=[['IN BOX · rank 1','s'],['IN BOX · rank 3','s'],['PASS · flood zone','s pass'],['IN BOX · rank 2','s'],['PASS · below floor','s pass'],['PASS · busy road','s pass'],['IN BOX · lock & shop','s']];
+  let k=0;
+  function add(){
+    const d=new Date(); const t=d.toTimeString().slice(0,8);
+    const v=verdict[k%verdict.length];
+    const r=document.createElement('div'); r.className='row';
+    r.innerHTML='<span class="t">'+t+'</span><span>'+src[(k*3)%src.length]+'</span><span class="'+v[1]+'">'+v[0]+'</span>';
+    feed.insertBefore(r,feed.querySelector('.row'));
+    const rs=feed.querySelectorAll('.row'); if(rs.length>10) feed.removeChild(rs[10]);
+    k++;
+  }
+  for(let i=0;i<6;i++) add();
+  setInterval(add,1800);
 })();
+
+// reveal on scroll
+(function(){
+  const els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('on'));return;}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
+  els.forEach(e=>io.observe(e));
+})();
+
+// form -> mailto
+document.getElementById('f').addEventListener('submit',function(e){
+  e.preventDefault();
+  const d=new FormData(this);
+  const body=['Name: '+d.get('name'),'Company: '+d.get('company'),'Email: '+d.get('email'),'Markets: '+d.get('markets'),'Deals closed per year: '+d.get('volume')].join('\n');
+  window.location.href='mailto:team@sable.estate?subject='+encodeURIComponent('3-week start: '+d.get('company'))+'&body='+encodeURIComponent(body);
+});
 </script>
 </body>
 </html>
