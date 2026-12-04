@@ -67,14 +67,17 @@ h2{font-weight:200;color:var(--ink);font-size:clamp(30px,4.6vw,48px);line-height
 .hours.sable i{background:var(--ink)}
 .axis{display:grid;grid-template-columns:110px 1fr;gap:16px;margin-top:8px}
 .axis div{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--muted)}
-.race{max-width:720px;margin:44px auto 0;display:grid;gap:18px;text-align:left}
-.race .rowl{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px}
+.race{max-width:720px;margin:28px auto 0;display:grid;gap:18px;text-align:left}
+.race .rowl{display:grid;grid-template-columns:150px 1fr 64px;align-items:center;gap:16px}
 .track{height:6px;background:var(--hair);position:relative;overflow:hidden}
 .track i{position:absolute;left:0;top:0;bottom:0;width:0}
 .track.slow i{background:#b9b6ad;animation:slow 9s linear infinite}
 .track.fast i{background:var(--ink);animation:fast 9s linear infinite}
 @keyframes slow{0%{width:0}100%{width:100%}}
 @keyframes fast{0%{width:0}7%{width:100%}100%{width:100%}}
+.sub2{font-weight:200;color:var(--ink);font-size:clamp(24px,3.2vw,32px);letter-spacing:-.03em;margin-top:64px}
+.unit{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-align:right}
+.unit.dark{color:var(--ink)}
 .calm{max-width:40ch;margin:40px auto 0;font-size:16px;color:var(--body)}
 @media (max-width:720px){
   .clock .rowl,.axis,.race .rowl{grid-template-columns:1fr;gap:6px}
@@ -171,11 +174,12 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
         <div class="rowl"><span class="who">sable</span><div class="hours sable" id="hSable"></div></div>
         <div class="axis"><span></span><div><span>12AM</span><span>6AM</span><span>NOON</span><span>6PM</span><span>12AM</span></div></div>
       </div>
+      <h3 class="sub2 reveal">At noon, it's still seconds.</h3>
       <div class="race reveal">
-        <div class="rowl"><span class="who">Conventional deal analysis</span><div class="track slow"><i></i></div></div>
-        <div class="rowl"><span class="who">sable</span><div class="track fast"><i></i></div></div>
+        <div class="rowl"><span class="who">Conventional analysis</span><div class="track slow"><i></i></div><span class="unit">hours</span></div>
+        <div class="rowl"><span class="who">sable · your box</span><div class="track fast"><i></i></div><span class="unit dark">seconds</span></div>
       </div>
-      <p class="calm reveal">Sable runs your numbers on every deal, around the clock. Your people keep their nights.</p>
+      <p class="calm reveal">Your box goes in once, at onboarding. After that, every deal is run against it in seconds, whether it posts at 2 PM or 2 AM.</p>
     </div>
   </section>
 
