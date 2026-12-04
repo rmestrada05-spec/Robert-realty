@@ -1,14 +1,25 @@
 {
   "redirects": [
     {
-      "source": "/",
+      "source": "/sable",
       "has": [
         {
           "type": "host",
           "value": "(www\\.)?sable\\.estate"
         }
       ],
-      "destination": "/sable/",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/sable/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/",
       "permanent": false
     },
     {
@@ -70,6 +81,16 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/"
+    },
     {
       "source": "/about",
       "has": [

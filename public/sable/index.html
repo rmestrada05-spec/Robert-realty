@@ -217,6 +217,12 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
 
 <script>
 (function(){
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
+    const t=document.querySelector(a.getAttribute('href')); if(!t) return;
+    e.preventDefault(); t.scrollIntoView({behavior:'smooth'});
+  }));
+})();
+(function(){
   const you=document.getElementById('hYou'), sb=document.getElementById('hSable'), box=document.getElementById('clock');
   if(!you||!sb) return;
   for(let h=0;h<24;h++){
