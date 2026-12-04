@@ -29,6 +29,7 @@ export async function POST(request) {
   const method = METHODS.includes(b.method) ? b.method : "Call";
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || "")) ? b.date : "";
   const time = clean(b.time, 12);
+  const tz = ["ET", "CT", "MT", "PT", "AKT", "HT"].includes(b.tz) ? b.tz : "CT";
   let contact = clean(b.contact, 120);
 
   if (!company || !contact || !date || !time) return json(400, { error: "Add your company, contact, date and time." });
@@ -42,7 +43,7 @@ export async function POST(request) {
   }
 
   const [y, m, d] = date.split("-");
-  const when = `${Number(m)}/${Number(d)}/${y} at ${time} CT`;
+  const when = `${Number(m)}/${Number(d)}/${y} at ${time} ${tz}`;
   const lead = { company, method, contact, when };
   console.log("sable onboarding request", JSON.stringify(lead));
 

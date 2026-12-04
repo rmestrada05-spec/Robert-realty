@@ -108,7 +108,9 @@ section>.wrap{width:100%}
 .seg button{font:400 13px var(--sans);letter-spacing:.04em;padding:12px 0;border:0;background:var(--card);color:var(--muted);cursor:pointer}
 .seg button+button{border-left:1px solid var(--hair)}
 .seg button.on{background:var(--ink);color:var(--quartz)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two{display:grid;grid-template-columns:1.3fr 1fr .8fr;gap:12px}
+@media (max-width:560px){.two{grid-template-columns:1fr 1fr}.two label:first-child{grid-column:1/-1}}
+.onb select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
 .onb .cta{margin-top:8px;width:100%;animation:none}
 .onb .note{font-size:12px;color:var(--muted);text-align:center;min-height:18px}
 .onb .done{display:none;margin-top:40px;font-size:17px;color:var(--body)}
@@ -271,10 +273,11 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
       <div class="two">
         <label>Date<input name="date" id="date" type="date" required></label>
         <label>Time<select name="time" required id="time"></select></label>
+        <label>Zone<select name="tz" id="tz"><option value="ET">ET</option><option value="CT" selected>CT</option><option value="MT">MT</option><option value="PT">PT</option><option value="AKT">AKT</option><option value="HT">HT</option></select></label>
       </div>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="cta" type="submit" id="goOnb">Lock it in</button>
-      <p class="note" id="noteOnb">Central time.</p>
+      <p class="note" id="noteOnb"></p>
     </form>
     <p class="done" id="doneOnb"></p>
   </div>
@@ -336,6 +339,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
   }));
   const d=document.getElementById('date'); const t=new Date(); t.setDate(t.getDate()+1);
   d.min=new Date().toISOString().slice(0,10); d.value=t.toISOString().slice(0,10);
+  try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';const m={'America/New_York':'ET','America/Detroit':'ET','America/Indiana/Indianapolis':'ET','America/Kentucky/Louisville':'ET','America/Chicago':'CT','America/Denver':'MT','America/Phoenix':'MT','America/Boise':'MT','America/Los_Angeles':'PT','America/Anchorage':'AKT','Pacific/Honolulu':'HT'};if(m[z])document.getElementById('tz').value=m[z]}catch(e){}
   const sel=document.getElementById('time');
   for(let h=9;h<=18;h++){for(const m of [0,30]){if(h===18&&m)continue;const l=((h+11)%12+1)+':'+(m?'30':'00')+(h<12?' AM':' PM');const op=document.createElement('option');op.value=l;op.textContent=l;if(h===10&&!m)op.selected=true;sel.appendChild(op)}}
   f.addEventListener('submit',async e=>{
@@ -349,7 +353,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
       if(!r.ok) throw new Error(j.error||'Something went wrong. Try again.');
       f.style.display='none';
       const done=document.getElementById('doneOnb');
-      done.textContent="Locked. "+data.date.split('-').slice(1).join('/')+" at "+data.time+". We'll confirm by "+method.toLowerCase()+".";
+      done.textContent="Locked. "+data.date.split('-').slice(1).join('/')+" at "+data.time+" "+data.tz+". We'll confirm by "+method.toLowerCase()+".";
       done.style.display='block';
     }catch(err){ go.disabled=false; go.textContent='Lock it in'; note.textContent=err.message; note.style.color='#a33'; }
   });
