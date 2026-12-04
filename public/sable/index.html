@@ -85,6 +85,12 @@ h2{font-weight:200;color:var(--ink);font-size:clamp(30px,4.6vw,48px);line-height
   .hours{gap:2px;height:44px}
 }
 
+.next{position:absolute;left:50%;bottom:0;width:24px;height:60px;margin-left:-12px;overflow:hidden;display:block}
+.next::before{content:"";position:absolute;left:50%;top:0;width:1px;height:100%;background:var(--hair)}
+.next::after{content:"";position:absolute;left:50%;top:0;width:1px;height:45%;background:var(--ink);animation:drop 1.6s cubic-bezier(.55,0,.25,1) infinite}
+@keyframes drop{from{transform:translateY(-100%)}to{transform:translateY(240%)}}
+@media (prefers-reduced-motion:reduce){.next::after{animation:none;height:100%}}
+.hero,section{position:relative}
 /* onboard overlay */
 .onboard-btn{margin-top:40px;animation:none}
 .onb{position:fixed;inset:0;z-index:50;background:var(--quartz);display:none;overflow-y:auto;text-align:center}
@@ -185,6 +191,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
     <h1>sable is scale.</h1>
     <p class="sub">Every deal that fits your box, on your phone in seconds.</p>
     <a class="cta" href="#scale">See how it works</a>
+    <a class="next" href="#scale" aria-label="Next"></a>
   </div>
 
   <section id="scale">
@@ -202,6 +209,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
       </div>
       <p class="calm reveal">Your box goes into the system at onboarding. After that, every deal is run against it in seconds, whether it posts at 2 PM or 2 AM.</p>
     </div>
+    <a class="next" href="#how" aria-label="Next"></a>
   </section>
 
   <section id="how">
@@ -217,6 +225,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
         <div class="step reveal"><div class="n">03</div><h3>Ship</h3><p>Deals that fit go straight to your pipeline in seconds, numbers already run.</p></div>
       </div>
     </div>
+    <a class="next" href="#start" aria-label="Next"></a>
   </section>
 
   <section id="start">
