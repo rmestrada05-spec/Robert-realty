@@ -92,6 +92,7 @@ h2{font-weight:200;color:var(--ink);font-size:clamp(30px,4.6vw,48px);line-height
 .feed .t{color:#8a8a90}
 .feed .in{color:#fff}
 .feed .pass{color:#6e6e74}
+.feed .neg{color:#c9a86a}
 @keyframes in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
 
 /* steps */
@@ -240,7 +241,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
 (function(){
   const feed=document.getElementById('feed'); if(!feed) return;
   const src=['New deal · 37206','New deal · 37209','New deal · 37211','New deal · 37115','New deal · 37208','New deal · 37013','New deal · 37216'];
-  const v=[['IN BOX · offer ready','in'],['PASS · over your max','pass'],['SCORED · worth a look','in'],['PASS · flood zone','pass'],['IN BOX · offer ready','in'],['PASS · like ones you passed','pass'],['PASS · outside your area','pass']];
+  const v=[['IN BOX · offer ready','in'],['NEGOTIATE · ask over your max','neg'],['SCORED · worth a look','in'],['PASS · flood zone','pass'],['IN BOX · offer ready','in'],['PASS · like ones you passed','pass'],['PASS · outside your area','pass']];
   let k=0;
   function add(){
     const t=new Date().toTimeString().slice(0,8), x=v[k%v.length];
