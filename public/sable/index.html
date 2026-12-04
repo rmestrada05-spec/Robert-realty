@@ -241,12 +241,13 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
 (function(){
   const feed=document.getElementById('feed'); if(!feed) return;
   const src=['New deal · 37206','New deal · 37209','New deal · 37211','New deal · 37115','New deal · 37208','New deal · 37013','New deal · 37216'];
-  const v=[['IN BOX · offer ready','in'],['NEGOTIATE · asks 80% ARV → 70%','neg'],['SCORED · worth a look','in'],['PASS · flood zone','pass'],['IN BOX · offer ready','in'],['PASS · like ones you passed','pass'],['PASS · outside your area','pass']];
-  let k=0;
+  const v=[['IN BOX · offer ready','in'],['NEGOTIATE · asks 80% ARV → 70%','neg'],['AGREED · 70% ARV · offer ready','in'],['SCORED · worth a look','in'],['PASS · flood zone','pass'],['IN BOX · offer ready','in'],['PASS · like ones you passed','pass'],['PASS · outside your area','pass']];
+  let k=0, last='';
   function add(){
     const t=new Date().toTimeString().slice(0,8), x=v[k%v.length];
     const r=document.createElement('div'); r.className='row';
-    r.innerHTML='<span class="t">'+t+'</span><span>'+src[k%src.length]+'</span><span class="'+x[1]+'">'+x[0]+'</span>';
+    const z=x[0].startsWith('AGREED')?last:src[k%src.length]; last=z;
+    r.innerHTML='<span class="t">'+t+'</span><span>'+z+'</span><span class="'+x[1]+'">'+x[0]+'</span>';
     const first=feed.querySelector('.row'); feed.insertBefore(r,first);
     const rs=feed.querySelectorAll('.row'); if(rs.length>8) rs[rs.length-1].remove();
     k++;
