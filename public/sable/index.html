@@ -191,6 +191,28 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
   .seg button{padding:10px 0}
   .onb .cta{margin-top:4px}
 }
+@media (max-width:560px){
+  section{padding:24px 0 20px}
+  section h2{font-size:26px}
+  .clock{margin-top:24px}
+  .clock .rowl{grid-template-columns:72px 1fr;gap:10px;margin-top:8px}
+  .axis{grid-template-columns:72px 1fr;gap:10px}
+  .axis>span{display:block}
+  .hours{height:32px}
+  .race{margin-top:26px;gap:12px}
+  .race .rowl{grid-template-columns:1fr auto;grid-template-areas:"who unit" "track track";gap:6px 10px}
+  .race .rowl .who{grid-area:who}.race .rowl .unit{grid-area:unit}.race .rowl .track{grid-area:track}
+  .calm{margin-top:20px;font-size:15px}
+  .next{margin-top:18px}
+  .next i{height:24px}
+  .feed{margin-top:18px}
+  .steps{grid-template-columns:repeat(3,1fr);margin-top:18px}
+  .step{padding:12px 6px 0}
+  .step+.step{border-top:0;margin-top:0;border-left:1px solid var(--ink)}
+  .step h3{font-size:18px;margin:4px 0 2px}
+  .step p{font-size:12px;line-height:1.45}
+  .duo .half+.half{margin-top:26px;padding-top:26px}
+}
 </style>
 </head>
 <body>
@@ -325,7 +347,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
     const z=x[0].startsWith('LOCKED')?last:src[k%src.length]; last=z;
     r.innerHTML='<span class="t">'+t+'</span><span>'+z+'</span><span class="'+x[1]+'">'+x[0]+'</span>';
     const first=feed.querySelector('.row'); feed.insertBefore(r,first);
-    const rs=feed.querySelectorAll('.row'); while(feed.querySelectorAll('.row').length>4) feed.querySelectorAll('.row')[4].remove();
+    const rs=feed.querySelectorAll('.row'); const cap=innerWidth<560?3:4; while(feed.querySelectorAll('.row').length>cap) feed.querySelectorAll('.row')[cap].remove();
     k++;
   }
   for(let i=0;i<5;i++) add();
