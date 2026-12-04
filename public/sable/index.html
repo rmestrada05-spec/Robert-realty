@@ -53,7 +53,7 @@ h1 span{font-weight:300}
 .cta:hover{transform:translateY(-1px)}
 .down{margin-top:22px;animation:fade .9s 1.1s both}
 
-section{padding:88px 0;border-top:1px solid var(--ink)}
+section{scroll-margin-top:58px;padding:44px 0 36px;border-top:1px solid var(--ink)}
 h2{font-weight:200;color:var(--ink);font-size:clamp(30px,4.6vw,48px);line-height:1.08;letter-spacing:-.035em;margin-top:14px}
 .eyebrow{color:var(--accent)}
 
@@ -85,8 +85,8 @@ h2{font-weight:200;color:var(--ink);font-size:clamp(30px,4.6vw,48px);line-height
   .hours{gap:2px;height:44px}
 }
 
-.next{display:inline-flex;flex-direction:column;align-items:center;gap:14px;margin-top:64px;font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink);text-decoration:none}
-.next i{position:relative;display:block;width:1px;height:44px;background:var(--hair);overflow:hidden}
+.next{display:inline-flex;flex-direction:column;align-items:center;gap:10px;margin-top:20px;font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+.next i{position:relative;display:block;width:1px;height:32px;background:var(--hair);overflow:hidden}
 .next i::after{content:"";position:absolute;left:0;top:0;width:1px;height:45%;background:var(--ink);animation:drop 1.6s cubic-bezier(.55,0,.25,1) infinite}
 .next:hover i::after{animation-duration:.8s}
 @keyframes drop{from{transform:translateY(-100%)}to{transform:translateY(240%)}}
@@ -114,10 +114,10 @@ h2{font-weight:200;color:var(--ink);font-size:clamp(30px,4.6vw,48px);line-height
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 body.lock{overflow:hidden}
 /* feed */
-.feed{max-width:560px;margin:44px auto 0;background:var(--ink);color:#e9e9ea;font-family:var(--mono);font-size:12px;text-align:left;padding:16px 20px 6px;overflow:hidden;position:relative}
+.feed{max-width:560px;margin:24px auto 0;background:var(--ink);color:#e9e9ea;font-family:var(--mono);font-size:12px;text-align:left;padding:16px 20px 6px;overflow:hidden;position:relative}
 .feed .row:last-child{border-bottom:0}
 .feed .tag{display:block;color:#6e6e74;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
-.feed .row{display:grid;grid-template-columns:64px 1fr auto;gap:12px;padding:8px 0;border-bottom:1px solid #26251f;animation:in .45s ease}
+.feed .row{display:grid;grid-template-columns:64px 1fr auto;gap:12px;padding:6px 0;border-bottom:1px solid #26251f;animation:in .45s ease}
 .feed .t{color:#8a8a90}
 .feed .in{color:#fff}
 .feed .pass{color:#6e6e74}
@@ -125,12 +125,12 @@ body.lock{overflow:hidden}
 @keyframes in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
 
 /* steps */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);margin-top:48px;border-top:1px solid var(--ink)}
-.step{padding:26px 18px 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);margin-top:24px;border-top:1px solid var(--ink)}
+.step{padding:18px 18px 0}
 .step+.step{border-left:1px solid var(--ink)}
 .step .n{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;color:var(--accent)}
-.step h3{font-weight:300;font-size:26px;letter-spacing:-.02em;color:var(--ink);margin:8px 0 6px}
-.step p{font-size:15px;color:var(--muted);max-width:24ch;margin:0 auto}
+.step h3{font-weight:300;font-size:22px;letter-spacing:-.02em;color:var(--ink);margin:6px 0 4px}
+.step p{font-size:14px;color:var(--muted);max-width:30ch;margin:0 auto}
 
 /* offer */
 .price{font-weight:200;color:var(--ink);font-size:clamp(44px,7vw,76px);letter-spacing:-.045em;line-height:1;margin-top:28px}
@@ -221,8 +221,8 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
       </div>
       <div class="steps">
         <div class="step reveal"><div class="n">01</div><h3>Watch</h3><p>Every deal that posts, 24 hours a day.</p></div>
-        <div class="step reveal"><div class="n">02</div><h3>Score</h3><p>Checked against your numbers instantly. Junk never reaches you.</p></div>
-        <div class="step reveal"><div class="n">03</div><h3>Ship</h3><p>Deals that fit go straight to your pipeline in seconds, numbers already run.</p></div>
+        <div class="step reveal"><div class="n">02</div><h3>Score</h3><p>Checked against your numbers. Junk never reaches you.</p></div>
+        <div class="step reveal"><div class="n">03</div><h3>Ship</h3><p>Deals that fit go straight to your pipeline in seconds.</p></div>
       </div>
       <a class="next reveal" href="#capital">Continue<i></i></a>
     </div>
@@ -307,7 +307,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
     const z=x[0].startsWith('LOCKED')?last:src[k%src.length]; last=z;
     r.innerHTML='<span class="t">'+t+'</span><span>'+z+'</span><span class="'+x[1]+'">'+x[0]+'</span>';
     const first=feed.querySelector('.row'); feed.insertBefore(r,first);
-    const rs=feed.querySelectorAll('.row'); while(feed.querySelectorAll('.row').length>5) feed.querySelectorAll('.row')[5].remove();
+    const rs=feed.querySelectorAll('.row'); while(feed.querySelectorAll('.row').length>4) feed.querySelectorAll('.row')[4].remove();
     k++;
   }
   for(let i=0;i<5;i++) add();
