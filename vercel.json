@@ -1,17 +1,6 @@
 {
   "redirects": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "(www\\.)?sable\\.estate"
-        }
-      ],
-      "destination": "/sable/",
-      "permanent": false
-    },
-    {
       "source": "/eden",
       "has": [
         {
