@@ -242,7 +242,7 @@ nav .btn .short{display:none}
       <a class="btn" href="#start">Start the 3-week onboard</a>
       <a class="btn ghost" href="#offer">See the offer</a>
     </div>
-    <p class="mono fine">Speed to lead · Automated · County by county · 3 weeks free</p>
+    <p class="mono fine">Speed to lead · Automated · Scale · 3 weeks free</p>
 
     <div class="ceiling" aria-hidden="true" id="ceiling">
       <div class="cap"><span class="mono">ceiling: your team's hours</span></div>
@@ -302,7 +302,7 @@ nav .btn .short{display:none}
         <div class="n">01</div>
         <h3>Watch</h3>
         <p>Sable keeps eyes on your market 24 hours a day.</p>
-        <ul><li>Wholesaler posts and deal blasts</li><li>Public notices and auctions</li><li>Every county in your box</li></ul>
+        <ul><li>Wholesaler posts and deal blasts</li><li>Public notices and auctions</li><li>Every area in your box</li></ul>
       </div>
       <div class="eng reveal">
         <div class="n">02</div>
@@ -377,12 +377,12 @@ nav .btn .short{display:none}
       </div>
       <div class="item">
         <div class="when">After</div>
-        <div><h3>Keep it running</h3><p>One flat monthly price per market. No setup fee, no cut of your deals, cancel any month.</p></div>
+        <div><h3>Keep it running</h3><p>One flat monthly price. No setup fee, no cut of your deals, cancel any month.</p></div>
         <div class="price">From $2,000/mo</div>
       </div>
       <div class="total">
         <b>One extra deal a month pays for it many times over.</b>
-        <a class="btn ghost" style="border-color:#fff;color:#fff !important" href="#start">Claim your market</a>
+        <a class="btn ghost" style="border-color:#fff;color:#fff !important" href="#start">Start your 3 weeks</a>
       </div>
     </div>
 
@@ -407,21 +407,20 @@ nav .btn .short{display:none}
   <div class="wrap close">
     <div>
       <div class="mono reveal">06 — Start</div>
-      <h2 class="reveal" style="margin-top:18px">One buyer <b>per box.</b></h2>
-      <p class="scarce reveal">We open county by county and cap the buyers in each so you're not racing our own alerts. When a county fills, it's full.</p>
-      <p class="scarce reveal">Tell us where you buy. If your market is open, we'll set up a 15-minute call and start your 3-week onboard.</p>
+      <h2 class="reveal" style="margin-top:18px">Start <b>today.</b></h2>
+            <p class="scarce reveal">Tell us where you buy. We'll set up a 15-minute call, load your box and start your 3 weeks free.</p>
     </div>
     <form class="reveal" id="f">
       <label>Name<input name="name" required autocomplete="name"></label>
       <label>Company<input name="company" required autocomplete="organization"></label>
       <label>Email<input name="email" type="email" required autocomplete="email"></label>
-      <label>Markets you buy in<input name="markets" placeholder="Counties or metros" required></label>
+      <label>Markets you buy in<input name="markets" placeholder="Cities, counties or metros" required></label>
       <label>Deals closed per year
         <select name="volume">
           <option>Under 25</option><option>25–100</option><option>100–300</option><option>300+</option>
         </select>
       </label>
-      <button class="btn" type="submit">Check my market</button>
+      <button class="btn" type="submit">Start my 3 weeks</button>
       <small>Opens an email to team@sable.estate with your answers.</small>
     </form>
   </div>
@@ -485,7 +484,7 @@ document.getElementById('f').addEventListener('submit',function(e){
   e.preventDefault();
   const d=new FormData(this);
   const body=['Name: '+d.get('name'),'Company: '+d.get('company'),'Email: '+d.get('email'),'Markets: '+d.get('markets'),'Deals closed per year: '+d.get('volume')].join('\n');
-  window.location.href='mailto:team@sable.estate?subject='+encodeURIComponent('Market check: '+d.get('company'))+'&body='+encodeURIComponent(body);
+  window.location.href='mailto:team@sable.estate?subject='+encodeURIComponent('3-week start: '+d.get('company'))+'&body='+encodeURIComponent(body);
 });
 </script>
 </body>
