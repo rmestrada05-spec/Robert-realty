@@ -1,11 +1,13 @@
-// SABLE realty: "Start my 3 weeks" requests from the sable.estate homepage.
-// Texts Robert through Quo (formerly OpenPhone) when QUO_API_KEY is set; always logs to Vercel so nothing is lost.
-// Env: QUO_API_KEY (required to text), QUO_FROM (default Robert's Quo line), SABLE_ALERT_PHONE (default Robert's cell).
-import { json, normalizeEmail } from "./_sable.js";
+// SABLE realty: onboarding requests from the sable.estate "Press to onboard" overlay.
+// Texts Robert through Quo when QUO_API_KEY is set, emails team@ when Resend is set, and always logs to Vercel.
+// Env: QUO_API_KEY, QUO_FROM (default Robert's Quo line), SABLE_ALERT_PHONE (default Robert's cell),
+//      RESEND_API_KEY + SABLE_FROM_EMAIL (optional email copy).
+import { json, normalizeEmail, sendEmail, alertEmail, ALERT_TO } from "./_sable.js";
 
 const clean = (v, n = 120) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 const FROM = () => process.env.QUO_FROM || "+16292473320";
 const TO = () => process.env.SABLE_ALERT_PHONE || "+16617139667";
+const METHODS = ["Call", "Text", "Email"];
 
 function e164(raw) {
   const d = String(raw || "").replace(/\D/g, "");
@@ -15,39 +17,42 @@ function e164(raw) {
 }
 function pretty(p) {
   const d = p.replace(/\D/g, "").slice(-10);
-  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
 export async function POST(request) {
   let b = {};
   try { b = await request.json(); } catch {}
   if (b.website) return json(200, { ok: true, delivered: true }); // honeypot
-  const lead = {
-    name: clean(b.name, 80),
-    company: clean(b.company, 120),
-    phone: clean(b.phone, 30),
-    email: normalizeEmail(b.email),
-    markets: clean(b.markets, 200),
-  };
-  if (!lead.name || !lead.phone || !lead.markets) return json(400, { error: "Add your name, phone and where you buy." });
-  const phone = e164(lead.phone);
-  if (!phone) return json(400, { error: "That phone number doesn't look right." });
-  if (lead.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lead.email)) return json(400, { error: "That email doesn't look right." });
 
-  console.log("sable realty lead", JSON.stringify({ ...lead, phone }));
+  const company = clean(b.company, 120);
+  const method = METHODS.includes(b.method) ? b.method : "Call";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || "")) ? b.date : "";
+  const time = clean(b.time, 12);
+  let contact = clean(b.contact, 120);
 
-  const when = new Date().toLocaleString("en-US", { timeZone: "America/Chicago", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+  if (!company || !contact || !date || !time) return json(400, { error: "Add your company, contact, date and time." });
+  if (method === "Email") {
+    contact = normalizeEmail(contact);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) return json(400, { error: "That email doesn't look right." });
+  } else {
+    const p = e164(contact);
+    if (!p) return json(400, { error: "That phone number doesn't look right." });
+    contact = pretty(p);
+  }
+
+  const [y, m, d] = date.split("-");
+  const when = `${Number(m)}/${Number(d)}/${y} at ${time} CT`;
+  const lead = { company, method, contact, when };
+  console.log("sable onboarding request", JSON.stringify(lead));
+
   const text = [
-    "SABLE · new 3-week start",
+    "SABLE · onboarding booked",
     "",
-    `Name: ${lead.name}`,
-    lead.company ? `Company: ${lead.company}` : null,
-    `Phone: ${pretty(phone)}`,
-    `Buys in: ${lead.markets}`,
-    lead.email ? `Email: ${lead.email}` : null,
-    "",
-    `sable.estate · ${when} CT`,
-  ].filter((l) => l !== null).join("\n").slice(0, 1500);
+    `Company: ${company}`,
+    `When: ${when}`,
+    `${method}: ${contact}`,
+  ].join("\n");
 
   let delivered = false;
   if (process.env.QUO_API_KEY) {
@@ -57,11 +62,18 @@ export async function POST(request) {
         headers: { Authorization: process.env.QUO_API_KEY, "Content-Type": "application/json" },
         body: JSON.stringify({ content: text, from: FROM(), to: [TO()] }),
       });
-      delivered = r.ok;
-      if (!r.ok) console.error("quo send failed", r.status, await r.text());
+      if (r.ok) delivered = true; else console.error("quo send failed", r.status, await r.text());
     } catch (err) { console.error("quo send error", err); }
-  } else {
-    console.warn("QUO_API_KEY not set; lead logged only");
+  }
+  if (process.env.RESEND_API_KEY && process.env.SABLE_FROM_EMAIL) {
+    try {
+      await sendEmail({
+        to: ALERT_TO(),
+        subject: `SABLE onboarding · ${company} · ${when}`,
+        html: alertEmail("onboarding booked", { Company: company, When: when, [method]: contact }),
+      });
+      delivered = true;
+    } catch (err) { console.error(err); }
   }
   return json(200, { ok: true, delivered });
 }
