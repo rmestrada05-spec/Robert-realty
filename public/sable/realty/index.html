@@ -53,9 +53,9 @@ nav .links a:hover{color:var(--ink)}
 /* ceiling animation */
 .ceiling{margin-top:80px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);height:150px;position:relative;overflow:hidden}
 .ceiling .cap{position:absolute;left:0;right:0;top:50px;border-top:1px dashed #b9b9bd}
-.ceiling .cap span{position:absolute;right:0;top:-22px}
+.ceiling .cap span{position:absolute;left:0;top:-22px;background:var(--bg);padding-right:8px}
 .ceiling .bar{position:absolute;bottom:0;width:6px;background:var(--ink);opacity:.9}
-.ceiling .label{position:absolute;left:0;top:10px}
+.ceiling .label{display:none}
 
 section{padding:110px 0;border-top:1px solid var(--line)}
 h2{font-weight:200;font-size:clamp(40px,6vw,76px);line-height:1;letter-spacing:-.035em;max-width:900px}
@@ -174,8 +174,45 @@ footer p{color:var(--mute);font-size:13px}
   .feedwrap,.close{grid-template-columns:1fr}
   .stack .item{grid-template-columns:1fr;gap:6px}
   .guarantee{grid-template-columns:1fr}
-  section{padding:80px 0}
+  section{padding:72px 0}
+  .feed{height:auto;min-height:300px;padding:44px 16px 10px;font-size:11.5px}
+  .feed .tag{top:14px;bottom:auto;left:16px;right:auto}
+  .feed .row{grid-template-columns:62px 1fr;gap:4px 10px}
+  .feed .row>span:last-child{grid-column:2;white-space:nowrap}
+  .feed .row:nth-child(n+8){display:none}
+  nav .btn .long{display:none}
+  .hero{padding:64px 0 50px}
 }
+@media (max-width:860px){
+  /* mobile: keep it stark. no boxes, hairlines only */
+  .eq .cell,.eng,.dial{background:none;border:0;border-top:1px solid var(--line);padding:22px 0 6px}
+  .eq .side{gap:0}
+  .eq{gap:0;margin-top:40px}
+  .engines,.dials{gap:0;margin-top:40px}
+  .eng .n{font-size:13px;font-family:"DM Mono",ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent)}
+  .eng h3{margin:8px 0 8px}
+  .dial{display:grid;grid-template-columns:44px 1fr;column-gap:16px;align-items:start}
+  .dial .knob{width:40px;height:40px;margin:2px 0 0;grid-row:span 2}
+  .dial .knob::after{top:4px;height:15px;transform-origin:50% 16px}
+  .gates{display:grid;gap:10px;margin-top:28px}
+  .gates span{border:0;padding:0;font-family:"DM Mono",ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
+  .gates span::before{content:"— ";color:var(--accent)}
+  .hero .cta{gap:22px}
+  .hero .cta .btn.ghost{border:0;padding:0;text-decoration:underline;text-underline-offset:4px}
+  .hero{padding:56px 0 40px}
+  .ceiling{margin-top:48px}
+  .stack .item{padding:22px 20px}
+  .stack .total{padding:24px 20px}
+  .guarantee{border-style:solid;border-color:var(--line);padding:24px 20px}
+  .seal{width:72px;height:72px;font-size:9px}
+  .seal b{font-size:26px}
+  .trust div{padding-top:16px}
+  .trust div+div{margin-top:16px}
+  form{border:0;background:none;padding:0}
+  .lead,.scarce{font-size:17px}
+}
+nav .btn .short{display:none}
+@media (max-width:860px){nav .btn .short{display:inline}}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
   .reveal{opacity:1;transform:none}
@@ -191,7 +228,7 @@ footer p{color:var(--mute);font-size:13px}
       <a href="/business">Business</a>
       <a href="/realty" style="color:var(--ink)">Realty</a>
       <a href="/join">Member access</a>
-      <a class="btn" href="#start">Start the 3-week onboard</a>
+      <a class="btn" href="#start"><span class="long">Start the 3-week onboard</span><span class="short">Start</span></a>
     </div>
   </div>
 </nav>
@@ -208,7 +245,7 @@ footer p{color:var(--mute);font-size:13px}
     <p class="mono fine">3-week onboard, free · $10K if you keep it · 1% per close after · One operator per market</p>
 
     <div class="ceiling" aria-hidden="true" id="ceiling">
-      <div class="cap"><span class="mono">your team's hours</span></div>
+      <div class="cap"><span class="mono">ceiling: your team's hours</span></div>
       <span class="mono label">deals worked / week</span>
     </div>
   </div>
@@ -432,8 +469,8 @@ footer p{color:var(--mute);font-size:13px}
     const v=verdict[k%verdict.length];
     const r=document.createElement('div'); r.className='row';
     r.innerHTML='<span class="t">'+t+'</span><span>'+src[(k*3)%src.length]+'</span><span class="'+v[1]+'">'+v[0]+'</span>';
-    feed.insertBefore(r,feed.firstChild);
-    while(feed.querySelectorAll('.row').length>10) feed.removeChild(feed.querySelectorAll('.row')[10]);
+    feed.insertBefore(r,feed.querySelector('.row'));
+    const rs=feed.querySelectorAll('.row'); if(rs.length>10) feed.removeChild(rs[10]);
     k++;
   }
   for(let i=0;i<6;i++) add();
