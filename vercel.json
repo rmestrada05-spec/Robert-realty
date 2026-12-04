@@ -71,6 +71,26 @@
   ],
   "rewrites": [
     {
+      "source": "/about",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/about/"
+    },
+    {
+      "source": "/faq",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/faq/"
+    },
+    {
       "source": "/ops",
       "has": [
         {
