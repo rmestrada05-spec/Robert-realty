@@ -118,11 +118,11 @@ const bucketOf = (d) => d.status === "scoring" ? "scoring" : d.status === "error
 /* ---------- render ---------- */
 function shell(clientName) {
   $("#app").innerHTML = `
-  ${DEMO ? `<div class="banner mono">Sample feed · connect Supabase to go live</div>` : ""}
+  ${DEMO || !READY ? `<div class="banner mono">Preview desk · sample deals</div>` : ""}
   <header><div class="bar">
     <span class="logo">sable</span><span class="mono who">${esc(clientName || "desk")}</span>
     <span class="live mono" id="live"><span class="dot"></span><span id="livet">connecting</span></span>
-    ${DEMO ? "" : `<button class="mono" id="out">Sign out</button>`}
+    ${DEMO || !READY ? `<button class="mono" id="out">Lock</button>` : `<button class="mono" id="out">Sign out</button>`}
   </div></header>
   <main>
     <section class="stats" id="stats"></section>
@@ -133,7 +133,7 @@ function shell(clientName) {
     <nav class="tabs" id="tabs" role="tablist"></nav>
     <ul class="feed" id="feed"></ul>
   </main>`;
-  $("#out")?.addEventListener("click", async () => { await supa.auth.signOut(); location.reload(); });
+  $("#out")?.addEventListener("click", async () => { try { sessionStorage.removeItem("sable_desk_code"); } catch {} if (supa) await supa.auth.signOut(); location.href = location.pathname; });
   $("#fwdgo")?.addEventListener("click", forward);
   draw();
 }
@@ -292,11 +292,29 @@ function demo() {
   setInterval(draw, 30000);
 }
 
+// Access code: opens the preview desk. Only unlocks the sample feed, never client data (that needs a real sign-in).
+const CODE_HASH = "464d14ace7f6789141d13ed416c881c1bfcf7203c5965e332edda90f171815a7";
+async function codeOk(v) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(v).trim()));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("") === CODE_HASH;
+}
 function soon() {
   $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:30px">sable</div>
-    <p class="mono" style="margin-top:14px">members</p><p style="margin-top:26px;line-height:1.6">Member desks open by invitation. Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a></p></div>`;
+    <p class="mono" style="margin-top:14px">members</p>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Access code" aria-label="Access code">
+    <button class="btn solid" id="enter">Enter</button>
+    <p class="mono" id="msg" style="margin-top:16px"></p>
+    <p style="margin-top:30px;font-size:14px">Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a></p></div>`;
+  const go = async () => {
+    if (await codeOk($("#code").value)) { try { sessionStorage.setItem("sable_desk_code", "1"); } catch {} demo(); }
+    else $("#msg").textContent = "That code didn't work.";
+  };
+  $("#enter").onclick = go;
+  $("#code").onkeydown = (e) => e.key === "Enter" && go();
+  $("#code").focus();
 }
-DEMO ? demo() : READY ? start() : soon();
+let unlocked = false; try { unlocked = sessionStorage.getItem("sable_desk_code") === "1"; } catch {}
+DEMO || (!READY && unlocked) ? demo() : READY ? start() : soon();
 </script>
 </body>
 </html>
