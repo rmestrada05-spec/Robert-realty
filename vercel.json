@@ -8,7 +8,7 @@
           "value": "(www\\.)?sable\\.estate"
         }
       ],
-      "destination": "/join",
+      "destination": "/desk",
       "permanent": false
     },
     {
@@ -88,6 +88,16 @@
         }
       ],
       "destination": "/sable/ops/"
+    },
+    {
+      "source": "/desk",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/desk/"
     },
     {
       "source": "/gym/m/:id",
@@ -177,7 +187,7 @@
           "value": "(www\\.)?sable\\.estate"
         }
       ],
-      "destination": "/sable/start/"
+      "destination": "/sable/desk/"
     },
     {
       "source": "/policies",
@@ -246,5 +256,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/sable-intake.js": {
+      "maxDuration": 120
+    }
+  }
 }

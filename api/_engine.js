@@ -1,0 +1,164 @@
+// Sable engine analyst. Runs once per new deal, never on a timer.
+// Claude reads the post, pulls comps when it has an address, and files one grade.
+// The real instructions and every client's buy box live in Supabase (engine_config, engine_clients), not in this public repo.
+// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY,
+//      optional SABLE_ENGINE_MODEL, RENTCAST_API_KEY, QUO_API_KEY + QUO_FROM, RESEND_API_KEY + SABLE_FROM_EMAIL.
+import { db, sendEmail, esc } from "./_sable.js";
+
+const MODEL = () => process.env.SABLE_ENGINE_MODEL || "claude-sonnet-5-5";
+const KEY = () => process.env.ANTHROPIC_API_KEY || process.env.Anthropicapikey;
+const BUCKETS = ["buy", "negotiate", "inquire", "nuance", "pass"];
+
+// Generic fallback. The private version in engine_config.analyst_prompt replaces it.
+const FALLBACK = `You are the analyst for a cash home buyer. You read one deal post and grade it against the buyer's box.
+Buckets: buy (fits every rule at the asking price with the spread there), negotiate (fits, price too high: give the number it needs),
+inquire (missing facts, or the wholesale spread looks fat: list the questions), nuance (breaks a rule but has a real angle a person should judge),
+pass (fails the box: say which rule). Never invent comps or facts. If comps are thin, say so and lower confidence.`;
+
+const TOOLS = [
+  {
+    name: "get_comps",
+    description: "Value estimate, nearby sold comps and the property record for a full street address. Call once you know the address.",
+    input_schema: { type: "object", properties: { address: { type: "string", description: "Street, city, state zip" } }, required: ["address"] },
+  },
+  {
+    name: "file_grade",
+    description: "File the final grade. Call exactly once, last.",
+    input_schema: {
+      type: "object",
+      properties: {
+        bucket: { type: "string", enum: BUCKETS },
+        headline: { type: "string", description: "Under 70 chars, e.g. '3/2 brick ranch, Inglewood, $40K spread'" },
+        reason: { type: "string", description: "One line: why this bucket" },
+        address: { type: "string" }, city: { type: "string" }, state: { type: "string" }, zip: { type: "string" },
+        asking: { type: "number" }, arv: { type: "number" }, repairs: { type: "number" },
+        mao: { type: "number", description: "Max offer under the buyer's box" },
+        spread: { type: "number", description: "MAO minus asking (negative = over)" },
+        target_price: { type: "number", description: "Negotiate only: the price that makes it work" },
+        year_built: { type: "integer" }, beds: { type: "number" }, baths: { type: "number" }, sqft: { type: "integer" },
+        flags: { type: "array", items: { type: "string" }, description: "Deal-killers or angles hit, short tags" },
+        questions: { type: "array", items: { type: "string" }, description: "What to ask the wholesaler" },
+        confidence: { type: "string", enum: ["high", "medium", "low"] },
+        workup: { type: "string", description: "The full read: numbers, comps used, risks, next step. Plain text." },
+      },
+      required: ["bucket", "headline", "reason", "confidence", "workup"],
+    },
+  },
+];
+
+async function rentcast(address) {
+  if (!process.env.RENTCAST_API_KEY) return { note: "No comps provider connected yet. Grade from the post and say comps are unverified." };
+  const u = new URL("https://api.rentcast.io/v1/avm/value");
+  u.searchParams.set("address", address);
+  u.searchParams.set("compCount", "8");
+  const r = await fetch(u, { headers: { "X-Api-Key": process.env.RENTCAST_API_KEY, accept: "application/json" } });
+  if (!r.ok) return { error: `comps lookup failed (${r.status})` };
+  const d = await r.json();
+  return {
+    value: d.price, low: d.priceRangeLow, high: d.priceRangeHigh,
+    subject: d.subjectProperty && (({ formattedAddress, yearBuilt, squareFootage, bedrooms, bathrooms, lotSize, lastSalePrice, lastSaleDate, propertyType }) =>
+      ({ formattedAddress, yearBuilt, squareFootage, bedrooms, bathrooms, lotSize, lastSalePrice, lastSaleDate, propertyType }))(d.subjectProperty),
+    comps: (d.comparables || []).slice(0, 8).map((c) => ({
+      address: c.formattedAddress, price: c.price, sqft: c.squareFootage, beds: c.bedrooms, baths: c.bathrooms,
+      year: c.yearBuilt, miles: c.distance, days_old: c.daysOld, status: c.status,
+    })),
+  };
+}
+
+async function claude(system, messages) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": KEY(), "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL(), max_tokens: 2500, system, messages, tools: TOOLS, tool_choice: { type: "any" } }),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(`model ${r.status} ${JSON.stringify(d).slice(0, 300)}`);
+  return d;
+}
+
+let promptCache = { at: 0, text: "" };
+async function analystPrompt() {
+  if (Date.now() - promptCache.at < 5 * 60 * 1000 && promptCache.text) return promptCache.text;
+  try {
+    const rows = await db("engine_config?key=eq.analyst_prompt&select=value");
+    promptCache = { at: Date.now(), text: rows?.[0]?.value || FALLBACK };
+  } catch { promptCache = { at: Date.now(), text: FALLBACK }; }
+  return promptCache.text;
+}
+
+const num = (v) => (typeof v === "number" && isFinite(v) ? Math.round(v) : null);
+
+// Grade one deal row for one client. Writes the result back; the desk updates live.
+export async function scoreDeal(deal, client) {
+  const t0 = Date.now();
+  const system = `${await analystPrompt()}
+
+BUYER: ${client.name}
+BUYER'S BOX (JSON, their rules, follow exactly):
+${JSON.stringify(client.buy_box)}
+
+Today is ${new Date().toISOString().slice(0, 10)}. Work fast: call get_comps once if there is an address, then file_grade.`;
+  const messages = [{ role: "user", content: `Source: ${deal.source}${deal.source_url ? ` (${deal.source_url})` : ""}\n\nDEAL POST:\n${deal.raw.slice(0, 12000)}` }];
+  let comps = null;
+  try {
+    for (let step = 0; step < 4; step++) {
+      const res = await claude(system, messages);
+      messages.push({ role: "assistant", content: res.content });
+      const calls = res.content.filter((c) => c.type === "tool_use");
+      const grade = calls.find((c) => c.name === "file_grade");
+      if (grade) {
+        const g = grade.input;
+        const row = {
+          status: "scored", bucket: BUCKETS.includes(g.bucket) ? g.bucket : "nuance",
+          headline: String(g.headline || "").slice(0, 120), reason: g.reason || null,
+          address: g.address || null, city: g.city || null, state: g.state || null, zip: g.zip || null,
+          asking: num(g.asking), arv: num(g.arv), repairs: num(g.repairs), mao: num(g.mao), spread: num(g.spread),
+          target_price: num(g.target_price), year_built: num(g.year_built), beds: g.beds ?? null, baths: g.baths ?? null, sqft: num(g.sqft),
+          flags: (g.flags || []).slice(0, 12), questions: (g.questions || []).slice(0, 8), confidence: g.confidence || "low",
+          workup: { text: g.workup || "", model: MODEL() }, comps, scored_at: new Date().toISOString(), score_ms: Date.now() - t0,
+        };
+        const [saved] = await db(`engine_deals?id=eq.${deal.id}`, { method: "PATCH", body: row, prefer: "return=representation" });
+        await alert(saved, client).catch((e) => console.error("alert", e.message));
+        return saved;
+      }
+      const results = [];
+      for (const c of calls) {
+        let out = { error: "unknown tool" };
+        if (c.name === "get_comps") { out = await rentcast(String(c.input.address || "")); comps = out; }
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(out) });
+      }
+      messages.push({ role: "user", content: results });
+    }
+    throw new Error("analyst never filed a grade");
+  } catch (e) {
+    await db(`engine_deals?id=eq.${deal.id}`, { method: "PATCH", body: { status: "error", error: String(e.message).slice(0, 500), score_ms: Date.now() - t0 } });
+    throw e;
+  }
+}
+
+const money = (n) => (n == null ? "?" : "$" + Math.round(n / 1000) + "K");
+
+// Text + email the client's people when a deal lands in a bucket they care about.
+async function alert(d, client) {
+  if (!d || !client.alert_buckets?.includes(d.bucket) || d.alerted_at) return;
+  const label = { buy: "BUY", negotiate: "NEGOTIATE", inquire: "INQUIRE" }[d.bucket] || d.bucket.toUpperCase();
+  const line2 = d.bucket === "negotiate" && d.target_price ? `Needs ${money(d.target_price)} (asking ${money(d.asking)})` : `Ask ${money(d.asking)} · MAO ${money(d.mao)} · ARV ${money(d.arv)}`;
+  const text = `sable · ${label}\n${d.headline}\n${line2}\n${d.reason || ""}\nhttps://sable.estate/desk#${d.id}`;
+  const jobs = [];
+  if (process.env.QUO_API_KEY && process.env.QUO_FROM && client.alert_phones?.length) {
+    jobs.push(fetch("https://api.openphone.com/v1/messages", {
+      method: "POST",
+      headers: { Authorization: process.env.QUO_API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ content: text.slice(0, 1500), from: process.env.QUO_FROM, to: client.alert_phones }),
+    }).then((r) => { if (!r.ok) throw new Error("quo " + r.status); }));
+  }
+  if (process.env.RESEND_API_KEY && client.alert_emails?.length) {
+    jobs.push(sendEmail({
+      to: client.alert_emails, subject: `sable · ${label} · ${d.headline}`,
+      html: `<div style="font-family:Inter,Helvetica,Arial,sans-serif;max-width:520px;padding:24px;color:#48453d"><div style="font-weight:200;font-size:22px;letter-spacing:-.03em;color:#14130f">sable · ${esc(label)}</div><p style="font-size:16px;color:#14130f">${esc(d.headline)}</p><p>${esc(line2)}</p><p>${esc(d.reason || "")}</p><a href="https://sable.estate/desk#${d.id}" style="display:inline-block;background:#14130f;color:#f4f3ef;text-decoration:none;padding:12px 22px;font-size:14px">Open on the desk</a></div>`,
+    }));
+  }
+  if (!jobs.length) return;
+  await Promise.allSettled(jobs);
+  await db(`engine_deals?id=eq.${d.id}`, { method: "PATCH", body: { alerted_at: new Date().toISOString() } });
+}
