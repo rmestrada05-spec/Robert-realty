@@ -102,7 +102,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <aside class="sheet" id="sheet" aria-label="Deal"></aside>
 <script src="/sable/config.js"></script>
 <script type="module">
-const CFG = window.SABLE || {};
+let CFG = window.SABLE || {};
+if (!CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl)) {
+  try { const r = await fetch("/api/sable-config"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch {}
+}
 const READY = !!CFG.supabaseUrl && !/YOUR-PROJECT/.test(CFG.supabaseUrl);
 const DEMO = new URLSearchParams(location.search).has("demo");
 const SB = DEMO || !READY ? null : await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm");

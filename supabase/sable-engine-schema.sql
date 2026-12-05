@@ -13,7 +13,7 @@ create table if not exists public.engine_clients (
   alert_phones text[] not null default '{}',   -- E.164, people at the client who opted in to deal texts
   alert_emails text[] not null default '{}',
   alert_buckets text[] not null default '{buy,negotiate,inquire}',
-  intake_token text unique not null default encode(gen_random_bytes(18), 'hex'),
+  intake_token text unique not null default encode(extensions.gen_random_bytes(18), 'hex'),
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
