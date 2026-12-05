@@ -104,3 +104,6 @@ Deploy the `worker/` folder to Railway/Fly/Render as an always-on service (`npm 
 
 ### 5. Test
 Open `/desk?demo` to see the sample feed. Live test: paste a real post into Forward a deal and watch it go Reading → graded.
+
+### Archived Dec 5 2026: wholesaler system (Muse prompt pack, $10K course)
+Member access now opens the desk (`/join` and `/desk` both show it). The old code-entry → onboarding → branding flow is unlinked but kept: `/sable/start/`, `/sable/onboard/`, `/sable/welcome/`, and its APIs (`sable-redeem`, `sable-checkout`, `sable-stripe`, `sable-brain`). To bring it back, point the `/join` rewrite in `vercel.json` at `/sable/start/` again.

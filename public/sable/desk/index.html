@@ -103,8 +103,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <script src="/sable/config.js"></script>
 <script type="module">
 const CFG = window.SABLE || {};
-const DEMO = !CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl) || new URLSearchParams(location.search).has("demo");
-const supa = DEMO ? null : (await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm")).createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+const READY = !!CFG.supabaseUrl && !/YOUR-PROJECT/.test(CFG.supabaseUrl);
+const DEMO = new URLSearchParams(location.search).has("demo");
+const supa = DEMO || !READY ? null : (await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm")).createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const K = (n) => (n == null ? "—" : (n < 0 ? "−$" : "$") + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + "M" : Math.round(Math.abs(n) / 1e3) + "K"));
@@ -291,7 +292,11 @@ function demo() {
   setInterval(draw, 30000);
 }
 
-DEMO ? demo() : start();
+function soon() {
+  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:30px">sable</div>
+    <p class="mono" style="margin-top:14px">members</p><p style="margin-top:26px;line-height:1.6">Member desks open by invitation. Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a></p></div>`;
+}
+DEMO ? demo() : READY ? start() : soon();
 </script>
 </body>
 </html>
