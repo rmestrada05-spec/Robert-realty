@@ -111,3 +111,25 @@ exception when duplicate_object then null; end $$;
 -- A client login:
 --   insert into engine_members (user_id, client_id) select u.id, c.id from auth.users u, engine_clients c
 --   where u.email='them@company.com' and c.slug='client';
+
+-- ─── Member access codes (Dec 5 2026) ───
+-- Each client gets a code; the code opens that client's desk only. Stored hashed.
+-- Set one:  update engine_clients set access_code_hash = encode(sha256('CODE'::bytea), 'hex') where slug = 'thb';
+alter table public.engine_clients add column if not exists access_code_hash text unique;
+
+-- Wrong-code attempts, for lockout (server only).
+create table if not exists public.engine_code_attempts (
+  id bigserial primary key,
+  ip text not null,
+  ok boolean not null,
+  at timestamptz not null default now()
+);
+create index if not exists engine_code_attempts_ip on public.engine_code_attempts (ip, at desc);
+alter table public.engine_code_attempts enable row level security;
+
+-- A code session carries the client id in its token (claim sable_client). Let it read that client's desk.
+create or replace function public.engine_can_see(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((auth.jwt() ->> 'sable_client') = c::text, false)
+      or exists (select 1 from engine_members where user_id = auth.uid() and (role = 'team' or client_id = c));
+$$;

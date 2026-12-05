@@ -105,7 +105,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 const CFG = window.SABLE || {};
 const READY = !!CFG.supabaseUrl && !/YOUR-PROJECT/.test(CFG.supabaseUrl);
 const DEMO = new URLSearchParams(location.search).has("demo");
-const supa = DEMO || !READY ? null : (await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm")).createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+const SB = DEMO || !READY ? null : await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm");
+let supa = SB ? SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
+let codeSession = null; // { token, client, expires } when a member got in with their access code
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const K = (n) => (n == null ? "—" : (n < 0 ? "−$" : "$") + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + "M" : Math.round(Math.abs(n) / 1e3) + "K"));
@@ -122,7 +124,7 @@ function shell(clientName) {
   <header><div class="bar">
     <span class="logo">sable</span><span class="mono who">${esc(clientName || "desk")}</span>
     <span class="live mono" id="live"><span class="dot"></span><span id="livet">connecting</span></span>
-    ${DEMO || !READY ? `<button class="mono" id="out">Lock</button>` : `<button class="mono" id="out">Sign out</button>`}
+    ${DEMO || !READY || codeSession ? `<button class="mono" id="out">Lock</button>` : `<button class="mono" id="out">Sign out</button>`}
   </div></header>
   <main>
     <section class="stats" id="stats"></section>
@@ -133,7 +135,7 @@ function shell(clientName) {
     <nav class="tabs" id="tabs" role="tablist"></nav>
     <ul class="feed" id="feed"></ul>
   </main>`;
-  $("#out")?.addEventListener("click", async () => { try { sessionStorage.removeItem("sable_desk_code"); } catch {} if (supa) await supa.auth.signOut(); location.href = location.pathname; });
+  $("#out")?.addEventListener("click", async () => { try { sessionStorage.removeItem("sable_desk_code"); } catch {} try { sessionStorage.removeItem("sable_desk_session"); } catch {} if (supa && !codeSession) await supa.auth.signOut(); location.href = location.pathname; });
   $("#fwdgo")?.addEventListener("click", forward);
   draw();
 }
@@ -239,6 +241,7 @@ async function flip(d, k) {
 
 /* ---------- live data ---------- */
 async function start() {
+  try { const c = JSON.parse(sessionStorage.getItem("sable_desk_session") || "null"); if (c && c.expires > Date.now() + 60000) return member(c); } catch {}
   const { data: { session } } = await supa.auth.getSession();
   if (!session) return gate();
   const { data: mem } = await supa.from("engine_members").select("role,client_id");
@@ -247,6 +250,18 @@ async function start() {
   const { data: clients } = await supa.from("engine_clients").select("id,name,slug");
   S.clients = clients || [];
   shell(S.team ? "team desk" : S.clients[0]?.name);
+  await load();
+}
+// A member who got in with their code: a session scoped to their client only (enforced in the database).
+async function member(c) {
+  codeSession = c;
+  supa = SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { accessToken: async () => c.token });
+  S.team = false; S.clients = [c.client];
+  shell(c.client.name);
+  await load();
+  setTimeout(() => { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); }, c.expires - Date.now());
+}
+async function load() {
   const { data: rows } = await supa.from("engine_deals").select("*").order("received_at", { ascending: false }).limit(300);
   (rows || []).forEach((d) => S.deals.set(d.id, d)); draw();
   if (location.hash) openDeal(+location.hash.slice(1));
@@ -255,8 +270,17 @@ async function start() {
   setInterval(draw, 60000); // keep "2m" ages fresh
 }
 function gate() {
+  codeGate(async (code) => {
+    const r = await fetch("/api/sable-desk-code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return d.error || "That code didn't work.";
+    try { sessionStorage.setItem("sable_desk_session", JSON.stringify(d)); } catch {}
+    member(d);
+  }, true);
+}
+function teamGate() {
   $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:30px">sable</div>
-    <p class="mono" style="margin-top:14px">desk</p><input id="em" type="email" autocomplete="email" placeholder="Work email">
+    <p class="mono" style="margin-top:14px">team</p><input id="em" type="email" autocomplete="email" placeholder="Work email">
     <button class="btn solid" id="go">Send sign-in link</button><p class="mono" id="msg" style="margin-top:16px"></p></div>`;
   $("#go").onclick = async () => {
     const email = $("#em").value.trim(); if (!email) return;
@@ -292,26 +316,36 @@ function demo() {
   setInterval(draw, 30000);
 }
 
-// Access code: opens the preview desk. Only unlocks the sample feed, never client data (that needs a real sign-in).
-const CODE_HASH = "464d14ace7f6789141d13ed416c881c1bfcf7203c5965e332edda90f171815a7";
-async function codeOk(v) {
+// Preview only (before Supabase is connected): 1917 opens the sample desk. Once live, codes are checked on the server.
+const PREVIEW_HASH = "464d14ace7f6789141d13ed416c881c1bfcf7203c5965e332edda90f171815a7";
+async function previewOk(v) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(v).trim()));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("") === CODE_HASH;
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("") === PREVIEW_HASH;
 }
-function soon() {
+// onCode(code) returns an error string, or nothing on success.
+function codeGate(onCode, teamLink) {
   $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:30px">sable</div>
     <p class="mono" style="margin-top:14px">members</p>
     <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Access code" aria-label="Access code">
     <button class="btn solid" id="enter">Enter</button>
     <p class="mono" id="msg" style="margin-top:16px"></p>
-    <p style="margin-top:30px;font-size:14px">Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a></p></div>`;
+    <p style="margin-top:30px;font-size:14px">Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a>${teamLink ? ` · <button id="team" style="text-decoration:underline">Team sign-in</button>` : ""}</p></div>`;
   const go = async () => {
-    if (await codeOk($("#code").value)) { try { sessionStorage.setItem("sable_desk_code", "1"); } catch {} demo(); }
-    else $("#msg").textContent = "That code didn't work.";
+    const btn = $("#enter"); btn.disabled = true; $("#msg").textContent = "";
+    const err = await onCode($("#code").value.trim());
+    if (err) { $("#msg").textContent = err; btn.disabled = false; }
   };
   $("#enter").onclick = go;
   $("#code").onkeydown = (e) => e.key === "Enter" && go();
+  $("#team")?.addEventListener("click", teamGate);
   $("#code").focus();
+}
+function soon() {
+  codeGate(async (code) => {
+    if (!(await previewOk(code))) return "That code didn't work.";
+    try { sessionStorage.setItem("sable_desk_code", "1"); } catch {}
+    demo();
+  });
 }
 let unlocked = false; try { unlocked = sessionStorage.getItem("sable_desk_code") === "1"; } catch {}
 DEMO || (!READY && unlocked) ? demo() : READY ? start() : soon();
