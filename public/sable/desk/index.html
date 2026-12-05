@@ -336,7 +336,7 @@ function codeGate(onCode, teamLink) {
     if (err) { $("#msg").textContent = err; btn.disabled = false; }
   };
   $("#enter").onclick = go;
-  $("#code").onkeydown = (e) => e.key === "Enter" && go();
+  $("#code").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   $("#team")?.addEventListener("click", teamGate);
   $("#code").focus();
 }
