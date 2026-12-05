@@ -90,6 +90,16 @@
       "destination": "/sable/ops/"
     },
     {
+      "source": "/desk",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/desk/"
+    },
+    {
       "source": "/gym/m/:id",
       "has": [
         {
@@ -246,5 +256,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/sable-intake.js": {
+      "maxDuration": 120
+    }
+  }
 }

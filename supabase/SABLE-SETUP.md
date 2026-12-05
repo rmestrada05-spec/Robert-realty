@@ -73,3 +73,34 @@ Plans live in `api/_sable.js` (`PLANS`). Pay in full = $10,000. Sable Monthly = 
 **Alerts:** every sale, county lead, and finished onboarding emails `SABLE_ALERT_EMAIL` (default team@sable.estate).
 
 **Supabase:** run the bottom of `sable-schema.sql` again for `sable_leads` and `onboarding.alerted_at`. Fill `territories` with counties for the county checker to say open / taken (anything not in the table says "not on the map yet").
+
+
+## Sable engine (Dec 5 2026): watcher → analyst → live desk
+
+How it fits: the **watcher** (plain code, no AI) checks sources every 30 seconds and posts anything deal-shaped to `/api/sable-intake`. Intake writes the deal to `engine_deals` right away, so it appears on the desk instantly as *Reading*. The **analyst** (Claude) then pulls comps, grades it Buy / Negotiate / Inquire / Nuance / Pass and fills the row in. The **desk** (`sable.estate/desk`) is subscribed to the table over Supabase Realtime, so updates push to the screen. Nothing on screen ever waits on Claude.
+
+### 1. Supabase
+1. Run `supabase/sable-engine-schema.sql` in the SQL editor.
+2. Authentication → URL Configuration: add `https://sable.estate/desk` to Redirect URLs.
+3. Paste the client + analyst seed from the private project doc (`claude/sable-engine-private-seed.md`). **Never commit buy boxes or the analyst prompt here, this repo is public.**
+4. Sign in once at `/desk`, then run the `engine_members` insert at the bottom of the schema file to make yourself team.
+
+### 2. Vercel env (Production)
+| Name | Value |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | already set for the brain |
+| `SABLE_WORKER_SECRET` | any long random string; same value on the watcher host |
+| `SABLE_ENGINE_MODEL` | optional, default `claude-sonnet-5-5` |
+| `RENTCAST_API_KEY` | optional comps provider; without it grades say comps are unverified |
+| `QUO_API_KEY`, `QUO_FROM` | optional deal texts from the Quo line (E.164 `from`) |
+
+### 3. Email intake (wholesaler blasts)
+Set up a Postmark (or Resend) inbound address and point its webhook at
+`https://sable.estate/api/sable-intake?t=<that client's intake_token>`.
+The client forwards (or auto-forwards) their wholesaler emails there. Find the token with `select slug, intake_token from engine_clients;`.
+
+### 4. Watcher (every 30 seconds)
+Deploy the `worker/` folder to Railway/Fly/Render as an always-on service (`npm start`). Env: `SABLE_INTAKE_URL=https://sable.estate/api/sable-intake`, `SABLE_WORKER_SECRET`, `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET` (a Reddit "script" app) + `REDDIT_SUBS`, and `RSS_FEEDS` for any feed-based sources. Facebook groups are not watched by code (their rules ban it); a person pastes those into **Forward a deal** on the desk.
+
+### 5. Test
+Open `/desk?demo` to see the sample feed. Live test: paste a real post into Forward a deal and watch it go Reading → graded.

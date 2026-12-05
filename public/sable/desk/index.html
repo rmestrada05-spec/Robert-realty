@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sable · desk</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f4f3ef">
+<link rel="icon" href="/sable/favicon-32.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="/sable/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300;14..32,400;14..32,500&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* sable desk — the live feed a buyer watches. Light register, quartz ground, ink, one gold. */
+:root{--q:#f4f3ef;--ink:#14130f;--body:#48453d;--muted:#8c887e;--hair:#e0ddd4;--card:#fbfaf7;--gold:#9a7b3f;--sans:"Inter","Helvetica Neue",Arial,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--q);color:var(--body);font-family:var(--sans);font-weight:300;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--q) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--hair)}
+.bar{max-width:880px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:14px}
+.logo{font-weight:200;font-size:22px;letter-spacing:-.035em;color:var(--ink);line-height:1}
+.who{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{display:flex;align-items:center;gap:7px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.live.on .dot{background:var(--gold);box-shadow:0 0 0 0 rgba(154,123,63,.5);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(154,123,63,.45)}70%{box-shadow:0 0 0 9px rgba(154,123,63,0)}100%{box-shadow:0 0 0 0 rgba(154,123,63,0)}}
+main{max-width:880px;margin:0 auto;padding:0 16px 80px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--hair)}
+.stat{padding:22px 0 18px}
+.stat b{display:block;font-weight:200;font-size:34px;letter-spacing:-.04em;color:var(--ink);line-height:1;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:22px;overflow-x:auto;padding:16px 0 0;border-bottom:1px solid var(--hair);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:0 0 13px;white-space:nowrap;border-bottom:1.5px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.tab i{font-style:normal;color:var(--muted);margin-left:5px}
+.feed{list-style:none;margin:0;padding:0}
+.deal{border-bottom:1px solid var(--hair);padding:20px 0;cursor:pointer;display:grid;grid-template-columns:96px 1fr auto;gap:6px 18px;align-items:baseline}
+.deal:hover .h{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.deal.new{animation:arrive .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes arrive{from{opacity:0;transform:translateY(-10px);background:#efe8da}to{opacity:1;transform:none;background:transparent}}
+.chip{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:5px 0;width:fit-content}
+.chip.buy{background:var(--ink);color:var(--q);padding:5px 9px}
+.chip.negotiate{color:var(--gold);border-bottom:1px solid var(--gold)}
+.chip.inquire{color:var(--ink);border-bottom:1px solid var(--ink)}
+.chip.nuance{color:var(--body);border-bottom:1px dashed var(--body)}
+.chip.pass,.chip.scoring,.chip.error{color:var(--muted)}
+.h{color:var(--ink);font-weight:400;font-size:16.5px;letter-spacing:-.01em;line-height:1.35}
+.age{text-align:right}
+.nums{grid-column:2/4;display:flex;flex-wrap:wrap;gap:4px 20px;font-family:var(--mono);font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.nums span em{font-style:normal;color:var(--muted);font-size:10px;letter-spacing:.14em;margin-right:6px}
+.nums .up{color:var(--gold)}
+.why{grid-column:2/4;font-size:14.5px;line-height:1.5}
+.reading{grid-column:2/4;height:1px;background:linear-gradient(90deg,transparent,var(--ink),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:read 1.3s linear infinite;margin-top:10px}
+@keyframes read{from{background-position:-40% 0}to{background-position:140% 0}}
+.empty{padding:70px 0;text-align:center}
+.stem{display:block;width:1.5px;height:44px;background:var(--ink);margin:0 auto 26px}
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(20,19,15,.18);opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--q);border-left:1px solid var(--hair);transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.7,.2,1);z-index:10;overflow-y:auto;padding:22px 24px 60px}
+.open .veil{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.sheet h2{font-weight:200;font-size:28px;letter-spacing:-.035em;color:var(--ink);line-height:1.15;margin:20px 0 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--hair);margin:22px 0}
+.grid div{padding:14px 0;border-bottom:1px solid var(--hair)}
+.grid b{display:block;font-weight:300;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:4px}
+.sec{margin:26px 0 8px}
+.workup{white-space:pre-wrap;line-height:1.6;font-size:14.5px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags span{border:1px solid var(--hair);padding:5px 9px;font-size:13px;color:var(--ink)}
+ol.q{padding-left:20px;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+td,th{text-align:left;padding:8px 6px 8px 0;border-bottom:1px solid var(--hair);font-weight:400}th{color:var(--muted);font-size:10px;letter-spacing:.12em}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-block;border:1px solid var(--ink);padding:11px 16px;color:var(--ink);text-decoration:none;font-size:14px}
+.btn.solid{background:var(--ink);color:var(--q)}
+.flip{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.flip button{border:1px solid var(--hair);padding:8px 12px;font-size:13px}.flip button:hover{border-color:var(--ink)}
+.close{float:right}
+/* sign in + team */
+.gate{max-width:380px;margin:12vh auto 0;text-align:center;padding:0 16px}
+.gate input,textarea,select{width:100%;font:inherit;font-size:16px;padding:13px;border:1px solid var(--hair);background:var(--card);color:var(--ink);margin:18px 0 10px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
+.gate .btn{width:100%;cursor:pointer}
+.team{border-bottom:1px solid var(--hair);padding:16px 0}
+.team summary{cursor:pointer;list-style:none}.team summary::-webkit-details-marker{display:none}
+.team summary::before{content:"+ ";color:var(--ink)}.team[open] summary::before{content:"− "}
+.team textarea{height:96px;resize:vertical;margin:10px 0}
+.team .row{display:flex;gap:10px}.team select{margin:0;flex:1}
+.banner{background:var(--ink);color:var(--q);text-align:center;padding:8px 16px}
+.banner.mono{color:#cfcabe}
+@media (max-width:620px){
+  .stat{padding:16px 0 14px}.stat b{font-size:24px;margin-bottom:6px}.stat .mono{font-size:9px;letter-spacing:.12em}
+  .deal{grid-template-columns:1fr auto}.deal .chip{grid-column:1;grid-row:1}.deal .h{grid-column:1/3;grid-row:2}.age{grid-row:1}
+  .nums,.why,.reading{grid-column:1/3}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="veil" id="veil"></div>
+<aside class="sheet" id="sheet" aria-label="Deal"></aside>
+<script src="/sable/config.js"></script>
+<script type="module">
+const CFG = window.SABLE || {};
+const DEMO = !CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl) || new URLSearchParams(location.search).has("demo");
+const supa = DEMO ? null : (await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm")).createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const K = (n) => (n == null ? "—" : (n < 0 ? "−$" : "$") + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + "M" : Math.round(Math.abs(n) / 1e3) + "K"));
+const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; };
+const LABEL = { buy: "Buy", negotiate: "Negotiate", inquire: "Inquire", nuance: "Nuance", pass: "Pass", scoring: "Reading", error: "Held" };
+const TABS = [["all", "Fits"], ["buy", "Buy"], ["negotiate", "Negotiate"], ["inquire", "Inquire"], ["nuance", "Nuance"], ["pass", "Pass review"]];
+const S = { deals: new Map(), tab: "all", team: false, clients: [], live: false, fresh: new Set() };
+const bucketOf = (d) => d.status === "scoring" ? "scoring" : d.status === "error" ? "error" : (d.review_bucket || d.bucket);
+
+/* ---------- render ---------- */
+function shell(clientName) {
+  $("#app").innerHTML = `
+  ${DEMO ? `<div class="banner mono">Sample feed · connect Supabase to go live</div>` : ""}
+  <header><div class="bar">
+    <span class="logo">sable</span><span class="mono who">${esc(clientName || "desk")}</span>
+    <span class="live mono" id="live"><span class="dot"></span><span id="livet">connecting</span></span>
+    ${DEMO ? "" : `<button class="mono" id="out">Sign out</button>`}
+  </div></header>
+  <main>
+    <section class="stats" id="stats"></section>
+    ${S.team ? `<details class="team"${innerWidth > 620 ? " open" : ""}><summary class="mono">Forward a deal</summary>
+      <textarea id="fwd" placeholder="Paste a Facebook post, a text from a wholesaler, anything with a deal in it."></textarea>
+      <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
+      <button class="btn solid" id="fwdgo">Run it</button></div></details>` : ""}
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <ul class="feed" id="feed"></ul>
+  </main>`;
+  $("#out")?.addEventListener("click", async () => { await supa.auth.signOut(); location.reload(); });
+  $("#fwdgo")?.addEventListener("click", forward);
+  draw();
+}
+
+function draw() {
+  const all = [...S.deals.values()].sort((a, b) => new Date(b.received_at) - new Date(a.received_at));
+  const today = all.filter((d) => Date.now() - new Date(d.received_at) < 864e5);
+  const count = (b) => all.filter((d) => bucketOf(d) === b).length;
+  const lag = today.filter((d) => d.scored_at).map((d) => (new Date(d.scored_at) - new Date(d.posted_at || d.received_at)) / 1000).sort((a, b) => a - b);
+  const med = lag.length ? lag[Math.floor(lag.length / 2)] : null;
+  $("#stats").innerHTML = [
+    [today.length, "Read today"],
+    [today.filter((d) => ["buy", "negotiate", "inquire"].includes(bucketOf(d))).length, "Fits today"],
+    [count("buy"), "Buy"],
+    [med == null ? "—" : med < 90 ? Math.round(med) + "s" : Math.round(med / 60) + "m", "Post → desk"],
+  ].map(([n, l]) => `<div class="stat"><b>${n}</b><span class="mono">${l}</span></div>`).join("");
+
+  $("#tabs").innerHTML = TABS.map(([k, l]) => {
+    const n = k === "all" ? all.filter((d) => ["buy", "negotiate", "inquire", "scoring"].includes(bucketOf(d))).length : count(k);
+    return `<button class="tab mono" role="tab" data-k="${k}" aria-selected="${S.tab === k}">${l}<i>${n}</i></button>`;
+  }).join("");
+  $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
+
+  const list = all.filter((d) => S.tab === "all" ? ["buy", "negotiate", "inquire", "scoring"].includes(bucketOf(d)) : bucketOf(d) === S.tab);
+  $("#feed").innerHTML = list.length ? list.map(row).join("") : `<li class="empty"><span class="stem"></span><span class="mono">${S.tab === "all" ? "Watching. Fits land here the moment they post." : "Nothing here yet"}</span></li>`;
+  $("#feed").onclick = (e) => { const li = e.target.closest(".deal"); if (li) openDeal(+li.dataset.id); };
+  S.fresh.clear();
+}
+
+function row(d) {
+  const b = bucketOf(d);
+  const nums = d.status !== "scored" ? "" : `<div class="nums">
+    ${d.asking != null ? `<span><em>ASK</em>${K(d.asking)}</span>` : ""}
+    ${d.mao != null ? `<span><em>MAO</em>${K(d.mao)}</span>` : ""}
+    ${d.arv != null ? `<span><em>ARV</em>${K(d.arv)}</span>` : ""}
+    ${d.spread != null ? `<span class="${d.spread >= 0 ? "up" : ""}"><em>SPREAD</em>${K(d.spread)}</span>` : ""}
+    ${b === "negotiate" && d.target_price ? `<span class="up"><em>NEEDS</em>${K(d.target_price)}</span>` : ""}</div>`;
+  return `<li class="deal${S.fresh.has(d.id) ? " new" : ""}" data-id="${d.id}">
+    <span class="chip ${b}">${LABEL[b]}${d.review_bucket ? " ·" : ""}</span>
+    <span class="h">${esc(d.headline || (d.raw || "").split("\n")[0].slice(0, 90))}</span>
+    <span class="mono age">${ago(d.received_at)}</span>
+    ${d.status === "scoring" ? `<div class="reading"></div>` : nums + (d.reason ? `<div class="why">${esc(d.reason)}</div>` : "")}
+  </li>`;
+}
+
+function openDeal(id) {
+  const d = S.deals.get(id); if (!d) return;
+  const b = bucketOf(d);
+  const addr = [d.address, d.city, d.state, d.zip].filter(Boolean).join(", ");
+  const comps = d.comps?.comps || [];
+  $("#sheet").innerHTML = `
+    <button class="mono close" id="x">Close</button>
+    <span class="chip ${b}">${LABEL[b]}</span>${d.confidence ? ` <span class="mono">· ${esc(d.confidence)} confidence</span>` : ""}
+    <h2>${esc(d.headline || "Reading…")}</h2>
+    <span class="mono">${esc(addr || "address not in post")} · ${esc(d.source)} · ${ago(d.received_at) === "now" ? "just now" : ago(d.received_at) + " ago"}${d.score_ms ? ` · scored in ${(d.score_ms / 1000).toFixed(1)}s` : ""}</span>
+    ${d.reason ? `<p style="font-size:16px;color:var(--ink);line-height:1.5;margin-top:18px">${esc(d.reason)}</p>` : ""}
+    <div class="grid">
+      ${[["Asking", d.asking], ["Max offer", d.mao], ["ARV", d.arv], ["Repairs", d.repairs], ["Spread", d.spread], ["Needs", d.target_price]]
+        .filter(([, v]) => v != null).map(([l, v]) => `<div><span class="mono">${l}</span><b>${K(v)}</b></div>`).join("")}
+      ${d.year_built ? `<div><span class="mono">Built</span><b>${d.year_built}</b></div>` : ""}
+      ${d.sqft ? `<div><span class="mono">Size</span><b>${[d.beds && d.beds + " bd", d.baths && d.baths + " ba", d.sqft.toLocaleString() + " sf"].filter(Boolean).join(" · ")}</b></div>` : ""}
+    </div>
+    ${d.flags?.length ? `<div class="sec mono">Flags</div><div class="tags">${d.flags.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+    ${d.questions?.length ? `<div class="sec mono">Ask the wholesaler</div><ol class="q">${d.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}
+    ${d.workup?.text ? `<div class="sec mono">Full read</div><div class="workup">${esc(d.workup.text)}</div>` : ""}
+    ${comps.length ? `<div class="sec mono">Comps</div><table><tr><th>ADDRESS</th><th>PRICE</th><th>SF</th><th>MI</th></tr>${comps.map((c) => `<tr><td>${esc(c.address)}</td><td>${K(c.price)}</td><td>${c.sqft ?? ""}</td><td>${c.miles?.toFixed?.(2) ?? ""}</td></tr>`).join("")}</table>` : ""}
+    <div class="links">
+      ${d.source_url ? `<a class="btn solid" href="${esc(d.source_url)}" target="_blank" rel="noopener">Open the post</a>` : ""}
+      ${addr ? `<a class="btn" href="https://www.zillow.com/homes/${encodeURIComponent(addr)}_rb/" target="_blank" rel="noopener">Zillow</a>
+      <a class="btn" href="https://www.google.com/search?q=${encodeURIComponent("redfin " + addr)}" target="_blank" rel="noopener">Redfin</a>` : ""}
+    </div>
+    ${S.team && d.status === "scored" ? `<div class="sec mono">Second look ${d.review_bucket ? `· moved by team` : ""}</div><div class="flip">${["buy", "negotiate", "inquire", "nuance", "pass"].filter((k) => k !== b).map((k) => `<button data-k="${k}">Move to ${LABEL[k]}</button>`).join("")}</div>` : ""}
+    <div class="sec mono">Original post</div><div class="workup" style="color:var(--muted)">${esc(d.raw)}</div>`;
+  $("#x").onclick = closeDeal;
+  $("#sheet").querySelector(".flip")?.addEventListener("click", (e) => { const k = e.target.dataset.k; if (k) flip(d, k); });
+  document.body.classList.add("open");
+  history.replaceState(null, "", "#" + id);
+}
+function closeDeal() { document.body.classList.remove("open"); history.replaceState(null, "", location.pathname + location.search); }
+$("#veil").onclick = closeDeal;
+addEventListener("keydown", (e) => e.key === "Escape" && closeDeal());
+
+function setLive(on, text) { S.live = on; const l = $("#live"); if (l) { l.classList.toggle("on", on); $("#livet").textContent = text || (on ? "live" : "offline"); } }
+function upsert(d, isNew) { if (isNew && !S.deals.has(d.id)) S.fresh.add(d.id); S.deals.set(d.id, d); draw(); if (document.body.classList.contains("open") && location.hash === "#" + d.id) openDeal(d.id); }
+
+/* ---------- actions (team) ---------- */
+async function token() { return (await supa.auth.getSession()).data.session?.access_token; }
+async function forward() {
+  const text = $("#fwd").value.trim(); if (text.length < 40) return;
+  const btn = $("#fwdgo"); btn.disabled = true; btn.textContent = "Running…";
+  if (DEMO) { demoArrive(text); $("#fwd").value = ""; btn.disabled = false; btn.textContent = "Run it"; return; }
+  try {
+    const r = await fetch("/api/sable-intake", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + await token() }, body: JSON.stringify({ source: "forward", text, client: $("#fwdc")?.value || undefined }) });
+    if (!r.ok) throw new Error((await r.json()).error); $("#fwd").value = "";
+  } catch (e) { alert("Didn't go through: " + e.message); }
+  btn.disabled = false; btn.textContent = "Run it";
+}
+async function flip(d, k) {
+  if (DEMO) { upsert({ ...d, review_bucket: k }); return; }
+  const r = await fetch("/api/sable-intake", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + await token() }, body: JSON.stringify({ id: d.id, bucket: k }) });
+  if (!r.ok) alert("Couldn't move it.");
+}
+
+/* ---------- live data ---------- */
+async function start() {
+  const { data: { session } } = await supa.auth.getSession();
+  if (!session) return gate();
+  const { data: mem } = await supa.from("engine_members").select("role,client_id");
+  if (!mem?.length) { $("#app").innerHTML = `<div class="gate"><span class="stem"></span><p>You're signed in, but this desk isn't set up for you yet. Email team@sable.estate.</p></div>`; return; }
+  S.team = mem.some((m) => m.role === "team");
+  const { data: clients } = await supa.from("engine_clients").select("id,name,slug");
+  S.clients = clients || [];
+  shell(S.team ? "team desk" : S.clients[0]?.name);
+  const { data: rows } = await supa.from("engine_deals").select("*").order("received_at", { ascending: false }).limit(300);
+  (rows || []).forEach((d) => S.deals.set(d.id, d)); draw();
+  if (location.hash) openDeal(+location.hash.slice(1));
+  supa.channel("desk").on("postgres_changes", { event: "*", schema: "public", table: "engine_deals" }, (p) => p.new?.id && upsert(p.new, p.eventType === "INSERT"))
+    .subscribe((s) => setLive(s === "SUBSCRIBED", s === "SUBSCRIBED" ? "live" : "reconnecting"));
+  setInterval(draw, 60000); // keep "2m" ages fresh
+}
+function gate() {
+  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:30px">sable</div>
+    <p class="mono" style="margin-top:14px">desk</p><input id="em" type="email" autocomplete="email" placeholder="Work email">
+    <button class="btn solid" id="go">Send sign-in link</button><p class="mono" id="msg" style="margin-top:16px"></p></div>`;
+  $("#go").onclick = async () => {
+    const email = $("#em").value.trim(); if (!email) return;
+    const { error } = await supa.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/desk", shouldCreateUser: false } });
+    $("#msg").textContent = error ? "That email isn't on a desk. Ask team@sable.estate." : "Check your email.";
+  };
+}
+
+/* ---------- sample feed (no Supabase yet) ---------- */
+const SAMPLE = [
+  { bucket: "buy", headline: "3/2 brick ranch, East Nashville, $46K spread", reason: "Built 1962, out of flood, comps tight within 0.4 mi. Every rule green at asking.", asking: 289000, mao: 335000, arv: 465000, repairs: 52000, spread: 46000, year_built: 1962, beds: 3, baths: 2, sqft: 1420, flags: ["1950+", "No flood zone", "Full gut not needed"], confidence: "high", source: "email", m: 3 },
+  { bucket: "negotiate", headline: "4/2 split-level, Hermitage, $18K over", reason: "Fits the box. Works at $312K, asking $330K.", asking: 330000, mao: 312000, arv: 440000, repairs: 40000, spread: -18000, target_price: 312000, year_built: 1978, beds: 4, baths: 2, sqft: 1890, flags: ["Roof 20+ yrs"], confidence: "medium", source: "reddit", m: 11 },
+  { bucket: "inquire", headline: "Duplex lot, Antioch, numbers missing", reason: "No contract price or assignment fee in the post. Spread looks fat.", asking: 199000, arv: 360000, flags: ["Assignment fee unknown"], questions: ["What's your contract price?", "Assignment fee?", "Occupied or vacant?"], confidence: "low", source: "forward", m: 26 },
+  { bucket: "nuance", headline: "1938 bungalow on 0.6 ac, Sylvan Park", reason: "Pre-1950 breaks the flip box, but the lot pencils as a builder teardown.", asking: 410000, arv: 520000, flags: ["Pre-1950", "Builder lot angle"], confidence: "medium", source: "email", m: 48 },
+  { bucket: "pass", headline: "2/1 in AE flood zone, Bordeaux", reason: "AE flood zone and a rail line behind the lot.", asking: 175000, arv: 250000, flags: ["AE flood", "Railroad"], confidence: "high", source: "rss", m: 63 },
+];
+let demoId = 100;
+function demoRow(s, minsAgo) {
+  const t = new Date(Date.now() - minsAgo * 60000).toISOString();
+  return { id: ++demoId, status: "scored", source: s.source, received_at: t, posted_at: t, scored_at: new Date(Date.now() - minsAgo * 60000 + 9000).toISOString(), score_ms: 8800,
+    raw: "Sample post. On the live desk this is the wholesaler's exact words.", workup: { text: "Sample read. On the live desk this is the analyst's full work: comps used, repair math against the buy box, the risks it checked, and the next step." }, ...s };
+}
+function demoArrive(text) {
+  const id = ++demoId, t = new Date().toISOString();
+  upsert({ id, status: "scoring", source: "forward", received_at: t, posted_at: t, raw: text || "New deal post", headline: (text || "New post · reading").split("\n")[0].slice(0, 80) }, true);
+  setTimeout(() => upsert({ ...demoRow({ ...SAMPLE[0], headline: "3/2 ranch, Donelson, $38K spread", asking: 265000, mao: 303000, spread: 38000, m: 0 }, 0), id, raw: text || "Sample post." }), 6500);
+}
+function demo() {
+  S.team = true; S.clients = [{ name: "Sample buyer", slug: "sample" }];
+  SAMPLE.forEach((s) => { const d = demoRow(s, s.m); S.deals.set(d.id, d); });
+  shell("sample buyer"); setLive(true, "live · sample");
+  setTimeout(() => demoArrive("Off market 3/2 Donelson, ARV 430, asking 265, needs paint floors HVAC. Assignment."), 2500);
+  setInterval(draw, 30000);
+}
+
+DEMO ? demo() : start();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "sable-watcher",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node watcher.mjs" }
+}
