@@ -326,7 +326,7 @@ async function previewOk(v) {
 function codeGate(onCode, teamLink) {
   $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:30px">sable</div>
     <p class="mono" style="margin-top:14px">members</p>
-    <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Access code" aria-label="Access code">
+    <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="one-time-code" placeholder="Access code" aria-label="Access code">
     <button class="btn solid" id="enter">Enter</button>
     <p class="mono" id="msg" style="margin-top:16px"></p>
     <p style="margin-top:30px;font-size:14px">Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a>${teamLink ? ` · <button id="team" style="text-decoration:underline">Team sign-in</button>` : ""}</p></div>`;

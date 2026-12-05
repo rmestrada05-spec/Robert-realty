@@ -255,6 +255,15 @@
           "value": "noindex"
         }
       ]
+    },
+    {
+      "source": "/sable/desk/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
     }
   ],
   "functions": {
