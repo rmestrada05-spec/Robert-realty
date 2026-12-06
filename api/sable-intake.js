@@ -81,3 +81,16 @@ export async function PATCH(request) {
   });
   return json(200, { ok: true });
 }
+
+// Catch-up: grade any deal still "scoring" (an interrupted run, or a row added straight into the database).
+// Safe to leave open: it only finishes rows already in the database, 5 at a time.
+export async function GET() {
+  const cutoff = new Date(Date.now() - 15000).toISOString();
+  const rows = await db(`engine_deals?status=eq.scoring&received_at=lt.${cutoff}&order=received_at.asc&limit=5&select=*`);
+  if (!rows?.length) return json(200, { ok: true, scored: 0 });
+  const ids = [...new Set(rows.map((r) => r.client_id))].join(",");
+  const clients = await db(`engine_clients?id=in.(${ids})&select=*`);
+  const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
+  const results = await Promise.allSettled(rows.map((r) => scoreDeal(r, byId[r.client_id])));
+  return json(200, { ok: true, scored: results.filter((x) => x.status === "fulfilled").length, deals: results.map((x, i) => (x.status === "fulfilled" ? { id: x.value.id, bucket: x.value.bucket, ms: x.value.score_ms } : { id: rows[i].id, error: String(x.reason?.message).slice(0, 200) })) });
+}
