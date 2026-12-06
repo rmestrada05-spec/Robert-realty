@@ -7,7 +7,7 @@
 import crypto from "node:crypto";
 
 // Accept env names typed in lowercase or with a typo in Vercel (e.g. "spabase_anon_key").
-for (const name of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_JWT_SECRET", "SABLE_WORKER_SECRET"]) {
+for (const name of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_JWT_SECRET", "SABLE_WORKER_SECRET", "RENTCAST_API_KEY"]) {
   if (process.env[name]) continue;
   const want = name.toLowerCase().replace(/[^a-z]/g, "");
   const typo = want.replace("supabase", "spabase");
