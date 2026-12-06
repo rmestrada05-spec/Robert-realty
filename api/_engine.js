@@ -40,6 +40,10 @@ const TOOLS = [
         questions: { type: "array", items: { type: "string" }, description: "What to ask the wholesaler" },
         confidence: { type: "string", enum: ["high", "medium", "low"] },
         workup: { type: "string", description: "The full read: numbers, comps used, risks, next step. Plain text." },
+        comps_used: {
+          type: "array", description: "The sold comps (or value estimates) you actually used, with where you found each",
+          items: { type: "object", properties: { address: { type: "string" }, price: { type: "number" }, date: { type: "string" }, sqft: { type: "number" }, source: { type: "string" } }, required: ["address", "price"] },
+        },
       },
       required: ["bucket", "headline", "reason", "confidence", "workup"],
     },
@@ -65,13 +69,22 @@ async function rentcast(address) {
   };
 }
 
+// Live web research (Anthropic's server-side search) so a deal gets real comps even without a comps feed.
+const WEB = { type: "web_search_20250305", name: "web_search", max_uses: 4 };
+let webOn = process.env.SABLE_WEB_SEARCH !== "off";
+
 async function claude(system, messages) {
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  const call = (tools) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": KEY(), "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL(), max_tokens: 2500, system, messages, tools: TOOLS }),
+    body: JSON.stringify({ model: MODEL(), max_tokens: 4000, system, messages, tools }),
   });
-  const d = await r.json();
+  let r = await call(webOn ? [...TOOLS, WEB] : TOOLS);
+  let d = await r.json();
+  if (!r.ok && webOn && /web_search/i.test(JSON.stringify(d))) { // search not enabled on this account: carry on without it
+    webOn = false;
+    r = await call(TOOLS); d = await r.json();
+  }
   if (!r.ok) throw new Error(`model ${r.status} ${JSON.stringify(d).slice(0, 300)}`);
   return d;
 }
@@ -97,13 +110,20 @@ BUYER: ${client.name}
 BUYER'S BOX (JSON, their rules, follow exactly):
 ${JSON.stringify(client.buy_box)}
 
-Today is ${new Date().toISOString().slice(0, 10)}. Work fast: call get_comps once if there is an address, then file_grade.`;
+Today is ${new Date().toISOString().slice(0, 10)}.
+HOW TO WORK
+1. If there is an address, call get_comps once.
+2. If get_comps has no provider or comes back thin, research it yourself with web_search: the property's own page (Zillow, Redfin, Realtor.com, county records) for beds/baths/sqft/year/last sale, and 3-6 recent SOLD homes nearby of similar size and age for ARV. Search sold prices, not list prices. No address: search the street/neighborhood the post names.
+3. Always run the full math: ARV (from the comps you found, with $/sqft), repairs (estimate from the condition described, by line item), MAO from the buyer's box, spread vs asking. A grade without numbers is not acceptable when numbers can be found.
+4. Put every comp you used in comps_used with its source. Never invent a sale; if you couldn't verify one, leave it out and lower confidence.
+5. Then call file_grade once.`;
   const messages = [{ role: "user", content: `Source: ${deal.source}${deal.source_url ? ` (${deal.source_url})` : ""}\n\nDEAL POST:\n${deal.raw.slice(0, 12000)}` }];
   let comps = null;
   try {
-    for (let step = 0; step < 5; step++) {
+    for (let step = 0; step < 8; step++) {
       const res = await claude(system, messages);
       messages.push({ role: "assistant", content: res.content });
+      if (res.stop_reason === "pause_turn") continue; // long web research: let it keep going
       const calls = res.content.filter((c) => c.type === "tool_use");
       const grade = calls.find((c) => c.name === "file_grade");
       if (grade) {
@@ -115,7 +135,9 @@ Today is ${new Date().toISOString().slice(0, 10)}. Work fast: call get_comps onc
           asking: num(g.asking), arv: num(g.arv), repairs: num(g.repairs), mao: num(g.mao), spread: num(g.spread),
           target_price: num(g.target_price), year_built: num(g.year_built), beds: g.beds ?? null, baths: g.baths ?? null, sqft: num(g.sqft),
           flags: (g.flags || []).slice(0, 12), questions: (g.questions || []).slice(0, 8), confidence: g.confidence || "low",
-          workup: { text: g.workup || "", model: MODEL() }, comps, scored_at: new Date().toISOString(), score_ms: Date.now() - t0,
+          workup: { text: g.workup || "", model: MODEL() },
+          comps: comps?.comps?.length ? comps : (g.comps_used?.length ? { source: "web", comps: g.comps_used.slice(0, 8).map((c) => ({ address: c.address, price: c.price, sqft: c.sqft ?? null, date: c.date || null, source: c.source || null })) } : comps),
+          scored_at: new Date().toISOString(), score_ms: Date.now() - t0,
         };
         const [saved] = await db(`engine_deals?id=eq.${deal.id}`, { method: "PATCH", body: row, prefer: "return=representation" });
         await alert(saved, client).catch((e) => console.error("alert", e.message));

@@ -206,7 +206,7 @@ function openDeal(id) {
     ${d.flags?.length ? `<div class="sec mono">Flags</div><div class="tags">${d.flags.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
     ${d.questions?.length ? `<div class="sec mono">Ask the wholesaler</div><ol class="q">${d.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}
     ${d.workup?.text ? `<div class="sec mono">Full read</div><div class="workup">${esc(d.workup.text)}</div>` : ""}
-    ${comps.length ? `<div class="sec mono">Comps</div><table><tr><th>ADDRESS</th><th>PRICE</th><th>SF</th><th>MI</th></tr>${comps.map((c) => `<tr><td>${esc(c.address)}</td><td>${K(c.price)}</td><td>${c.sqft ?? ""}</td><td>${c.miles?.toFixed?.(2) ?? ""}</td></tr>`).join("")}</table>` : ""}
+    ${comps.length ? `<div class="sec mono">Comps</div><table><tr><th>ADDRESS</th><th>PRICE</th><th>SF</th><th>$/SF</th><th>${d.comps?.source === "web" ? "SOLD" : "MI"}</th></tr>${comps.map((c) => `<tr><td>${esc(c.address)}${c.source ? `<br><span style="color:var(--muted)">${esc(c.source)}</span>` : ""}</td><td>${K(c.price)}</td><td>${c.sqft ?? ""}</td><td>${c.sqft && c.price ? "$" + Math.round(c.price / c.sqft) : ""}</td><td>${d.comps?.source === "web" ? esc(c.date || "") : (c.miles?.toFixed?.(2) ?? "")}</td></tr>`).join("")}</table>` : ""}
     <div class="links">
       ${d.source_url ? `<a class="btn solid" href="${esc(d.source_url)}" target="_blank" rel="noopener">${/facebook\.com|fb\.com/.test(d.source_url) ? "Open the Facebook post" : "Open the post"}</a>` : ""}
       ${addr ? `<a class="btn" href="https://www.zillow.com/homes/${encodeURIComponent(addr)}_rb/" target="_blank" rel="noopener">Zillow</a>
