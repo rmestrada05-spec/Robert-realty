@@ -101,16 +101,55 @@ async function analystPrompt() {
 
 const num = (v) => (typeof v === "number" && isFinite(v) ? Math.round(v) : null);
 
+// First pass: a fast, cheap read of area and deal type, so full research only runs on deals that could fit.
+const TRIAGE_MODEL = () => process.env.SABLE_TRIAGE_MODEL || "claude-haiku-5-5";
+async function triage(deal, client) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": KEY(), "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: TRIAGE_MODEL(), max_tokens: 300,
+      system: `You screen one real estate post for a cash buyer. Reply with JSON only, no other text:
+{"in_area": true|false|null, "town": "", "county": "", "kind": "wholesale"|"retail_listing"|"not_a_property", "address": "", "asking": number|null, "headline": "under 70 chars"}
+in_area: true if the property is inside the buyer's territory below, false only if the post clearly places it outside, null if no location is stated.
+kind: wholesale = off-market, assignment, investor deal, FSBO; retail_listing = an agent's MLS listing; not_a_property = buyer requests, "we buy houses" ads, rentals for rent, chatter.
+BUYER'S TERRITORY: ${JSON.stringify(client.buy_box?.territory || {})}`,
+      messages: [{ role: "user", content: deal.raw.slice(0, 4000) }],
+    }),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(`triage ${r.status}`);
+  const text = (d.content || []).map((c) => c.text || "").join("");
+  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+}
+
 // Grade one deal row for one client. Writes the result back; the desk updates live.
 export async function scoreDeal(deal, client) {
   const t0 = Date.now();
+  const t = await triage(deal, client).catch(() => null);
+  if (t && (t.in_area === false || t.kind === "not_a_property")) {
+    const out = t.in_area === false;
+    const [saved] = await db(`engine_deals?id=eq.${deal.id}`, {
+      method: "PATCH", prefer: "return=representation",
+      body: {
+        status: "scored", bucket: "pass", confidence: "high",
+        headline: String(t.headline || "").slice(0, 120) || null,
+        reason: out ? `Out of ${client.name}${/s$/i.test(client.name) ? "'" : "'s"} area${t.town ? ` (${t.town}${t.county ? ", " + t.county : ""})` : ""}.` : "Not a property for sale.",
+        address: t.address || null, city: t.town || null, asking: num(t.asking),
+        flags: [out ? "out of area" : "not a property", ...(t.kind === "retail_listing" ? ["retail listing"] : [])],
+        workup: { text: "Screened out on the first pass, before full research.", triage: t, model: TRIAGE_MODEL() },
+        scored_at: new Date().toISOString(), score_ms: Date.now() - t0,
+      },
+    });
+    return saved;
+  }
   const system = `${await analystPrompt()}
 
 BUYER: ${client.name}
 BUYER'S BOX (JSON, their rules, follow exactly):
 ${JSON.stringify(client.buy_box)}
 
-Today is ${new Date().toISOString().slice(0, 10)}.
+Today is ${new Date().toISOString().slice(0, 10)}.${t?.kind === "retail_listing" ? "\nFirst-pass note: this looks like an agent's retail MLS listing, not off-market. Say so in flags and judge it on the numbers." : ""}
 HOW TO WORK
 1. If there is an address, call get_comps once.
 2. If get_comps has no provider or comes back thin, research it yourself with web_search: the property's own page (Zillow, Redfin, Realtor.com, county records) for beds/baths/sqft/year/last sale, and 3-6 recent SOLD homes nearby of similar size and age for ARV. Search sold prices, not list prices. No address: search the street/neighborhood the post names.

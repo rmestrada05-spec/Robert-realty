@@ -139,11 +139,11 @@ export async function GET() {
 
   const cutoff = new Date(Date.now() - 15000).toISOString();
   const twoDays = new Date(Date.now() - 2 * 864e5).toISOString();
-  const rows = await db(`engine_deals?or=(and(status.eq.scoring,received_at.lt.${cutoff}),and(status.eq.error,error.like.model*,received_at.gt.${twoDays}))&order=received_at.asc&limit=5&select=*`);
+  const rows = await db(`engine_deals?or=(and(status.eq.scoring,received_at.lt.${cutoff}),and(status.eq.error,error.like.model*,received_at.gt.${twoDays}))&order=received_at.asc&limit=12&select=*`);
   const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
   const fresh = Array.isArray(watched.added) ? watched.added : [];
   if (Array.isArray(watched.added)) watched.added = fresh.map((r) => r.id);
-  const todo = [...fresh, ...(rows || [])].filter((r) => byId[r.client_id]).slice(0, 8);
+  const todo = [...fresh, ...(rows || [])].filter((r) => byId[r.client_id]).slice(0, 12);
   const results = await Promise.allSettled(todo.map((r) => scoreDeal(r, byId[r.client_id])));
   return json(200, {
     ok: true, watched,
