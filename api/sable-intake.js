@@ -6,6 +6,7 @@
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
 import { scoreDeal } from "./_engine.js";
+import { waitUntil } from "@vercel/functions";
 
 const same = (a, b) => a && b && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -60,12 +61,11 @@ export async function POST(request) {
   });
   if (!rows?.length) return json(200, { ok: true, duplicate: true });
 
+  // Answer right away (senders time out on slow replies), then grade in the background.
+  // The deal is already on the desk as "Reading"; the clock retries anything that doesn't finish.
   const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
-  const results = await Promise.allSettled(rows.map((r) => scoreDeal(r, byId[r.client_id])));
-  return json(200, {
-    ok: true,
-    deals: results.map((x, i) => (x.status === "fulfilled" ? { id: x.value.id, bucket: x.value.bucket, ms: x.value.score_ms } : { id: rows[i].id, error: x.reason?.message })),
-  });
+  waitUntil(Promise.allSettled(rows.map((r) => scoreDeal(r, byId[r.client_id]))));
+  return json(200, { ok: true, received: rows.map((r) => r.id) });
 }
 
 // Team flips a grade from the desk (the human double-check on Pass and Nuance).
@@ -137,7 +137,7 @@ export async function GET() {
   if (!clients?.length) return json(200, { ok: true, note: "No active clients." });
   const watched = await watch(clients).catch((e) => ({ error: e.message }));
 
-  const cutoff = new Date(Date.now() - 15000).toISOString();
+  const cutoff = new Date(Date.now() - 180000).toISOString(); // leave room for background grades still running
   const twoDays = new Date(Date.now() - 2 * 864e5).toISOString();
   const rows = await db(`engine_deals?or=(and(status.eq.scoring,received_at.lt.${cutoff}),and(status.eq.error,error.like.model*,received_at.gt.${twoDays}))&order=received_at.asc&limit=12&select=*`);
   const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
