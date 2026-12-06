@@ -6,6 +6,15 @@
 //   SABLE_PLAN_PRICES  JSON map of Stripe price id -> number of payments, e.g. {"price_abc":2,"price_def":4}
 import crypto from "node:crypto";
 
+// Accept env names typed in lowercase or with a typo in Vercel (e.g. "spabase_anon_key").
+for (const name of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_JWT_SECRET", "SABLE_WORKER_SECRET"]) {
+  if (process.env[name]) continue;
+  const want = name.toLowerCase().replace(/[^a-z]/g, "");
+  const typo = want.replace("supabase", "spabase");
+  const hit = Object.keys(process.env).find((k) => { const n = k.toLowerCase().replace(/[^a-z]/g, ""); return n === want || n === typo; });
+  if (hit) process.env[name] = process.env[hit].trim();
+}
+
 export const SITE = "https://sable.estate";
 
 export function sha256(text) {
