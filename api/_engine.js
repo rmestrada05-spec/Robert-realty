@@ -69,7 +69,7 @@ async function claude(system, messages) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": KEY(), "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL(), max_tokens: 2500, system, messages, tools: TOOLS, tool_choice: { type: "any" } }),
+    body: JSON.stringify({ model: MODEL(), max_tokens: 2500, system, messages, tools: TOOLS }),
   });
   const d = await r.json();
   if (!r.ok) throw new Error(`model ${r.status} ${JSON.stringify(d).slice(0, 300)}`);
@@ -101,7 +101,7 @@ Today is ${new Date().toISOString().slice(0, 10)}. Work fast: call get_comps onc
   const messages = [{ role: "user", content: `Source: ${deal.source}${deal.source_url ? ` (${deal.source_url})` : ""}\n\nDEAL POST:\n${deal.raw.slice(0, 12000)}` }];
   let comps = null;
   try {
-    for (let step = 0; step < 4; step++) {
+    for (let step = 0; step < 5; step++) {
       const res = await claude(system, messages);
       messages.push({ role: "assistant", content: res.content });
       const calls = res.content.filter((c) => c.type === "tool_use");
@@ -120,6 +120,10 @@ Today is ${new Date().toISOString().slice(0, 10)}. Work fast: call get_comps onc
         const [saved] = await db(`engine_deals?id=eq.${deal.id}`, { method: "PATCH", body: row, prefer: "return=representation" });
         await alert(saved, client).catch((e) => console.error("alert", e.message));
         return saved;
+      }
+      if (!calls.length) { // answered in text instead of filing: nudge it to file
+        messages.push({ role: "user", content: "File your grade now with the file_grade tool. No other text." });
+        continue;
       }
       const results = [];
       for (const c of calls) {
