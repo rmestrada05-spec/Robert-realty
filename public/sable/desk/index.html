@@ -104,7 +104,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <script type="module">
 let CFG = window.SABLE || {};
 if (!CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl)) {
-  try { const r = await fetch("/api/sable-config"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch {}
+  try { const r = await fetch("/api/sable-desk"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch {}
 }
 const READY = !!CFG.supabaseUrl && !/YOUR-PROJECT/.test(CFG.supabaseUrl);
 const DEMO = new URLSearchParams(location.search).has("demo");
@@ -274,7 +274,7 @@ async function load() {
 }
 function gate() {
   codeGate(async (code) => {
-    const r = await fetch("/api/sable-desk-code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const r = await fetch("/api/sable-desk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return d.error || "That code didn't work.";
     try { sessionStorage.setItem("sable_desk_session", JSON.stringify(d)); } catch {}

@@ -1,4 +1,6 @@
-// Member access code → a desk session for that one client.
+// Desk API (one function to stay under the Hobby plan limit).
+// GET  → public browser config (Supabase URL + anon key from Vercel env; never the service key).
+// POST → member access code → a desk session for that one client.
 // The code is checked here (hashed in Supabase), never in the page. 10 wrong tries per IP per hour, then locked.
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET (Supabase → Settings → API → JWT secret).
 import crypto from "node:crypto";
@@ -27,4 +29,12 @@ export async function POST(request) {
   const c = rows[0], now = Math.floor(Date.now() / 1000);
   const token = sign({ aud: "authenticated", role: "authenticated", sub: crypto.randomUUID(), sable_client: c.id, iat: now, exp: now + 12 * 3600 });
   return json(200, { token, client: { name: c.name, slug: c.slug }, expires: (now + 12 * 3600) * 1000 });
+}
+
+export function GET() {
+  const url = process.env.SUPABASE_URL, anon = process.env.SUPABASE_ANON_KEY;
+  if (!url || !anon) return json(404, { error: "not configured" });
+  return new Response(JSON.stringify({ supabaseUrl: url, supabaseAnonKey: anon }), {
+    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
+  });
 }
