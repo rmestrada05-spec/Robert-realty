@@ -82,15 +82,71 @@ export async function PATCH(request) {
   return json(200, { ok: true });
 }
 
-// Catch-up: grade any deal still "scoring" (an interrupted run, or a row added straight into the database).
-// Safe to leave open: it only finishes rows already in the database, 5 at a time.
+// ─── The clock: called every few minutes by the scheduler (GitHub Actions), safe to leave public ───
+// 1. Watch: read public deal sources (list kept in engine_config.watch_sources), keep only posts that look
+//    like a deal in the buyers' area, and add new ones. No AI is used here.
+// 2. Catch-up: grade anything still waiting, and retry grades that failed on a model error (e.g. out of credits).
+const UA = "sable-watch/1.0 (team@sable.estate)";
+const DEFAULT_AREA = "nashville|tennessee|\\btn\\b|davidson|murfreesboro|smyrna|mt\\.? ?juliet|franklin|brentwood|hendersonville|gallatin|nolensville|antioch|madison|hermitage|donelson|bellevue|green hills";
+const DEAL = /\$\s?\d{2,3}(,\d{3}|k)|\barv\b|off.?market|assignment|wholesale|fixer|as.?is|cash buyer|investor special/i;
+
+async function config(key, fallback) {
+  try { const r = await db(`engine_config?key=eq.${key}&select=value`); return r?.[0]?.value ?? fallback; } catch { return fallback; }
+}
+
+async function readFeed(url) {
+  const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/rss+xml, application/atom+xml, application/json, text/xml" } });
+  if (!r.ok) throw new Error(`${r.status}`);
+  const body = await r.text();
+  if (body.trim().startsWith("{")) { // Reddit JSON listing
+    return JSON.parse(body).data.children.map(({ data: p }) => ({ id: "reddit:" + p.id, url: "https://reddit.com" + p.permalink, at: new Date(p.created_utc * 1000).toISOString(), text: `${p.title}\n\n${p.selftext || ""}` }));
+  }
+  return body.split(/<item[\s>]|<entry[\s>]/).slice(1, 40).map((it) => {
+    const pick = (t) => (it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1]?.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() || "";
+    const link = pick("link") || (it.match(/<link[^>]*href="([^"]+)"/) || [])[1] || "";
+    const at = pick("pubDate") || pick("updated") || pick("published");
+    return { id: "feed:" + (pick("guid") || pick("id") || link), url: link, at: at && !isNaN(new Date(at)) ? new Date(at).toISOString() : null, text: `${pick("title")}\n\n${pick("description") || pick("content") || pick("summary")}` };
+  });
+}
+
+async function watch(clients) {
+  const sources = String(await config("watch_sources", "")).split(/\s+/).filter((u) => /^https:\/\//.test(u));
+  const area = new RegExp(await config("watch_area", DEFAULT_AREA), "i");
+  const since = Date.now() - 3 * 864e5; // ignore anything older than 3 days
+  const report = { sources: sources.length, read: 0, matched: 0, added: [] , errors: [] };
+  for (const src of sources) {
+    let items = [];
+    try { items = await readFeed(src); } catch (e) { report.errors.push(`${src.slice(0, 60)} ${e.message}`); continue; }
+    report.read += items.length;
+    for (const it of items) {
+      if (it.at && new Date(it.at) < since) continue;
+      if (!DEAL.test(it.text) || !area.test(it.text)) continue;
+      report.matched++;
+      const rows = await db("engine_deals?on_conflict=client_id,source,source_id", {
+        method: "POST", prefer: "resolution=ignore-duplicates,return=representation",
+        body: clients.map((c) => ({ client_id: c.id, source: it.id.startsWith("reddit") ? "reddit" : "rss", source_id: it.id.slice(0, 200), source_url: it.url || null, posted_at: it.at, raw: it.text.slice(0, 20000) })),
+      });
+      rows?.forEach((r) => report.added.push(r));
+    }
+  }
+  return report;
+}
+
 export async function GET() {
+  const clients = await db("engine_clients?active=eq.true&select=*");
+  if (!clients?.length) return json(200, { ok: true, note: "No active clients." });
+  const watched = await watch(clients).catch((e) => ({ error: e.message }));
+
   const cutoff = new Date(Date.now() - 15000).toISOString();
-  const rows = await db(`engine_deals?status=eq.scoring&received_at=lt.${cutoff}&order=received_at.asc&limit=5&select=*`);
-  if (!rows?.length) return json(200, { ok: true, scored: 0 });
-  const ids = [...new Set(rows.map((r) => r.client_id))].join(",");
-  const clients = await db(`engine_clients?id=in.(${ids})&select=*`);
+  const twoDays = new Date(Date.now() - 2 * 864e5).toISOString();
+  const rows = await db(`engine_deals?or=(and(status.eq.scoring,received_at.lt.${cutoff}),and(status.eq.error,error.like.model*,received_at.gt.${twoDays}))&order=received_at.asc&limit=5&select=*`);
   const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
-  const results = await Promise.allSettled(rows.map((r) => scoreDeal(r, byId[r.client_id])));
-  return json(200, { ok: true, scored: results.filter((x) => x.status === "fulfilled").length, deals: results.map((x, i) => (x.status === "fulfilled" ? { id: x.value.id, bucket: x.value.bucket, ms: x.value.score_ms } : { id: rows[i].id, error: String(x.reason?.message).slice(0, 200) })) });
+  const fresh = Array.isArray(watched.added) ? watched.added : [];
+  if (Array.isArray(watched.added)) watched.added = fresh.map((r) => r.id);
+  const todo = [...fresh, ...(rows || [])].filter((r) => byId[r.client_id]).slice(0, 8);
+  const results = await Promise.allSettled(todo.map((r) => scoreDeal(r, byId[r.client_id])));
+  return json(200, {
+    ok: true, watched,
+    graded: results.map((x, i) => (x.status === "fulfilled" ? { id: x.value.id, bucket: x.value.bucket, ms: x.value.score_ms } : { id: todo[i].id, error: String(x.reason?.message).slice(0, 160) })),
+  });
 }
