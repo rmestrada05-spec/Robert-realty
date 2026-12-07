@@ -111,7 +111,7 @@ async function triage(deal, client) {
       model: TRIAGE_MODEL(), max_tokens: 300,
       system: `You screen one real estate post for a cash buyer. Reply with JSON only, no other text:
 {"in_area": true|false|null, "town": "", "county": "", "kind": "wholesale"|"retail_listing"|"not_a_property", "address": "", "asking": number|null, "headline": "under 70 chars"}
-in_area: true if the property is inside the buyer's territory below, false only if the post clearly places it outside, null if no location is stated.
+in_area: true if the property is inside the buyer's territory below. Work out the county from the town or neighborhood: if the territory lists counties and the property sits in any other county, in_area is false. false also when the post clearly places it outside; null only if no location at all is stated.
 kind: wholesale = off-market, assignment, investor deal, FSBO; retail_listing = an agent's MLS listing; not_a_property = buyer requests, "we buy houses" ads, rentals for rent, chatter.
 BUYER'S TERRITORY: ${JSON.stringify(client.buy_box?.territory || {})}`,
       messages: [{ role: "user", content: deal.raw.slice(0, 4000) }],
@@ -127,6 +127,25 @@ BUYER'S TERRITORY: ${JSON.stringify(client.buy_box?.territory || {})}`,
 export async function scoreDeal(deal, client) {
   const t0 = Date.now();
   const t = await triage(deal, client).catch(() => null);
+  // Same deal cross-posted to several groups with different wording: keep the first, mark the rest.
+  if (t?.asking && (t.town || t.address)) {
+    const since = new Date(Date.now() - 3 * 864e5).toISOString();
+    const near = await db(`engine_deals?client_id=eq.${client.id}&id=neq.${deal.id}&status=eq.scored&received_at=gt.${since}&asking=eq.${Math.round(t.asking)}&select=id,city,address,flags&order=id.asc&limit=10`).catch(() => []);
+    const town = String(t.town || "").toLowerCase().split(",")[0].trim();
+    const addr = String(t.address || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10);
+    const twin = near.find((r) => !(r.flags || []).includes("duplicate") && (
+      (town && String(r.city || "").toLowerCase().includes(town)) ||
+      (addr.length > 4 && String(r.address || "").toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(addr))));
+    if (twin) {
+      const [saved] = await db(`engine_deals?id=eq.${deal.id}`, {
+        method: "PATCH", prefer: "return=representation",
+        body: { status: "scored", bucket: "pass", confidence: "high", headline: String(t.headline || "").slice(0, 120) || null,
+          reason: `Same deal as #${twin.id}, cross-posted.`, city: t.town || null, address: t.address || null, asking: num(t.asking),
+          flags: ["duplicate"], workup: { text: `Duplicate of deal #${twin.id}.`, triage: t }, scored_at: new Date().toISOString(), score_ms: Date.now() - t0 },
+      });
+      return saved;
+    }
+  }
   if (t && (t.in_area === false || t.kind === "not_a_property")) {
     const out = t.in_area === false;
     const [saved] = await db(`engine_deals?id=eq.${deal.id}`, {
