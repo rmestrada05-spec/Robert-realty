@@ -64,7 +64,7 @@ export async function POST(request) {
   // Answer right away (senders time out on slow replies), then grade in the background.
   // The deal is already on the desk as "Reading"; the clock retries anything that doesn't finish.
   const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
-  waitUntil(Promise.allSettled(rows.map((r) => scoreDeal(r, byId[r.client_id]))));
+  waitUntil(Promise.allSettled(rows.map((r) => scoreDeal(r, byId[r.client_id]))).then(() => drainBacklog(4)));
   return json(200, { ok: true, received: rows.map((r) => r.id) });
 }
 
@@ -130,6 +130,23 @@ async function watch(clients) {
     }
   }
   return report;
+}
+
+// Every send also clears a few waiting deals, so the backlog never depends on the scheduler alone.
+// Rows are claimed (received_at bumped to now) before grading so two runs never grade the same deal.
+async function drainBacklog(n) {
+  const cutoff = new Date(Date.now() - 180000).toISOString();
+  const twoDays = new Date(Date.now() - 2 * 864e5).toISOString();
+  const waiting = await db(`engine_deals?or=(and(status.eq.scoring,received_at.lt.${cutoff}),and(status.eq.error,error.like.model*,received_at.gt.${twoDays}))&order=received_at.asc&limit=${n}&select=id`).catch(() => []);
+  if (!waiting?.length) return;
+  const claimed = await db(`engine_deals?id=in.(${waiting.map((r) => r.id).join(",")})&or=(status.eq.error,received_at.lt.${cutoff})`, {
+    method: "PATCH", prefer: "return=representation", body: { status: "scoring", received_at: new Date().toISOString() },
+  }).catch(() => []);
+  if (!claimed?.length) return;
+  const ids = [...new Set(claimed.map((r) => r.client_id))].join(",");
+  const clients = await db(`engine_clients?id=in.(${ids})&select=*`);
+  const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
+  await Promise.allSettled(claimed.filter((r) => byId[r.client_id]).map((r) => scoreDeal(r, byId[r.client_id])));
 }
 
 export async function GET() {
