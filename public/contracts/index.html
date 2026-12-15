@@ -240,21 +240,29 @@
       <div class="sec-head">
         <span class="label">Current Contracts</span>
         <h1>What I have under contract right now.</h1>
-        <p>One property is under contract right now.</p>
       </div>
 
-      <div class="deal-grid" style="grid-template-columns:1fr">
+      <div class="deal-grid">
         <article class="deal">
           <span class="label">Green Hills · Estate Lot</span>
           <h3>4018 Estes Rd</h3>
-          <div class="px">$1,200,000</div>
-          <div class="dl">Under Contract · 0.91 acres · 150 × 279 ft · Level · Zoned RS20</div>
+          <div class="px">Under Contract</div>
+          <div class="dl">0.91 acres · 150 × 279 ft · Level · Zoned RS20</div>
           <p class="ln">Single-family estate property in Green Hills.</p>
           <a class="ask" href="sms:+16292473320?&body=4018%20Estes%20Rd.%20Tell%20me%20more."><span>Text me about this one</span></a>
         </article>
+
+        <article class="deal">
+          <span class="label">Forest Hills · Estate Lot</span>
+          <h3>35 Annandale Dr</h3>
+          <div class="px">Under Contract</div>
+          <div class="dl">2.01 acres · Lot 16A · Zoned NC1 · Flood Zone X</div>
+          <p class="ln">In gated Otter Wood, next to Richland Country Club, in the City of Forest Hills. Zone X, not in a flood zone.</p>
+          <a class="ask" href="sms:+16292473320?&body=35%20Annandale%20Dr.%20Tell%20me%20more."><span>Text me about this one</span></a>
+        </article>
       </div>
 
-      <p class="reach">Questions about it? Call or text me at <b>(629) 247-3320</b> or email <b>Team@robertmichaelrealty.com</b>.</p>
+      <p class="reach">Questions? Call or text me at <b>(629) 247-3320</b> or email <b>Team@robertmichaelrealty.com</b>.</p>
     </div>
   </section>
 
@@ -370,7 +378,8 @@
   // Top bar roll: one tap opens Messages with the ask already written.
   var offers=[
     {label:"Text me the next one first", body:"Robert, put me on your list. Text me your next contract first."},
-    {label:"Ask about 4018 Estes Rd", body:"Robert, tell me more about 4018 Estes Rd."}
+    {label:"Ask about 4018 Estes Rd", body:"Robert, tell me more about 4018 Estes Rd."},
+    {label:"Ask about 35 Annandale Dr", body:"Robert, tell me more about 35 Annandale Dr."}
   ];
   var roll=document.getElementById("roll"), inner=document.getElementById("rollIn"), i=0, paused=false;
   var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
