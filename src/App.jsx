@@ -119,7 +119,7 @@ function ContactBubble() {
       <div style={{ padding: "14px 18px", background: "#fff", border: `1px solid ${RED}`, borderRadius: "0 12px 12px 12px", fontSize: 13.5, lineHeight: 1.8 }}>
         <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: GRAY, marginBottom: 8 }}>Reach Robert directly</div>
         <div style={{ fontWeight: 500, color: BLACK }}>📞 661-713-9667</div>
-        <div style={{ fontWeight: 500, color: BLACK }}>✉️ robertmichael@tnhomesteadgroup.com</div>
+        <div style={{ fontWeight: 500, color: BLACK }}>✉️ team@robertmichaelrealty.com</div>
       </div>
     </div>
   );
