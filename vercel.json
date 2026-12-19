@@ -60,6 +60,26 @@
   ],
   "rewrites": [
     {
+      "source": "/jase/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/jase/"
+    },
+    {
+      "source": "/jase",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/jase/"
+    },
+    {
       "source": "/dave/",
       "has": [
         {
