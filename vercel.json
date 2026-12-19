@@ -60,6 +60,26 @@
   ],
   "rewrites": [
     {
+      "source": "/anessa",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/anessa/"
+    },
+    {
+      "source": "/anessa/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/anessa/"
+    },
+    {
       "source": "/about",
       "has": [
         {
