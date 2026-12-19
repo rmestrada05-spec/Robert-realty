@@ -60,6 +60,26 @@
   ],
   "rewrites": [
     {
+      "source": "/dave/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/dave/"
+    },
+    {
+      "source": "/dave",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/dave/"
+    },
+    {
       "source": "/leah/",
       "has": [
         {
