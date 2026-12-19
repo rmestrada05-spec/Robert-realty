@@ -60,6 +60,26 @@
   ],
   "rewrites": [
     {
+      "source": "/viri/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/viri/"
+    },
+    {
+      "source": "/viri",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/viri/"
+    },
+    {
       "source": "/anessa",
       "has": [
         {
