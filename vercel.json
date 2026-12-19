@@ -60,6 +60,26 @@
   ],
   "rewrites": [
     {
+      "source": "/leah/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/leah/"
+    },
+    {
+      "source": "/leah",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/leah/"
+    },
+    {
       "source": "/shannell/",
       "has": [
         {
