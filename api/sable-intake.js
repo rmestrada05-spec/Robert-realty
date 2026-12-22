@@ -6,6 +6,7 @@
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
 import { scoreDeal } from "./_engine.js";
+import { parseUpdate, buildPatch } from "./_updates.js";
 import { waitUntil } from "@vercel/functions";
 
 const same = (a, b) => a && b && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -50,20 +51,41 @@ export async function POST(request) {
   }
   if (!clients?.length) return json(200, { ok: true, note: "No active clients." });
 
-  const sourceId = String(deal.source_id || sha256(deal.text.replace(/\s+/g, " ").trim().toLowerCase()).slice(0, 32));
+  const hash = sha256(deal.text.replace(/\s+/g, " ").trim().toLowerCase()).slice(0, 32);
+  const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
+  const u = parseUpdate(deal.text);
+
+  // News about a deal Sable already has: change that deal, don't add another.
+  if (u && ["PRICE CHANGE", "NEW INFO", "STATUS CHANGE"].includes(u.type)) {
+    const [old] = u.dealId ? await db(`engine_deals?id=eq.${u.dealId}&client_id=in.(${clients.map((c) => c.id).join(",")})&select=*`) : [];
+    if (old) {
+      if (old.updates?.some((x) => x.hash === hash)) return json(200, { ok: true, duplicate: true, updated: old.id });
+      const { patch, regrade } = buildPatch(old, u, hash, deal.url);
+      const [row] = await db(`engine_deals?id=eq.${old.id}`, { method: "PATCH", prefer: "return=representation", body: patch });
+      if (regrade) waitUntil(scoreDeal(row, byId[row.client_id]).catch((e) => console.error("regrade", e.message)));
+      return json(200, { ok: true, updated: old.id, regrading: regrade });
+    }
+    // Never let "it sold" arrive as a fresh deal.
+    if (u.type === "STATUS CHANGE") return json(404, { error: "No deal with that id. Send the right SABLE DEAL ID." });
+  }
+
+  const sourceId = String(deal.source_id || hash);
   const rows = await db("engine_deals?on_conflict=client_id,source,source_id", {
     method: "POST",
     prefer: "resolution=ignore-duplicates,return=representation",
     body: clients.map((c) => ({
       client_id: c.id, source: deal.source, source_id: sourceId, source_url: deal.url || null,
-      posted_at: deal.posted_at ? new Date(deal.posted_at).toISOString() : null, raw: deal.text.slice(0, 20000),
+      posted_at: isNaN(new Date(deal.posted_at || NaN)) ? null : new Date(deal.posted_at).toISOString(), raw: deal.text.slice(0, 20000),
+      ...(u?.contact ? { contact: u.contact } : {}), ...(u?.status ? { listing_status: u.status } : {}),
     })),
   });
-  if (!rows?.length) return json(200, { ok: true, duplicate: true });
+  if (!rows?.length) { // already have it: hand back the id so the sender can link its log
+    const had = await db(`engine_deals?client_id=in.(${clients.map((c) => c.id).join(",")})&source=eq.${encodeURIComponent(deal.source)}&source_id=eq.${encodeURIComponent(sourceId)}&select=id`);
+    return json(200, { ok: true, duplicate: true, received: had.map((r) => r.id) });
+  }
 
   // Answer right away (senders time out on slow replies), then grade in the background.
   // The deal is already on the desk as "Reading"; the clock retries anything that doesn't finish.
-  const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
   waitUntil(Promise.allSettled(rows.map((r) => scoreDeal(r, byId[r.client_id]))).then(() => drainBacklog(4)));
   return json(200, { ok: true, received: rows.map((r) => r.id) });
 }

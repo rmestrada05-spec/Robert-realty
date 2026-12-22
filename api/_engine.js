@@ -4,6 +4,7 @@
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY,
 //      optional SABLE_ENGINE_MODEL, RENTCAST_API_KEY, QUO_API_KEY + QUO_FROM, RESEND_API_KEY + SABLE_FROM_EMAIL.
 import { db, sendEmail, esc } from "./_sable.js";
+import { shouldAlert } from "./_updates.js";
 
 const MODEL = () => process.env.SABLE_ENGINE_MODEL || "claude-sonnet-5-5";
 const KEY = () => process.env.ANTHROPIC_API_KEY || process.env.Anthropicapikey;
@@ -128,7 +129,8 @@ export async function scoreDeal(deal, client) {
   const t0 = Date.now();
   const t = await triage(deal, client).catch(() => null);
   // Same deal cross-posted to several groups with different wording: keep the first, mark the rest.
-  if (t?.asking && (t.town || t.address)) {
+  // An update to a known deal is never its own duplicate.
+  if (!deal.updates?.length && t?.asking && (t.town || t.address)) {
     const since = new Date(Date.now() - 3 * 864e5).toISOString();
     const near = await db(`engine_deals?client_id=eq.${client.id}&id=neq.${deal.id}&status=eq.scored&received_at=gt.${since}&asking=eq.${Math.round(t.asking)}&select=id,city,address,flags&order=id.asc&limit=10`).catch(() => []);
     const town = String(t.town || "").toLowerCase().split(",")[0].trim();
@@ -224,7 +226,7 @@ const money = (n) => (n == null ? "?" : "$" + Math.round(n / 1000) + "K");
 
 // Text + email the client's people when a deal lands in a bucket they care about.
 async function alert(d, client) {
-  if (!d || !client.alert_buckets?.includes(d.bucket) || d.alerted_at) return;
+  if (!d || !client.alert_buckets?.includes(d.bucket) || d.alerted_at || !shouldAlert(d)) return;
   const label = { buy: "BUY", negotiate: "NEGOTIATE", inquire: "INQUIRE" }[d.bucket] || d.bucket.toUpperCase();
   const line2 = d.bucket === "negotiate" && d.target_price ? `Needs ${money(d.target_price)} (asking ${money(d.asking)})` : `Ask ${money(d.asking)} · MAO ${money(d.mao)} · ARV ${money(d.arv)}`;
   const text = `sable · ${label}\n${d.headline}\n${line2}\n${d.reason || ""}\nhttps://sable.estate/desk#${d.id}`;
