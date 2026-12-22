@@ -271,15 +271,27 @@ async function member(c) {
   supa = SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { accessToken: async () => c.token });
   S.team = false; S.clients = [c.client];
   shell(c.client.name);
+  // Timers stop while a laptop sleeps, so check the clock itself: on a tick, and the moment someone comes back.
+  const expire = () => { if (Date.now() < c.expires) return; try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); };
+  setInterval(expire, 30000);
+  for (const e of ["visibilitychange", "focus", "online"]) (e === "visibilitychange" ? document : window).addEventListener(e, expire);
   await load();
-  setTimeout(() => { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); }, c.expires - Date.now());
 }
-async function load() {
+async function pull() {
   const { data: rows } = await supa.from("engine_deals").select("*").order("received_at", { ascending: false }).limit(300);
   (rows || []).forEach((d) => S.deals.set(d.id, d)); draw();
+}
+async function load() {
+  await pull();
+  let dropped = false;
   if (location.hash) openDeal(+location.hash.slice(1));
   supa.channel("desk").on("postgres_changes", { event: "*", schema: "public", table: "engine_deals" }, (p) => p.new?.id && upsert(p.new, p.eventType === "INSERT"))
-    .subscribe((s) => setLive(s === "SUBSCRIBED", s === "SUBSCRIBED" ? "live" : "reconnecting"));
+    .subscribe((s) => {
+      const on = s === "SUBSCRIBED";
+      if (on && dropped) pull(); // catch up on anything that landed while the line was down
+      dropped = !on;
+      setLive(on, on ? "live" : "reconnecting");
+    });
   setInterval(draw, 60000); // keep "2m" ages fresh
 }
 function gate() {
