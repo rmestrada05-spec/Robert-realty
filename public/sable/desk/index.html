@@ -75,7 +75,8 @@ td,th{text-align:left;padding:8px 6px 8px 0;border-bottom:1px solid var(--hair);
 .btn{display:inline-block;border:1px solid var(--ink);padding:11px 16px;color:var(--ink);text-decoration:none;font-size:14px}
 .btn.solid{background:var(--ink);color:var(--q)}
 .flip{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.flip button{border:1px solid var(--hair);padding:8px 12px;font-size:13px}.flip button:hover{border-color:var(--ink)}
+.flip button{border:1px solid var(--hair);padding:8px 12px;font-size:13px}.flip button:hover{border-color:var(--ink)}.flip button[aria-pressed=true]{background:var(--ink);color:var(--q);border-color:var(--ink)}
+.flip[hidden]{display:none}.own{display:flex;align-items:center;gap:12px;margin-top:14px}.own input{flex:1;font:inherit;font-family:var(--sans);font-size:16px;letter-spacing:0;text-transform:none;padding:9px;border:1px solid var(--hair);background:var(--card);color:var(--ink)}
 .close{float:right}
 /* sign in + team */
 .gate{max-width:380px;margin:12vh auto 0;text-align:center;padding:0 16px}
@@ -117,9 +118,20 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const K = (n) => (n == null ? "—" : (n < 0 ? "−$" : "$") + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + "M" : Math.round(Math.abs(n) / 1e3) + "K"));
 const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; };
 const LABEL = { buy: "Buy", negotiate: "Negotiate", inquire: "Inquire", nuance: "Nuance", pass: "Pass", scoring: "Reading", error: "Held" };
-const TABS = [["all", "Fits"], ["buy", "Buy"], ["negotiate", "Negotiate"], ["inquire", "Inquire"], ["nuance", "Nuance"], ["pass", "Pass review"]];
+const TABS = [["all", "Fits"], ["buy", "Buy"], ["negotiate", "Negotiate"], ["inquire", "Inquire"], ["nuance", "Nuance"], ["working", "Working"], ["pass", "Pass review"], ["older", "Older"]];
+const FITS = ["buy", "negotiate", "inquire", "scoring"];
+const STEPS = { pursuing: "Pursuing", offered: "Offered", bought: "Bought", passed: "Passed" };
+const WHY = ["Price", "Area", "Condition", "Numbers don't work", "Already sold", "Bad info"];
 const GONE = { sold: "Sold", under_contract: "Under contract" };
-const alive = (d) => !GONE[d.listing_status];
+// Nobody has confirmed it in 14 days: it moves to Older until the watch sees it again.
+const FRESH_DAYS = 14;
+const stale = (d) => Date.now() - Math.max(new Date(d.received_at), new Date(d.last_checked_at || 0)) > FRESH_DAYS * 864e5;
+const working = (d) => ["pursuing", "offered", "bought"].includes(d.outcome);
+const alive = (d) => !GONE[d.listing_status] && !stale(d) && !d.outcome;
+const inTab = (d, k) => k === "working" ? working(d)
+  : k === "older" ? !working(d) && !alive(d) && bucketOf(d) !== "pass" && bucketOf(d) !== "error"
+  : k === "pass" ? bucketOf(d) === "pass"
+  : alive(d) && (k === "all" ? FITS.includes(bucketOf(d)) : bucketOf(d) === k);
 const S = { deals: new Map(), tab: "all", team: false, clients: [], live: false, fresh: new Set() };
 const bucketOf = (d) => d.status === "scoring" ? "scoring" : d.status === "error" ? "error" : (d.review_bucket || d.bucket);
 
@@ -149,7 +161,7 @@ function shell(clientName) {
 function draw() {
   const all = [...S.deals.values()].sort((a, b) => new Date(b.received_at) - new Date(a.received_at));
   const today = all.filter((d) => Date.now() - new Date(d.received_at) < 864e5);
-  const count = (b) => all.filter((d) => bucketOf(d) === b && (alive(d) || b === "pass")).length;
+  const count = (k) => all.filter((d) => inTab(d, k)).length;
   // live posts only: backfilled posts (found hours or days after posting) would skew the speed number
   const lag = today.filter((d) => d.scored_at && d.posted_at && new Date(d.received_at) - new Date(d.posted_at) < 3 * 3600e3).map((d) => (new Date(d.scored_at) - new Date(d.posted_at)) / 1000).sort((a, b) => a - b);
   const med = lag.length ? lag[Math.floor(lag.length / 2)] : null;
@@ -161,12 +173,12 @@ function draw() {
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span class="mono">${l}</span></div>`).join("");
 
   $("#tabs").innerHTML = TABS.map(([k, l]) => {
-    const n = k === "all" ? all.filter((d) => alive(d) && ["buy", "negotiate", "inquire", "scoring"].includes(bucketOf(d))).length : count(k);
+    const n = count(k);
     return `<button class="tab mono" role="tab" data-k="${k}" aria-selected="${S.tab === k}">${l}<i>${n}</i></button>`;
   }).join("");
   $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
 
-  const list = all.filter((d) => S.tab === "all" ? alive(d) && ["buy", "negotiate", "inquire", "scoring"].includes(bucketOf(d)) : bucketOf(d) === S.tab && (alive(d) || S.tab === "pass"));
+  const list = all.filter((d) => inTab(d, S.tab));
   $("#feed").innerHTML = list.length ? list.map(row).join("") : `<li class="empty"><span class="stem"></span><span class="mono">${S.tab === "all" ? "Watching. Fits land here the moment they post." : "Nothing here yet"}</span></li>`;
   $("#feed").onclick = (e) => { const li = e.target.closest(".deal"); if (li) openDeal(+li.dataset.id); };
   S.fresh.clear();
@@ -184,7 +196,7 @@ function row(d) {
   return `<li class="deal${S.fresh.has(d.id) ? " new" : ""}" data-id="${d.id}">
     <span class="chip ${b}">${LABEL[b]}${d.review_bucket ? " ·" : ""}</span>
     <span class="h">${esc(d.headline || (d.raw || "").split("\n")[0].slice(0, 90))}</span>
-    <span class="mono age">${ago(d.received_at)}</span>
+    <span class="mono age">${d.outcome ? STEPS[d.outcome] + (d.owner ? " · " + esc(d.owner) : "") : GONE[d.listing_status] || ago(d.received_at)}</span>
     ${d.status === "scoring" ? `<div class="reading"></div>` : nums + (d.reason ? `<div class="why">${esc(d.reason)}</div>` : "")}
     ${/^https?:\/\//.test(d.source_url || "") ? `<a class="src mono" href="${esc(d.source_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${/facebook\.com|fb\.com/.test(d.source_url) ? "Facebook post" : "Original post"} ↗</a>` : ""}
   </li>`;
@@ -201,7 +213,12 @@ function openDeal(id) {
     <h2>${esc(d.headline || "Reading…")}</h2>
     <span class="mono">${esc(addr || "address not in post")} · ${esc(d.source)} · ${ago(d.received_at) === "now" ? "just now" : ago(d.received_at) + " ago"}${d.score_ms ? ` · scored in ${(d.score_ms / 1000).toFixed(1)}s` : ""}</span>
     ${d.reason ? `<p style="font-size:16px;color:var(--ink);line-height:1.5;margin-top:18px">${esc(d.reason)}</p>` : ""}
-    ${GONE[d.listing_status] || d.listing_status === "unknown" ? `<p class="mono" style="color:var(--ink)">${GONE[d.listing_status] || "Availability not confirmed"}</p>` : ""}
+    ${GONE[d.listing_status] || d.listing_status === "unknown" || stale(d) ? `<p class="mono" style="color:var(--ink)">${GONE[d.listing_status] || "Availability not confirmed"}</p>` : ""}
+    ${DEMO || !READY || "outcome" in d ? `<div class="sec mono">Your move</div>
+    <div class="flip" id="step">${Object.entries(STEPS).map(([k, l]) => `<button data-k="${k}" aria-pressed="${d.outcome === k}">${l}</button>`).join("")}</div>
+    <div class="flip" id="why" hidden>${WHY.map((w) => `<button data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>
+    ${d.outcome_reason ? `<p class="mono">Why: ${esc(d.outcome_reason)}</p>` : ""}
+    <label class="mono own">Who has it <input id="owner" maxlength="60" value="${esc(d.owner)}" placeholder="Name"></label>` : ""}
     ${d.contact ? `<div class="sec mono">Wholesaler</div><div style="color:var(--ink)">${esc(d.contact)}</div>` : ""}
     ${d.price_history?.length > 1 ? `<div class="sec mono">Price</div><div>${d.price_history.map((p) => K(p.price)).join(" → ")}</div>` : ""}
     ${d.last_checked_at ? `<p class="mono">Last checked ${ago(d.last_checked_at)}</p>` : ""}
@@ -220,10 +237,13 @@ function openDeal(id) {
       ${addr ? `<a class="btn" href="https://www.zillow.com/homes/${encodeURIComponent(addr)}_rb/" target="_blank" rel="noopener">Zillow</a>
       <a class="btn" href="https://www.google.com/search?q=${encodeURIComponent("redfin " + addr)}" target="_blank" rel="noopener">Redfin</a>` : ""}
     </div>
-    ${S.team && d.status === "scored" ? `<div class="sec mono">Second look ${d.review_bucket ? `· moved by team` : ""}</div><div class="flip">${["buy", "negotiate", "inquire", "nuance", "pass"].filter((k) => k !== b).map((k) => `<button data-k="${k}">Move to ${LABEL[k]}</button>`).join("")}</div>` : ""}
+    ${S.team && d.status === "scored" ? `<div class="sec mono">Second look ${d.review_bucket ? `· moved by team` : ""}</div><div class="flip" id="regrade">${["buy", "negotiate", "inquire", "nuance", "pass"].filter((k) => k !== b).map((k) => `<button data-k="${k}">Move to ${LABEL[k]}</button>`).join("")}</div>` : ""}
     <div class="sec mono">Original post</div><div class="workup" style="color:var(--muted)">${esc(d.raw)}</div>`;
   $("#x").onclick = closeDeal;
-  $("#sheet").querySelector(".flip")?.addEventListener("click", (e) => { const k = e.target.dataset.k; if (k) flip(d, k); });
+  $("#regrade")?.addEventListener("click", (e) => { const k = e.target.dataset.k; if (k) flip(d, k); });
+  if ($("#step")) $("#step").onclick = (e) => { const k = e.target.dataset.k; if (!k) return; if (k === "passed" && d.outcome !== k) $("#why").hidden = false; else move(d, { outcome: d.outcome === k ? null : k }); };
+  if ($("#why")) $("#why").onclick = (e) => { const w = e.target.dataset.w; if (w) move(d, { outcome: "passed", reason: w }); };
+  if ($("#owner")) $("#owner").onchange = (e) => move(d, { owner: e.target.value });
   document.body.classList.add("open");
   history.replaceState(null, "", "#" + id);
 }
@@ -245,6 +265,14 @@ async function forward() {
     if (!r.ok) throw new Error((await r.json()).error); $("#fwd").value = "";
   } catch (e) { alert("Didn't go through: " + e.message); }
   btn.disabled = false; btn.textContent = "Run it";
+}
+// What the client did with a deal. Tap the same step again to undo it.
+async function move(d, change) {
+  if (DEMO || !supa) { const { reason, ...c } = change; upsert({ ...d, ...c, ...("outcome" in c ? { outcome_reason: reason || null } : {}) }); return; }
+  try {
+    const r = await fetch("/api/sable-desk", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + (codeSession?.token || await token()) }, body: JSON.stringify({ id: d.id, ...change }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error); upsert(j.deal);
+  } catch (e) { alert("Didn't save: " + e.message); }
 }
 async function flip(d, k) {
   if (DEMO) { upsert({ ...d, review_bucket: k }); return; }

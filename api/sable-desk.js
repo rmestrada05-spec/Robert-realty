@@ -2,6 +2,7 @@
 // GET  → public browser config (Supabase URL + anon key from Vercel env; never the service key).
 // POST → member access code → a desk session for that one client.
 // The code is checked here (hashed in Supabase), never in the page. 10 wrong tries per IP per hour, then locked.
+// PATCH → what the client did with a deal (pursuing / offered / bought / passed + why) and who has it.
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET (Supabase → Settings → API → JWT secret).
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
@@ -29,6 +30,46 @@ export async function POST(request) {
   const c = rows[0], now = Math.floor(Date.now() / 1000);
   const token = sign({ aud: "authenticated", role: "authenticated", sub: crypto.randomUUID(), sable_client: c.id, iat: now, exp: now + 12 * 3600 });
   return json(200, { token, client: { name: c.name, slug: c.slug }, expires: (now + 12 * 3600) * 1000 });
+}
+
+// Who's asking: a member's code session (signed above, one client only) or a signed-in user listed in engine_members.
+async function who(request) {
+  const jwt = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const [head, body, sig] = jwt.split(".");
+  if (!sig) return null;
+  if (process.env.SUPABASE_JWT_SECRET) {
+    const want = crypto.createHmac("sha256", process.env.SUPABASE_JWT_SECRET).update(`${head}.${body}`).digest();
+    const got = Buffer.from(sig, "base64url");
+    if (got.length === want.length && crypto.timingSafeEqual(got, want)) {
+      const p = JSON.parse(Buffer.from(body, "base64url"));
+      if (p.sable_client) return p.exp > Date.now() / 1000 ? { clients: [p.sable_client] } : null;
+    }
+  }
+  const r = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${jwt}` } });
+  if (!r.ok) return null;
+  const mem = await db(`engine_members?user_id=eq.${(await r.json()).id}&select=role,client_id`);
+  if (!mem?.length) return null;
+  return { team: mem.some((m) => m.role === "team"), clients: mem.map((m) => m.client_id).filter(Boolean) };
+}
+
+export async function PATCH(request) {
+  const me = await who(request);
+  if (!me) return json(401, { error: "Sign in again." });
+  let b; try { b = await request.json(); } catch { return json(400, { error: "Send JSON." }); }
+  if (!Number.isInteger(b?.id)) return json(400, { error: "Need a deal id." });
+  const [deal] = await db(`engine_deals?id=eq.${b.id}&select=id,client_id,outcome,owner,outcome_log,bucket,asking`);
+  if (!deal || !(me.team || me.clients.includes(deal.client_id))) return json(404, { error: "No such deal." });
+  const now = new Date().toISOString(), patch = {};
+  if ("outcome" in b) {
+    if (b.outcome !== null && !["pursuing", "offered", "bought", "passed"].includes(b.outcome)) return json(400, { error: "Unknown outcome." });
+    Object.assign(patch, { outcome: b.outcome, outcome_reason: String(b.reason || "").slice(0, 300) || null, outcome_at: now });
+  }
+  if ("owner" in b) patch.owner = String(b.owner || "").trim().slice(0, 60) || null;
+  if (!Object.keys(patch).length) return json(400, { error: "Nothing to change." });
+  // Keep every step with Sable's grade and the price at that moment: this is what it learns from.
+  patch.outcome_log = [...(deal.outcome_log || []), { at: now, outcome: patch.outcome, reason: patch.outcome_reason, owner: patch.owner, bucket: deal.bucket, asking: deal.asking, by: me.team ? "team" : "client" }].slice(-50);
+  const [row] = await db(`engine_deals?id=eq.${deal.id}`, { method: "PATCH", prefer: "return=representation", body: patch });
+  return json(200, { ok: true, deal: row });
 }
 
 export function GET() {
