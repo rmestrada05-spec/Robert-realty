@@ -131,7 +131,7 @@ const SAID = { address: "address", price: "price", earnest: "earnest money", bin
 export function trail(f, n = 6) {
   const name = Object.fromEntries([...BROKERAGE, ...STEPS].map((s) => [s.k, s.t]));
   return (f.log || []).slice(-n).reverse().map((l) => {
-    if (/^(sent|skipped) /.test(l.did)) return { by: l.by === "client" ? "Main code" : l.by === "team" ? "Sable" : l.by, day: today(new Date(l.at)), did: l.did[0].toUpperCase() + l.did.slice(1) };
+    if (/^(sent|skipped|checked|Marked) /.test(l.did)) return { by: l.by === "client" ? "Main code" : l.by === "team" ? "Sable" : l.by, day: today(new Date(l.at)), did: l.did[0].toUpperCase() + l.did.slice(1) };
     const [k, v] = String(l.did).split(": "), list = String(l.did).split(", ").map((x) => SAID[x] || x);
     return { by: l.by === "client" ? "Main code" : l.by === "team" ? "Sable" : l.by, day: today(new Date(l.at)), did: v ? `${name[k] || k}: ${v}` : l.did === "opened" ? "Opened the file" : list.length > 4 ? "Edited the details" : `Changed ${list.join(", ")}` };
   });

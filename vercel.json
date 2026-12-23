@@ -104,6 +104,16 @@
   ],
   "rewrites": [
     {
+      "source": "/connect/:key",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/api/sable-desk?connect=:key"
+    },
+    {
       "source": "/scale/",
       "has": [
         {

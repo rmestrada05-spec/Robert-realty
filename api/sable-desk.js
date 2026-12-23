@@ -10,6 +10,7 @@ import { db, json, sha256 } from "./_sable.js";
 import { POST as intake } from "./sable-intake.js";
 import { saveFile, saveSetup } from "./_files.js";
 import { readContract, readReply } from "./_reader.js";
+import { operator } from "./_operator.js";
 import { findPerson, savePeople, stillActive } from "./_people.js";
 
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
@@ -19,7 +20,11 @@ function sign(payload) {
   return `${head}.${body}.${sig}`;
 }
 
+// An assistant's own link: /connect/<key>. The rewrite may hand us either form.
+const keyOf = (request) => { const u = new URL(request.url); return u.searchParams.get("connect") ?? (u.pathname.match(/^\/connect\/([^/]+)/) || [])[1]; };
+
 export async function POST(request) {
+  const key = keyOf(request); if (key != null) return operator(request, key);
   if (!process.env.SUPABASE_JWT_SECRET) return json(503, { error: "Desk isn't connected yet." });
   let body = {}; try { body = (await request.json()) || {}; } catch {}
   if (body.read) { // a signed contract to read: signed-in people only, nothing is saved
@@ -107,7 +112,8 @@ export async function PATCH(request) {
   return json(200, { ok: true, deal: row });
 }
 
-export function GET() {
+export function GET(request) {
+  if (request && keyOf(request) != null) return new Response(null, { status: 405, headers: { Allow: "POST" } });
   const url = process.env.SUPABASE_URL, anon = process.env.SUPABASE_ANON_KEY;
   if (!url || !anon) return json(404, { error: "not configured" });
   return new Response(JSON.stringify({ supabaseUrl: url, supabaseAnonKey: anon }), {

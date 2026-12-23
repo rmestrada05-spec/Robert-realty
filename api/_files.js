@@ -23,7 +23,7 @@ function clean(input) {
 }
 
 export async function saveFile(me, b) {
-  const now = new Date().toISOString(), by = me.team ? "team" : me.name || "client";
+  const robot = / \(assistant\)$/.test(me.name || ""), now = new Date().toISOString(), by = me.team ? "team" : me.name || "client";
   const mine = (c) => me.team || me.clients.includes(c);
   try {
     if (!b.id) {
@@ -38,7 +38,7 @@ export async function saveFile(me, b) {
       } else if (!me.team && me.clients.length === 1) client = me.clients[0];
       else if (/^[0-9a-f-]{36}$/i.test(b.client_id || "") && mine(b.client_id)) client = b.client_id;
       if (!client) return json(400, { error: "Which client is this for?" });
-      const [saved] = await db("engine_files", { method: "POST", prefer: "return=representation", body: { ...row, client_id: client, log: [{ at: now, by, did: "opened" }] } });
+      const [saved] = await db("engine_files", { method: "POST", prefer: "return=representation", body: { ...row, client_id: client, ...(robot ? { items: { _check: text(600)(b.check) || "Opened by an assistant" } } : {}), log: [{ at: now, by, did: "opened" }] } });
       return json(200, { ok: true, file: saved });
     }
     if (!Number.isInteger(b.id)) return json(400, { error: "Need a file id." });
@@ -60,7 +60,7 @@ export async function saveFile(me, b) {
         items[s.k] = it;
       }
       patch.items = items;
-      did = b.step ? `${b.step.k}: ${"done" in b.step ? (b.step.done ? "done" : "reopened") : "changed"}` : `Marked ${list.length} from a reply`;
+      did = b.step ? `${b.step.k}: ${"done" in b.step ? (b.step.done ? "done" : "reopened") : "changed"}` : `Marked ${list.length} from a reply${robot && b.proof ? `. ${text(900)(b.proof)}` : ""}`;
     }
     // The bot's message went out, or someone put it off for today.
     if (b.sent) {
@@ -74,6 +74,8 @@ export async function saveFile(me, b) {
       }
       patch.items = items;
     }
+    // A person says the dates match the contract. An assistant can't clear its own work.
+    if (b.checked === true && !robot) { const { _check, ...items } = patch.items || old.items || {}; patch.items = items; did = "checked the dates against the contract"; }
     if (!Object.keys(patch).length) return json(400, { error: "Nothing to change." });
     // Only save over the version we read, so two people ticking boxes at once can't erase each other.
     const [saved] = await db(`engine_files?id=eq.${old.id}&updated_at=eq.${encodeURIComponent(old.updated_at)}`, {

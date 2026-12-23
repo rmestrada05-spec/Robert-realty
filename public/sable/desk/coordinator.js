@@ -25,7 +25,7 @@ const nice = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { wee
 
 // One file's messages for today, most urgent first.
 export function plan(f, setup = {}, day = today()) {
-  if (f.status !== "open") return [];
+  if (f.status !== "open" || f.items?._check) return []; // held until a person checks an assistant's dates
   const sent = f.items?._sent || {}, off = f.items?._skip || {}, out = [], add = (m) => { if (!(off[m.id] >= day)) out.push({ file: f.id, address: f.address, ...m }); };
   // Day one: introduce the file to everyone on it.
   if (!sent.intro && ago(f.binding_on + "T18:00:00Z", day) <= 10) {
