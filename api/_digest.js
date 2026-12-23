@@ -1,14 +1,14 @@
 // The morning email: what needs a person today, closings first. Sent once a day after 7 AM Central, only to people the client listed.
 import { db, sendEmail, esc } from "./_sable.js";
 import { risk, today } from "../public/sable/desk/closings.js";
-import { homeOf } from "../public/sable/home/companies.js";
+import { homeOf, filesAt } from "../public/sable/home/companies.js";
 
 const K = (n) => (n == null ? "?" : "$" + Math.round(n / 1000) + "K");
 const SITE = "https://www.sable.estate";
 const when = (n) => n < 0 ? `${-n} day${n === -1 ? "" : "s"} late` : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
 
 export function buildDigest({ deals, files, day = today(), now = Date.now(), slug = "" }) {
-  const URL_ = SITE + (homeOf(slug)?.path || "/desk");
+  const URL_ = SITE + (homeOf(slug)?.path || "/desk"), FILES = SITE + (filesAt(slug) || "/desk");
   const gone = (d) => ["sold", "under_contract"].includes(d.listing_status) || d.outcome;
   const bucket = (d) => d.review_bucket || d.bucket;
   const recent = deals.filter((d) => d.status === "scored" && !gone(d) && now - new Date(d.received_at) < 864e5);
@@ -24,7 +24,7 @@ export function buildDigest({ deals, files, day = today(), now = Date.now(), slu
   const block = (t, rows) => rows.length ? `<h2 style="font-weight:400;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#48453d;margin:28px 0 4px">${esc(t)}</h2><table style="width:100%;border-collapse:collapse">${rows.join("")}</table>` : "";
   const html = `<div style="background:#fff;font-family:Inter,Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;color:#14130f">
 <div style="width:1px;height:26px;background:#14130f;margin-left:26px"></div><div style="font-weight:200;font-size:26px;letter-spacing:-.035em">sable</div>
-${block("Closings that need someone", due.flatMap(({ f, r }) => [...r.late, ...r.soon].map((s) => line(`${URL_}#f${f.id}`, `${f.address}: ${s.t}`, `${when(s.left)}, waiting on ${s.who}`))))}
+${block("Closings that need someone", due.flatMap(({ f, r }) => [...r.late, ...r.soon].map((s) => line(`${FILES}#f${f.id}`, `${f.address}: ${s.t}`, `${when(s.left)}, waiting on ${s.who}`))))}
 ${out ? `<p style="font-size:14px">Earnest money out right now: <b>$${out.toLocaleString("en-US")}</b></p>` : ""}
 ${block("Price drops", dropped.slice(0, 5).map((d) => line(`${URL_}#${d.id}`, d.headline || d.address || "Deal", `${K(d.price_history.at(-2).price)} to ${K(d.price_history.at(-1).price)}, max offer ${K(d.mao)}`)))}
 ${block("New fits", fits.slice(0, 8).map((d) => line(`${URL_}#${d.id}`, d.headline || d.address || "Deal", `${bucket(d)[0].toUpperCase() + bucket(d).slice(1)}. Asking ${K(d.asking)}, max offer ${K(d.mao)}`)))}

@@ -70,7 +70,7 @@ export async function saveFile(me, b) {
 }
 
 // How a company runs: what they use, who approves. Never passwords or keys.
-const SETUP = ["email", "files", "phone", "calendar", "crm", "volume", "approver", "escalate", "broker", "mls", "clients", "pays", "review", "notes"];
+const SETUP = ["email", "files", "phone", "calendar", "crm", "volume", "approver", "escalate", "broker", "mls", "clients", "pays", "review", "signer", "title", "sellers", "notes"];
 export async function saveSetup(me, input) {
   if (me.team || me.clients.length !== 1) return json(400, { error: "Open this from the company's own home." });
   const setup = {};

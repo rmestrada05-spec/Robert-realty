@@ -106,10 +106,10 @@ export function chase(f, s) {
 
 // The three things a coordinator sends on every file. Drafts only: a person reads and sends them.
 const HIDE = ["wire_warn", "mls_pending", "mls_sold", "broker_review", "commission", "docs", "contract"]; // office business, not the client's
-const CAL = ["earnest_ok", "loan_app", "inspection", "loan_notice", "resolution", "appraisal", "clear", "walk", "closed"];
+const CAL = ["earnest_sent", "earnest_ok", "loan_app", "inspection", "loan_notice", "resolution", "appraisal", "clear", "walk", "closed"];
 export function intro(f) {
   const p = f.parties || {}, row = (l, v) => v ? `${l}: ${v}` : null, d = (l, v) => v ? `${l}: ${nice(v)}` : null;
-  const who = [row("Title", f.title_company), row("Lender", p.lender), row("Our agent", f.owner), row("Other agent", p.other_agent)].filter(Boolean);
+  const who = [row("Title", f.title_company), row("Lender", p.lender), row(f.side ? "Our agent" : "Our contact", f.owner), row(f.side ? "Other agent" : "Seller's side", p.other_agent)].filter(Boolean);
   const dates = [d("Binding date", f.binding_on), d("Earnest money due", f.earnest_on), d("Inspection period ends", f.inspection_on), d("Repair talks end", f.resolution_on), d("Closing", f.closing_on)].filter(Boolean);
   return { subject: `${f.address}: under contract, key dates`, body: `Hi everyone,\n\n${f.address} is under contract. I'm coordinating the file through closing.\n\n${dates.join("\n")}${who.length ? "\n\n" + who.join("\n") : ""}\n\nThe contract controls if anything here differs. Please reply with any date you see differently, and copy me on updates.\n\nWire safety: we won't email changes to wiring instructions. Call the title company on a number you already have before sending money.\n\nThank you` };
 }

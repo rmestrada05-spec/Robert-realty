@@ -173,8 +173,8 @@ async function drainBacklog(n) {
   await Promise.allSettled(claimed.filter((r) => byId[r.client_id]).map((r) => scoreDeal(r, byId[r.client_id])));
 }
 
-// A brokerage has closing files, not a buy box. It never receives a buyer's deals.
-function buysDeals(c) { return c.kind !== "brokerage"; }
+// Only companies with monitoring get deals. Coordinator-only companies have files, not a buy box.
+function buysDeals(c) { return (c.kind || "buyer") === "buyer"; }
 
 export async function GET() {
   const clients = await db("engine_clients?active=eq.true&select=*");

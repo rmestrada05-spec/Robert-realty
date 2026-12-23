@@ -96,6 +96,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 .team summary::before{content:"+ ";color:var(--ink)}.team[open] summary::before{content:"− "}
 .team textarea{height:96px;resize:vertical;margin:10px 0}
 .person{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:1px solid var(--hair);font-size:14px;align-items:baseline}.person .t{color:var(--ink);flex:1 1 140px}.addp{display:flex;gap:10px;margin-top:14px}.addp input{margin:0;flex:1;min-width:0;font:300 16px var(--sans);padding:10px;border:1px solid #c9c5b9;border-radius:0;background:transparent;color:var(--ink)}.addp .btn{white-space:nowrap}.person .ask{text-decoration:underline;text-underline-offset:3px}.team .note{border:1px solid var(--hair);padding:12px 14px}
+.swap{max-width:880px;margin:0 auto;padding:0 16px 12px;display:flex;gap:22px}.swap a{text-decoration:none;padding:4px 0;border-bottom:1.5px solid transparent;color:var(--muted)}.swap a[aria-current]{color:var(--ink);border-color:var(--ink)}
 .team .row{display:flex;gap:10px}.team select{margin:0;flex:1}
 .banner{background:var(--ink);color:var(--q);text-align:center;padding:8px 16px}
 .banner.mono{color:#cfcabe}
@@ -124,6 +125,7 @@ const READY = !!CFG.supabaseUrl && !/YOUR-PROJECT/.test(CFG.supabaseUrl);
 const DEMO = new URLSearchParams(location.search).has("demo");
 const SB = DEMO || !READY ? null : await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm");
 let supa = SB ? SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
+const coord = () => codeSession && homeOf(codeSession.client.slug)?.closings; // a company with both sides
 let codeSession = null; // { token, client, expires } when a member got in with their access code
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -155,7 +157,7 @@ function shell(clientName) {
     <span class="logo">sable</span><span class="mono who">${esc(clientName || "desk")}</span>
     <span class="live mono" id="live"><span class="dot"></span><span id="livet">connecting</span></span>
     ${DEMO || !READY || codeSession ? `<button class="mono" id="out">Lock</button>` : `<button class="mono" id="out">Sign out</button>`}
-  </div></header>
+  </div>${coord() ? `<nav class="swap mono" aria-label="Your desk"><a href="${homeOf(S.clients[0].slug).path}" aria-current="page">Lead gen</a><a href="${coord()}">Coordinator</a></nav>` : ""}</header>
   <main>
     <section class="stats" id="stats"></section>
     ${S.team ? `<details class="team"${innerWidth > 620 ? " open" : ""}><summary class="mono">Forward a deal</summary>
@@ -189,7 +191,7 @@ function draw() {
     [med == null ? "—" : med < 90 ? Math.round(med) + "s" : Math.round(med / 60) + "m", "Post → desk"],
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span class="mono">${l}</span></div>`).join("");
 
-  $("#tabs").innerHTML = TABS.filter(([k]) => k !== "closings" || S.files).map(([k, l]) => {
+  $("#tabs").innerHTML = TABS.filter(([k]) => k !== "closings" || (S.files && !coord())).map(([k, l]) => {
     const n = k === "score" ? "" : k === "closings" ? [...S.files.values()].filter((f) => f.status === "open").length : count(k);
     return `<button class="tab mono" role="tab" data-k="${k}" aria-selected="${S.tab === k}">${l}<i>${n}</i></button>`;
   }).join("");
@@ -255,6 +257,7 @@ async function saveFile(v) {
   } catch (e) { alert("Didn't save: " + e.message); return null; }
 }
 function openFile(id) {
+  if (coord()) return location.assign(coord() + "#f" + id); // files live on the coordinator side
   const f = S.files?.get(id); if (!f) return;
   const all = steps(f), list = [...all.filter((s) => !s.done), ...all.filter((s) => s.done)], r = risk(f); // what is left comes first
   sheet(`<span class="chip ${r.late.length ? "late" : "pass"}">${f.status === "open" ? (r.late.length ? "Overdue" : "Open") : f.status === "closed" ? "Closed" : "Ended"}</span>
@@ -424,7 +427,7 @@ async function start() {
 async function member(c) {
   // Every company has its own address: sable.estate/thb, sable.estate/genissesrealty.
   const home = homeOf(c.client.slug);
-  if (home?.kind === "brokerage") return location.replace(home.path + location.hash);
+  if (home && home.kind !== "buyer") return location.replace(home.path + location.hash);
   if (home && location.pathname !== home.path) history.replaceState(null, "", home.path + location.search + location.hash);
   codeSession = c;
   supa = SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { accessToken: async () => c.token });
@@ -446,7 +449,7 @@ async function pull() {
 async function load() {
   await pull();
   let dropped = false;
-  if (/^#f\d+$/.test(location.hash)) { S.tab = "closings"; draw(); openFile(+location.hash.slice(2)); } else if (location.hash) openDeal(+location.hash.slice(1));
+  if (/^#f\d+$/.test(location.hash)) { if (coord()) return location.replace(coord() + location.hash); S.tab = "closings"; draw(); openFile(+location.hash.slice(2)); } else if (location.hash) openDeal(+location.hash.slice(1));
   const chan = supa.channel("desk");
   if (S.files) chan.on("postgres_changes", { event: "*", schema: "public", table: "engine_files" }, (p) => { if (p.new?.id) { S.files.set(p.new.id, p.new); if (S.tab === "closings") draw(); } });
   chan.on("postgres_changes", { event: "*", schema: "public", table: "engine_deals" }, (p) => p.new?.id && upsert(p.new, p.eventType === "INSERT"))

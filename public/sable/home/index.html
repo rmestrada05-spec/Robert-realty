@@ -42,6 +42,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 .meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:7px;font-size:14px}.meta input{width:150px;margin:0;padding:5px 7px}.ask{text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
 .from{font-size:13px;margin-top:5px;padding-left:10px;border-left:2px solid var(--gold)}.note{border:1px solid var(--gold);padding:12px 14px;margin-top:18px;font-size:14px}.note ul{margin:6px 0 0;padding-left:18px}
 .gate{max-width:390px;margin:0 auto;text-align:center;padding:13vh 16px 40px}.stem{display:block;width:1.5px;height:44px;background:var(--ink);margin:0 auto 24px}.gate .btn{width:100%;text-align:center;margin-top:10px}.gate input{text-align:center;margin-top:24px}
+.swap{max-width:880px;margin:0 auto;padding:0 16px 12px;display:flex;gap:22px}.swap a{text-decoration:none;padding:4px 0;border-bottom:1.5px solid transparent;color:var(--muted)}.swap a[aria-current]{color:var(--ink);border-color:var(--ink)}
 .person{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:1px solid var(--hair);font-size:14px;align-items:baseline}.person .t{flex:1 1 140px}.addp{display:flex;gap:10px;margin-top:14px}.addp input{margin:0;flex:1;min-width:0}.addp .btn{white-space:nowrap}
 @media(max-width:620px){.two{grid-template-columns:1fr}.go{grid-template-columns:1fr auto}.go .mono{grid-column:1/3}.s{grid-column:1/3}.stat b{font-size:27px}.stat .mono{font-size:9.5px;letter-spacing:.08em}.sheet{padding:18px 16px 70px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -58,17 +59,19 @@ const DEMO = Q.has("sample"), $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const USD = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US"), DAY = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "no date";
 const LEFT = (n) => n == null ? "needs a date" : n < 0 ? `${-n} day${n === -1 ? "" : "s"} late` : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
+// A company that buys houses gets the purchase checklist. A brokerage gets agent, lender and commission steps.
+const BUYS = CO.kind === "buyer" || CO.kind === "coordinator", HERE = CO.closings || CO.path, NAME = () => CO.name || session?.client?.name || "Members";
 const SIDE = { buyer: "Buyer side", listing: "Listing side", both: "Both sides" };
 const S = { files: new Map(), setup: {}, tab: "today", ready: false }; let session = null, supa = null, demoId = 10;
-document.title = `${CO.name} · sable`;
+document.title = `${CO.name || "Closings"} · sable`;
 
 /* ---------- screens ---------- */
 function shell() {
   $("#app").innerHTML = `${DEMO ? `<div class="banner">Sample files. Nothing here is real. <button id="leave">Leave the sample</button></div>` : ""}
-  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(CO.name)}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div></header>
+  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(NAME())}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div>${CO.closings && !DEMO ? `<nav class="swap mono" aria-label="Your desk"><a href="${CO.path}">Lead gen</a><a href="${CO.closings}" aria-current="page">Coordinator</a></nav>` : ""}</header>
   <main><nav class="tabs" role="tablist">${[["today", "Today"], ["files", "Files"], ["setup", "How you work"]].map(([k, l]) => `<button class="tab" role="tab" data-k="${k}">${l}</button>`).join("")}</nav><section id="view"></section></main>`;
   $(".tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
-  $("#leave")?.addEventListener("click", () => location.href = CO.path);
+  $("#leave")?.addEventListener("click", () => location.href = HERE);
   $("#out")?.addEventListener("click", () => { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); });
   draw();
 }
@@ -87,7 +90,7 @@ function drawToday() {
   const seen = {}; for (const f of fs) (seen[f.address.toLowerCase().replace(/[^a-z0-9]/g, "")] ||= []).push(f);
   const twice = Object.values(seen).filter((l) => l.length > 1);
   const list = (rows) => `<ul class="rows">${rows.map(({ f, s }) => go(f, s.agent ? "Agent decides" : s.state === "late" ? "Overdue" : "Coming up", s.t, LEFT(s.left), s.state, `${f.address}. Waiting on ${s.who}.${f.owner ? ` ${f.owner}'s file.` : ""}`)).join("")}</ul>`;
-  $("#view").innerHTML = `<div class="stats"><div class="stat${late.length ? " bad" : ""}"><b>${late.length}</b><span class="mono">Overdue</span></div><div class="stat"><b>${act.length - late.length}</b><span class="mono">Due in 2 days</span></div><div class="stat"><b>${fs.filter((f) => f.closing_on >= today() && f.closing_on <= addDays(today(), 7)).length}</b><span class="mono">Closing this week</span></div></div>
+  $("#view").innerHTML = `<div class="stats"><div class="stat${late.length ? " bad" : ""}"><b>${late.length}</b><span class="mono">Overdue</span></div><div class="stat"><b>${act.length - late.length}</b><span class="mono">Due in 2 days</span></div><div class="stat"><b>${BUYS ? USD(fs.reduce((n, f) => n + risk(f).out, 0)) : fs.filter((f) => f.closing_on >= today() && f.closing_on <= addDays(today(), 7)).length}</b><span class="mono">${BUYS ? "Earnest money out" : "Closing this week"}</span></div></div>
     ${twice.map((l) => `<div class="note"><b>Same address on ${l.length} open files:</b> ${esc(l[0].address)}. Check that this isn't a duplicate.</div>`).join("")}
     <div class="acts"><button class="btn solid" id="new">Start a file</button></div>
     <h2 style="margin-top:0">Needs someone</h2>${act.length ? list(act) : `<p class="blank">${fs.length ? "Nothing is due in the next two days." : "No open files yet. Start one from a signed contract."}</p>`}
@@ -97,7 +100,7 @@ function drawToday() {
 }
 function drawFiles() {
   const rank = { open: 0, closed: 1, dead: 2 }, l = [...S.files.values()].sort((a, b) => rank[a.status] - rank[b.status] || a.closing_on.localeCompare(b.closing_on));
-  $("#view").innerHTML = `<div class="acts"><button class="btn solid" id="new">Start a file</button></div>${l.length ? `<ul class="rows">${l.map((f) => { const r = risk(f); return go(f, SIDE[f.side] || "File", f.address, f.status === "open" ? `closes ${DAY(f.closing_on)}` : f.status === "closed" ? "closed" : "ended", "", f.status !== "open" ? "" : (r.next ? `Next: ${r.next.t}, ${LEFT(r.next.left)}.` : "Every dated step is done.") + (f.owner ? ` ${f.owner}'s file.` : "")); }).join("")}</ul>` : `<p class="blank">No files yet.</p>`}`;
+  $("#view").innerHTML = `<div class="acts"><button class="btn solid" id="new">Start a file</button></div>${l.length ? `<ul class="rows">${l.map((f) => { const r = risk(f); return go(f, SIDE[f.side] || "Purchase", f.address, f.status === "open" ? `closes ${DAY(f.closing_on)}` : f.status === "closed" ? "closed" : "ended", "", f.status !== "open" ? "" : (r.next ? `Next: ${r.next.t}, ${LEFT(r.next.left)}.` : "Every dated step is done.") + (f.owner ? ` ${f.owner}'s file.` : "")); }).join("")}</ul>` : `<p class="blank">No files yet.</p>`}`;
   wire(); $("#new").onclick = startFile;
 }
 /* The questions nobody thinks to ask until a file goes wrong. */
@@ -106,9 +109,14 @@ const ASK = [
   ["Who does what", [["broker", "Principal broker", ""], ["approver", "Who approves a message before it goes out?", ""], ["escalate", "Who gets the call when a deadline is about to be missed?", "Name and best way to reach them."], ["clients", "Can the coordinator talk to clients directly?", "", ["Yes", "Only copied on the agent's emails", "No, agents only"]], ["mls", "Who changes the MLS status?", "", ["Each agent", "The office", "The coordinator"]]]],
   ["What you use now", [["email", "Email", "", ["Google", "Microsoft", "Something else"]], ["files", "Files and signatures", "", ["dotloop", "SkySlope", "Paperless Pipeline", "Something else"]], ["phone", "What do agents call and text from?", "", ["Personal cell", "Business phone system", "Both"]], ["crm", "Where do your contacts live?", "Follow Up Boss, a spreadsheet, or anything else."], ["calendar", "Calendar", "", ["Google", "Microsoft", "Paper or none"]]]],
 ];
+const BUYS_ASK = [
+  ["Your files", [["volume", "How many purchases are open at once?", "And how many close in a normal month."], ["title", "Which title companies do you use?", ""], ["signer", "Who signs your contracts?", "Name and title."]]],
+  ["Who does what", [["approver", "Who approves a message before it goes out?", ""], ["escalate", "Who gets the call when a deadline is about to be missed?", "Name and best way to reach them."], ["sellers", "Who talks to sellers and wholesalers after signing?", ""]]],
+  ["What you use now", [["email", "Email", "", ["Google", "Microsoft", "Something else"]], ["files", "Files and signatures", "", ["dotloop", "DocuSign", "Authentisign", "Something else"]], ["phone", "What does your team call and text from?", "", ["Personal cell", "Business phone system", "Both"]], ["crm", "Where do deals and contacts live?", "Salesforce, a spreadsheet, or anything else."], ["calendar", "Calendar", "", ["Google", "Microsoft", "Paper or none"]]]],
+];
 function drawSetup() {
   const v = S.setup || {};
-  $("#view").innerHTML = `<h1>How you work</h1><p class="hint">Every office runs differently. Sable follows how you already do it. Skip anything you're not sure about.</p><form id="setup">${ASK.map(([h, qs]) => `<h2>${h}</h2><div class="two">${qs.map(([k, l, sub, opts]) => `<label>${l}${sub ? `<small>${sub}</small>` : ""}${opts ? `<select name="${k}"><option value="">Choose</option>${opts.map((o) => `<option${v[k] === o ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input name="${k}" maxlength="160" value="${esc(v[k])}">`}</label>`).join("")}</div>`).join("")}
+  $("#view").innerHTML = `<h1>How you work</h1><p class="hint">Every office runs differently. Sable follows how you already do it. Skip anything you're not sure about.</p><form id="setup">${(BUYS ? BUYS_ASK : ASK).map(([h, qs]) => `<h2>${h}</h2><div class="two">${qs.map(([k, l, sub, opts]) => `<label>${l}${sub ? `<small>${sub}</small>` : ""}${opts ? `<select name="${k}"><option value="">Choose</option>${opts.map((o) => `<option${v[k] === o ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input name="${k}" maxlength="160" value="${esc(v[k])}">`}</label>`).join("")}</div>`).join("")}
     <label>What goes wrong most often?<textarea name="notes" rows="4" maxlength="1500">${esc(v.notes)}</textarea></label>
     <p class="hint">Don't put passwords here. Nothing is connected yet. We'll connect email and files with you on a call, and you'll sign in yourself.</p><div class="acts"><button class="btn solid">Save</button></div><p id="saved" role="status"></p></form>${session && !session.person ? `<h2>People</h2><div id="people"></div>` : ""}`;
   if ($("#people")) people($("#people"), (b) => patch({ people: b }));
@@ -149,11 +157,12 @@ function form(f, found) {
   const warn = (h, l) => l?.length ? `<div class="note"><b>${h}</b><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
   sheet(`<h1>${f.id ? "Edit file" : found ? "Check what we found" : "New file"}</h1><p class="hint">${found ? "Compare each one with the contract before you save. A wrong date here means a missed deadline later." : "Use the dates in the signed contract."}</p>
     ${warn("Looks incomplete", found?.missing)}${warn("Read these yourself", found?.unusual)}<form id="ff">${I("address", "Property address", "text", "required maxlength=200")}
-    <div class="two">${sel("side", "Which side are we on?", [["", "Choose"], ["buyer", "Buyer"], ["listing", "Listing"], ["both", "Both"]], f.side || "")}${sel("financed", "How is the buyer paying?", [["", "Choose"], ["true", "Loan"], ["false", "Cash"]], g("financed") ?? "")}</div>
-    <div class="two" style="align-items:start">${I("binding_on", "Binding date", "date", "required")}${I("closing_on", "Closing date", "date", "required")}${I("earnest_on", "Earnest money due", "date")}${I("inspection_on", "Inspection period ends", "date")}${I("resolution_on", "Repair talks end", "date")}${I("price", "Price", "text", "inputmode=decimal")}${I("earnest", "Earnest money", "text", "inputmode=decimal")}${I("title_company", "Title company", "text", "maxlength=120")}${I("title_email", "Title email", "email")}${I("owner", "Agent", "text", "maxlength=60")}${P("lender", "Lender, name and contact")}${P("other_agent", "Other agent, name and contact")}${P("client", "Client")}</div>
+    ${BUYS ? "" : `<div class="two">${sel("side", "Which side are we on?", [["", "Choose"], ["buyer", "Buyer"], ["listing", "Listing"], ["both", "Both"]], f.side || "")}${sel("financed", "How is the buyer paying?", [["", "Choose"], ["true", "Loan"], ["false", "Cash"]], g("financed") ?? "")}</div>`}
+    <div class="two" style="align-items:start">${I("binding_on", "Binding date", "date", "required")}${I("closing_on", "Closing date", "date", "required")}${I("earnest_on", "Earnest money due", "date")}${I("inspection_on", "Inspection period ends", "date")}${BUYS ? "" : I("resolution_on", "Repair talks end", "date")}${I("price", "Price", "text", "inputmode=decimal")}${I("earnest", "Earnest money", "text", "inputmode=decimal")}${I("title_company", "Title company", "text", "maxlength=120")}${I("title_email", "Title email", "email")}${I("owner", BUYS ? "Who has it" : "Agent", "text", "maxlength=60")}${BUYS ? P("other_agent", "Seller or wholesaler, name and contact") : P("lender", "Lender, name and contact") + P("other_agent", "Other agent, name and contact") + P("client", "Client")}</div>
+    ${BUYS ? `<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="assigned" ${f.assigned ? "checked" : ""} style="width:20px;height:20px;margin:0;flex:none">We're buying this by assignment</label>` : ""}
     ${found ? `<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" required style="width:20px;height:20px;margin:0;flex:none">I checked these against the contract.</label>` : ""}<div class="acts"><button class="btn solid">${f.id ? "Save" : "Open the file"}</button></div><p id="fe" class="late" role="alert"></p></form>`);
   $("#ff").onsubmit = async (e) => {
-    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); v.financed = v.financed === "true"; v.parties = {}; for (const k of ["lender", "other_agent", "client"]) { v.parties[k] = v["p_" + k]; delete v["p_" + k]; } if (f.id) v.id = f.id;
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); if (BUYS) v.assigned = e.target.assigned.checked; else v.financed = v.financed === "true"; v.parties = {}; for (const k of ["lender", "other_agent", "client"]) if ("p_" + k in v) { v.parties[k] = v["p_" + k]; delete v["p_" + k]; } if (f.id) v.id = f.id;
     const b = $("button.solid", e.target); b.disabled = true; try { openFile((await save(v)).id); } catch (x) { $("#fe").textContent = x.message; b.disabled = false; }
   };
 }
@@ -171,10 +180,10 @@ async function save(v) {
 const copy = (b) => $(".cp", b).onclick = async (ev) => { try { await navigator.clipboard.writeText($("textarea", b).value); ev.target.textContent = "Copied"; } catch { $("textarea", b).select(); } };
 function openFile(id) {
   const f = S.files.get(id); if (!f) return; const all = steps(f), list = [...all.filter((s) => !s.done).sort((a, b) => (a.due || "9").localeCompare(b.due || "9")), ...all.filter((s) => s.done)];
-  sheet(`<h1>${esc(f.address)}</h1><p>${SIDE[f.side] || ""}, ${f.financed === false ? "cash" : "loan"}. Closes ${DAY(f.closing_on)}.${f.price ? ` ${USD(f.price)}.` : ""}${f.earnest ? ` ${USD(f.earnest)} earnest money.` : ""}${f.owner ? ` ${esc(f.owner)}'s file.` : ""}</p>
-    ${f.status === "open" ? `<div class="acts" style="margin:16px 0 0"><button class="btn" data-d="intro">Intro to everyone</button><button class="btn" data-d="update">Update for the client</button><button class="btn" id="cal">Add dates to calendar</button></div><div id="dm" hidden></div>` : ""}
+  sheet(`<h1>${esc(f.address)}</h1><p>${f.side ? `${SIDE[f.side]}, ${f.financed === false ? "cash" : "loan"}` : f.assigned ? "Purchase by assignment" : "Purchase"}. Closes ${DAY(f.closing_on)}.${f.price ? ` ${USD(f.price)}.` : ""}${f.earnest ? ` ${USD(f.earnest)} earnest money.` : ""}${f.owner ? ` ${esc(f.owner)}'s file.` : ""}</p>
+    ${f.status === "open" ? `<div class="acts" style="margin:16px 0 0"><button class="btn" data-d="intro">Intro to everyone</button>${f.side ? `<button class="btn" data-d="update">Update for the client</button>` : ""}<button class="btn" id="cal">Add dates to calendar</button></div><div id="dm" hidden></div>` : ""}
     <h2>${all.filter((s) => s.done).length} of ${all.length} done</h2><p class="hint">The contract controls. Change any date that's different.</p><p id="se" class="late" role="alert"></p>
-    <ul class="steps">${list.map((s) => `<li class="${s.done ? "done" : ""}" data-k="${s.k}"><button class="box" aria-pressed="${!!s.done}" aria-label="${s.done ? "Reopen" : "Mark done"}: ${esc(s.t)}">${s.done ? "✓" : ""}</button><div><span class="t">${esc(s.t)}</span>${s.done ? `<div class="meta">Done ${DAY(today(new Date(s.done)))}</div>` : `<div class="meta"><input type="date" value="${s.due || ""}" aria-label="Due date: ${esc(s.t)}"><input value="${esc(s.who)}" maxlength="60" aria-label="Waiting on: ${esc(s.t)}"><span class="${s.left == null ? "late" : s.state}">${LEFT(s.left)}</span><button class="ask">Draft message</button></div>${s.agent ? `<p class="hint">The agent and client decide this one. Sable only watches the date.</p>` : ""}<div class="msg" hidden></div>`}</div></li>`).join("")}</ul>
+    <ul class="steps">${list.map((s) => `<li class="${s.done ? "done" : ""}" data-k="${s.k}"><button class="box" aria-pressed="${!!s.done}" aria-label="${s.done ? "Reopen" : "Mark done"}: ${esc(s.t)}">${s.done ? "✓" : ""}</button><div><span class="t">${esc(s.t)}</span>${s.done ? `<div class="meta">Done ${DAY(today(new Date(s.done)))}</div>` : `<div class="meta"><input type="date" value="${s.due || ""}" aria-label="Due date: ${esc(s.t)}"><input value="${esc(s.who)}" maxlength="60" aria-label="Waiting on: ${esc(s.t)}"><span class="${s.left == null ? "late" : s.state}">${LEFT(s.left)}</span>${s.k === "wire" ? "" : `<button class="ask">Draft message</button>`}</div>${s.agent ? `<p class="hint">The agent and client decide this one. Sable only watches the date.</p>` : ""}<div class="msg" hidden></div>`}</div></li>`).join("")}</ul>
     ${f.log?.length ? `<h2>Who did what</h2>${trail(f).map((l) => `<p class="hint">${DAY(l.day)}, ${esc(l.by)}. ${esc(l.did)}</p>`).join("")}` : ""}
     <p class="hint">Wire details: call a number you already had. Never trust one from an email.</p><div class="acts"><button class="btn" id="ed">Edit details</button>${f.status === "open" ? `<button class="btn" data-st="closed">Mark closed</button><button class="btn" data-st="dead">Contract ended</button>` : `<button class="btn" data-st="open">Reopen</button>`}</div>`);
   const put = async (v) => { const y = $("#sheet").scrollTop; try { await save({ id, ...v }); openFile(id); $("#sheet").scrollTop = y; } catch (x) { $("#se").textContent = "Didn't save: " + x.message; $("#se").scrollIntoView({ block: "center" }); } };
@@ -195,9 +204,9 @@ function openFile(id) {
 
 /* ---------- getting in ---------- */
 function gate(msg = "") {
-  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:32px">sable</div><p style="margin:14px 0 0;color:var(--ink)">${esc(CO.name)}</p>
+  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:32px">sable</div><p style="margin:14px 0 0;color:var(--ink)">${esc(NAME())}</p>
     <form id="g"><input id="code" inputmode="numeric" autocomplete="off" placeholder="Access code" aria-label="Access code" required><button class="btn solid">Enter</button></form><p id="m" role="status">${esc(msg)}</p>
-    <p style="margin-top:26px"><a href="${esc(CO.path)}?sample">See it with sample files</a></p><p class="hint">This page was prepared by Sable for ${esc(CO.name)}. Questions: <a href="mailto:team@sable.estate">team@sable.estate</a></p></div>`;
+    <p style="margin-top:26px"><a href="${esc(HERE)}?sample">See it with sample files</a></p><p class="hint">${CO.name ? `This page was prepared by Sable for ${esc(CO.name)}. ` : ""}Questions: <a href="mailto:team@sable.estate">team@sable.estate</a></p></div>`;
   $("#g").onsubmit = async (e) => {
     e.preventDefault(); const b = $("button", e.target); b.disabled = true; $("#m").textContent = "";
     try {
@@ -229,11 +238,15 @@ function demo() {
     { id: 1, address: "1420 Sample St, Nashville", side: "buyer", financed: true, binding_on: addDays(t, -15), earnest_on: addDays(t, -12), inspection_on: addDays(t, -5), resolution_on: addDays(t, 1), closing_on: addDays(t, 20), price: 389000, earnest: 4000, title_company: "Sample Title", parties: { lender: "Sample Bank", other_agent: "Pat, Example Realty" }, owner: "Dana", items: did(["contract", "disclosures", "title_open", "wire_warn", "broker_review", "earnest_ok", "loan_app", "insp_booked", "inspection"]) },
     { id: 2, address: "88 Example Ave, Hermitage", side: "listing", financed: true, binding_on: addDays(t, -31), earnest_on: addDays(t, -28), inspection_on: addDays(t, -20), resolution_on: addDays(t, -15), closing_on: addDays(t, 5), price: 312000, earnest: 3000, title_company: "Sample Title", owner: "Lee", items: did(["contract", "disclosures", "title_open", "wire_warn", "mls_pending", "broker_review", "earnest_ok", "loan_app", "inspection", "loan_notice", "resolution", "appraisal", "commitment"]) },
     { id: 3, address: "7 Placeholder Ct, Madison", side: "both", financed: false, binding_on: addDays(t, -1), closing_on: addDays(t, 24), earnest_on: addDays(t, 2), price: 240000, earnest: 2500, owner: "Dana", items: did(["contract"]) },
+  ].map((f) => [f.id, { status: "open", ...f }]));
+  if (BUYS) S.files = new Map([
+    { id: 1, address: "1420 Sample St, Nashville", binding_on: addDays(t, -11), earnest_on: addDays(t, -8), inspection_on: addDays(t, -1), closing_on: addDays(t, 9), price: 289000, earnest: 5000, title_company: "Sample Title", owner: "Dana", items: did(["contract", "title_open", "title_ack", "authority", "earnest_sent", "earnest_ok"]) },
+    { id: 2, address: "88 Example Ave, Hermitage", assigned: true, binding_on: addDays(t, -2), earnest_on: addDays(t, 1), inspection_on: addDays(t, 8), closing_on: addDays(t, 19), price: 212000, earnest: 2500, title_company: "Sample Title", parties: { other_agent: "Pat, Example Wholesale" }, owner: "Lee", items: did(["contract", "title_open", "title_ack"]) },
   ].map((f) => [f.id, { status: "open", ...f }])); shell();
 }
 if (DEMO) demo(); else {
   let c = null; try { c = JSON.parse(sessionStorage.getItem("sable_desk_session") || "null"); } catch {}
-  c && c.expires > Date.now() + 60000 && homeOf(c.client?.slug)?.path === CO.path ? enter(c).catch((e) => gate(e.message)) : gate();
+  c && c.expires > Date.now() + 60000 && homeOf(c.client?.slug)?.slug === CO.slug ? enter(c).catch((e) => gate(e.message)) : gate();
 }
 </script>
 </body>
