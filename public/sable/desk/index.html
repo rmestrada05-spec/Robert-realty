@@ -132,7 +132,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const K = (n) => (n == null ? "—" : (n < 0 ? "−$" : "$") + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + "M" : Math.round(Math.abs(n) / 1e3) + "K"));
 const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; };
-const LABEL = { buy: "Buy", negotiate: "Negotiate", inquire: "Inquire", nuance: "Nuance", pass: "Pass", scoring: "Reading", error: "Held" };
+const LABEL = { buy: "Buy", negotiate: "Negotiate", inquire: "Inquire", nuance: "Nuance", pass: "Pass", scoring: "In line", error: "Held" };
 const TABS = [["all", "Fits"], ["buy", "Buy"], ["negotiate", "Negotiate"], ["inquire", "Inquire"], ["nuance", "Nuance"], ["working", "Working"], ["closings", "Closings"], ["score", "Scoreboard"], ["pass", "Pass review"], ["older", "Older"]];
 const FITS = ["buy", "negotiate", "inquire", "scoring"];
 const STEPS = { pursuing: "Pursuing", offered: "Offered", bought: "Bought", passed: "Passed" };
@@ -163,7 +163,7 @@ function shell(clientName) {
     <div id="ex"></div>
     <section class="stats" id="stats"></section>
     ${S.team || codeSession ? `<details class="team"${S.team && !DEMO && innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team && !DEMO ? "Forward a deal" : "Score an email"}</summary>
-      <textarea id="fwd" placeholder="${S.team && !DEMO ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler. It gets graded against your box and shows up below."}"></textarea>
+      <textarea id="fwd" placeholder="${S.team && !DEMO ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler. It goes in line to be graded against your box."}"></textarea>
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
       <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button></div><p id="fwdm" role="status"></p></details>` : ""}
     ${codeSession && !codeSession.person ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
@@ -400,7 +400,7 @@ async function forward() {
     const r = codeSession ? await fetch("/api/sable-desk", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + codeSession.token }, body: JSON.stringify({ email: text }) })
       : await fetch("/api/sable-intake", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + await token() }, body: JSON.stringify({ source: "forward", text, client: $("#fwdc")?.value || undefined }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error); $("#fwd").value = "";
-    say(j.duplicate ? "You already have that one." : "Got it. It shows up below as soon as it's graded.");
+    say(j.duplicate ? "You already have that one." : "Got it. It's in line, and the grade shows up below.");
   } catch (e) { alert("Didn't go through: " + e.message); }
   btn.disabled = false; btn.textContent = was;
 }

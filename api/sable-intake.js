@@ -5,7 +5,7 @@
 // The row is written first, so it shows on the desk instantly as "scoring"; the analyst fills it in seconds later.
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
-import { scoreDeal } from "./_engine.js";
+import { scoreDeal, selfGrading } from "./_engine.js";
 import { parseUpdate, buildPatch } from "./_updates.js";
 import { sendDigests } from "./_digest.js";
 import { waitUntil } from "@vercel/functions";
@@ -159,6 +159,7 @@ async function watch(clients) {
 // Every send also clears a few waiting deals, so the backlog never depends on the scheduler alone.
 // Rows are claimed (received_at bumped to now) before grading so two runs never grade the same deal.
 async function drainBacklog(n) {
+  if (!selfGrading()) return; // the assistant works the line
   const cutoff = new Date(Date.now() - 180000).toISOString();
   const twoDays = new Date(Date.now() - 2 * 864e5).toISOString();
   const waiting = await db(`engine_deals?or=(and(status.eq.scoring,received_at.lt.${cutoff}),and(status.eq.error,error.like.model*,received_at.gt.${twoDays}))&order=received_at.asc&limit=${n}&select=id`).catch(() => []);
@@ -181,6 +182,8 @@ export async function GET() {
   if (!clients?.length) return json(200, { ok: true, note: "No active clients." });
   const digests = await sendDigests(clients).catch((e) => { console.error("digest", e.message); return []; });
   const watched = await watch(clients.filter(buysDeals)).catch((e) => ({ error: e.message }));
+
+  if (!selfGrading()) { if (Array.isArray(watched.added)) watched.added = watched.added.map((r) => r.id); return json(200, { ok: true, watched, digests: digests.length, graded: [], note: "Grades come from the assistant." }); }
 
   const cutoff = new Date(Date.now() - 180000).toISOString(); // leave room for background grades still running
   const twoDays = new Date(Date.now() - 2 * 864e5).toISOString();

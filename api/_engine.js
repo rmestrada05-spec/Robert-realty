@@ -8,6 +8,9 @@ import { shouldAlert } from "./_updates.js";
 
 const MODEL = () => process.env.SABLE_ENGINE_MODEL || "claude-sonnet-5-5";
 const KEY = () => process.env.ANTHROPIC_API_KEY || process.env.Anthropicapikey;
+// Who grades. "assistant": deals wait in line and the company's own assistant grades them through its link (no API bill).
+// Set SABLE_GRADER=api in Vercel, with credits on the account, to go back to grading each deal the moment it lands.
+export const selfGrading = () => process.env.SABLE_GRADER === "api";
 const BUCKETS = ["buy", "negotiate", "inquire", "nuance", "pass"];
 
 // Generic fallback. The private version in engine_config.analyst_prompt replaces it.
@@ -126,6 +129,7 @@ BUYER'S TERRITORY: ${JSON.stringify(client.buy_box?.territory || {})}`,
 
 // Grade one deal row for one client. Writes the result back; the desk updates live.
 export async function scoreDeal(deal, client) {
+  if (!selfGrading()) return deal; // stays in line for the assistant
   const t0 = Date.now();
   const t = await triage(deal, client).catch(() => null);
   // Same deal cross-posted to several groups with different wording: keep the first, mark the rest.
@@ -223,6 +227,36 @@ HOW TO WORK
 }
 
 const money = (n) => (n == null ? "?" : "$" + Math.round(n / 1000) + "K");
+
+// ─── Grading by an assistant: hand over a short list, take the grades back ───
+export const PER_VISIT = 6, PER_DAY = 18; // keeps one person's plan from being eaten by deals
+const dayAgo = () => new Date(Date.now() - 864e5).toISOString();
+async function gradedToday(id) { return (await db(`engine_deals?client_id=eq.${id}&scored_at=gt.${dayAgo()}&workup->>model=eq.assistant&select=id&limit=${PER_DAY}`)).length; }
+const facts = (t) => (/\$\s?\d|\b\d{2,3}k\b/i.test(t) ? 2 : 0) + (/\b\d{2,5}\s+[A-Z][a-z]+/.test(t) ? 1 : 0) + (/\barv\b/i.test(t) ? 1 : 0);
+export async function dealsWaiting(client) {
+  const left = Math.min(PER_VISIT, PER_DAY - await gradedToday(client.id)); if (left <= 0) return { deals: [], note: "That's the limit for today. Stop here." };
+  const rows = await db(`engine_deals?client_id=eq.${client.id}&status=eq.scoring&received_at=gt.${new Date(Date.now() - 3 * 864e5).toISOString()}&select=id,raw,posted_at,received_at&order=received_at.desc&limit=60`);
+  const pick = rows.sort((a, b) => facts(b.raw) - facts(a.raw)).slice(0, left); // the ones with real numbers first
+  if (!pick.length) return { deals: [], note: "Nothing is waiting. Stop here." };
+  return { how_to_grade: (await analystPrompt()).slice(0, 6000), buyers_box: client.buy_box, deals: pick.map((d) => ({ deal: d.id, posted: d.posted_at || d.received_at, post: d.raw.slice(0, 2500) })), still_waiting: rows.length - pick.length };
+}
+export async function fileGrades(client, list) {
+  const out = [], day = PER_DAY - await gradedToday(client.id), str = (v, n) => (v == null ? null : String(v).slice(0, n)), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map((x) => String(x).slice(0, 160));
+  for (const g of list.slice(0, Math.max(0, Math.min(PER_VISIT, day)))) {
+    if (!Number.isInteger(g?.deal) || !BUCKETS.includes(g.grade) || !g.headline || !g.reason) { out.push({ deal: g?.deal ?? null, error: "Needs the deal number, a grade, a headline and a reason." }); continue; }
+    const asking = num(g.asking), mao = num(g.max_offer);
+    if (["buy", "negotiate"].includes(g.grade) && (asking == null || mao == null)) { out.push({ deal: g.deal, error: "Buy and negotiate need the asking price and the max offer. If one is missing, it's inquire." }); continue; }
+    if (g.grade === "buy" && asking > mao) { out.push({ deal: g.deal, error: "Asking is above the max offer, so it can't be a buy." }); continue; }
+    // Only a deal of this company that is still waiting, so nothing already graded gets written over.
+    const [saved] = await db(`engine_deals?id=eq.${g.deal}&client_id=eq.${client.id}&status=eq.scoring`, { method: "PATCH", prefer: "return=representation", body: {
+      status: "scored", bucket: g.grade, headline: str(g.headline, 120), reason: str(g.reason, 400), address: str(g.address, 200), city: str(g.city, 80), state: str(g.state, 20), zip: str(g.zip, 10),
+      asking, arv: num(g.arv), repairs: num(g.repairs), mao, spread: asking != null && mao != null ? mao - asking : null, target_price: g.grade === "negotiate" ? mao : null,
+      flags: arr(g.flags, 12), questions: arr(g.questions, 8), confidence: ["high", "medium", "low"].includes(g.confidence) ? g.confidence : "low", workup: { text: str(g.notes, 4000) || "", model: "assistant" }, error: null, scored_at: new Date().toISOString() } });
+    if (!saved) { out.push({ deal: g.deal, error: "Not waiting for a grade." }); continue; }
+    await alert(saved, client).catch((e) => console.error("alert", e.message)); out.push({ deal: g.deal, saved: true });
+  }
+  return { results: out, note: "Stop here until the next visit." };
+}
 
 // Text + email the client's people when a deal lands in a bucket they care about.
 async function alert(d, client) {
