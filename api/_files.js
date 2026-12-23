@@ -7,8 +7,10 @@ const isDate = (v) => DATE.test(v) && !isNaN(Date.parse(v)) && new Date(v + "T00
 const text = (n) => (v) => String(v ?? "").trim().slice(0, n) || null;
 const money = (v) => { if (v === "" || v == null) return null; const n = Number(String(v).replace(/[$,\s]/g, "")); if (!isFinite(n) || n < 0) throw new Error("That amount isn't a number."); return n; };
 const date = (v) => { if (!v) return null; if (!isDate(v)) throw new Error("That date isn't right."); return v; };
-const FIELDS = { address: text(200), price: money, earnest: money, binding_on: date, inspection_on: date, earnest_on: date, closing_on: date,
-  assigned: (v) => v === true, title_company: text(120), title_email: text(160), owner: text(60), notes: text(4000),
+const FIELDS = { address: text(200), price: money, earnest: money, binding_on: date, inspection_on: date, resolution_on: date, earnest_on: date, closing_on: date,
+  assigned: (v) => v === true, financed: (v) => v !== false,
+  side: (v) => { if (!["buyer", "listing", "both"].includes(v)) throw new Error("Which side is this file?"); return v; },
+  title_company: text(120), title_email: text(160), owner: text(60), notes: text(4000),
   status: (v) => { if (!["open", "closed", "dead"].includes(v)) throw new Error("Unknown status."); return v; } };
 const REQUIRED = ["address", "binding_on", "closing_on"];
 
@@ -64,4 +66,16 @@ export async function saveFile(me, b) {
     if (/^db /.test(e.message)) { console.error("files", e.message); return json(500, { error: "Closings isn't set up yet." }); }
     return json(400, { error: e.message });
   }
+}
+
+// How a company runs: what they use, who approves. Never passwords or keys.
+const SETUP = ["email", "files", "phone", "calendar", "crm", "volume", "approver", "escalate", "broker", "mls", "clients", "pays", "review", "notes"];
+export async function saveSetup(me, input) {
+  if (me.team || me.clients.length !== 1) return json(400, { error: "Open this from the company's own home." });
+  const setup = {};
+  for (const k of SETUP) if (input?.[k]) setup[k] = String(input[k]).trim().slice(0, k === "notes" ? 1500 : 160);
+  try {
+    const [row] = await db(`engine_clients?id=eq.${me.clients[0]}`, { method: "PATCH", prefer: "return=representation", body: { setup: { ...setup, saved_at: new Date().toISOString() } } });
+    return json(200, { ok: true, setup: row.setup });
+  } catch (e) { console.error("setup", e.message); return json(500, { error: "Setup isn't turned on yet." }); }
 }

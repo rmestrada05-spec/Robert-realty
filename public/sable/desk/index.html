@@ -113,6 +113,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <script src="/sable/config.js"></script>
 <script type="module">
 import { steps, risk, chase, today, addDays } from "/sable/desk/closings.js";
+import { homeOf, atPath } from "/sable/home/companies.js";
 let CFG = window.SABLE || {};
 if (!CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl)) {
   try { const r = await fetch("/api/sable-desk"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch {}
@@ -413,6 +414,10 @@ async function start() {
 }
 // A member who got in with their code: a session scoped to their client only (enforced in the database).
 async function member(c) {
+  // Every company has its own address: sable.estate/thb, sable.estate/genissesrealty.
+  const home = homeOf(c.client.slug);
+  if (home?.kind === "brokerage") return location.replace(home.path + location.hash);
+  if (home && location.pathname !== home.path) history.replaceState(null, "", home.path + location.search + location.hash);
   codeSession = c;
   supa = SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { accessToken: async () => c.token });
   S.team = false; S.clients = [c.client];
@@ -447,7 +452,7 @@ async function load() {
 }
 function gate() {
   codeGate(async (code) => {
-    const r = await fetch("/api/sable-desk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const r = await fetch("/api/sable-desk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, slug: atPath(location.pathname)?.slug }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return d.error || "That code didn't work.";
     try { sessionStorage.setItem("sable_desk_session", JSON.stringify(d)); } catch {}

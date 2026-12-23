@@ -22,12 +22,39 @@ export const STEPS = [
   { k: "recorded", t: "Deed recorded", who: "Title", due: (f) => addDays(f.closing_on, 2) },
   { k: "docs", t: "Final documents sent to everyone", who: "Title", due: (f) => addDays(f.closing_on, 4) },
 ];
-export const KEYS = STEPS.map((s) => s.k);
+// A brokerage file is a different job: agents, lenders, disclosures and commission paperwork. f.side is "buyer", "listing" or "both".
+// The 3 and 14 day loan steps follow the usual Tennessee purchase agreement. Everything else is a working target. The contract controls.
+const buys = (f) => f.side !== "listing", lists = (f) => f.side !== "buyer", loan = (f) => f.financed !== false;
+export const BROKERAGE = [
+  { k: "contract", t: "Contract complete: every signature, initial and addendum in", who: "Agent", due: (f) => f.binding_on },
+  { k: "disclosures", t: "Property disclosures signed (lead paint too, if built before 1978)", who: "Listing agent", due: (f) => f.binding_on },
+  { k: "title_open", t: "Contract sent to title and file opened", who: "Title", due: (f) => addDays(f.binding_on, 1) },
+  { k: "wire_warn", t: "Client warned about wire fraud", who: "Agent", due: (f) => addDays(f.binding_on, 1) },
+  { k: "mls_pending", t: "MLS status changed to under contract", who: "Listing agent", due: (f) => addDays(f.binding_on, 1), only: lists },
+  { k: "broker_review", t: "File sent to the broker for review", who: "Broker", due: (f) => addDays(f.binding_on, 2) },
+  { k: "earnest_ok", t: "Earnest money receipt in hand", who: "Earnest holder", due: (f) => f.earnest_on },
+  { k: "loan_app", t: "Buyer's loan application confirmed", who: "Lender", due: (f) => addDays(f.binding_on, 3), only: loan },
+  { k: "insp_booked", t: "Inspections booked", who: "Buyer's agent", due: (f) => addDays(f.binding_on, 3), only: buys },
+  { k: "inspection", t: "Inspection response delivered", who: "Buyer's agent", due: (f) => f.inspection_on, agent: true },
+  { k: "loan_notice", t: "Insurance, intent to proceed and appraisal order confirmed", who: "Lender", due: (f) => addDays(f.binding_on, 14), only: loan },
+  { k: "resolution", t: "Repair agreement settled in writing", who: "Both agents", due: (f) => f.resolution_on, agent: true },
+  { k: "appraisal", t: "Appraisal back", who: "Lender", due: (f) => addDays(f.closing_on, -14), only: loan, agent: true },
+  { k: "commitment", t: "Title commitment in and sent to the agent", who: "Title", due: (f) => addDays(f.closing_on, -10) },
+  { k: "repairs", t: "Repair receipts in", who: "Listing agent", due: (f) => addDays(f.closing_on, -5) },
+  { k: "clear", t: "Lender says clear to close", who: "Lender", due: (f) => addDays(f.closing_on, -5), only: loan },
+  { k: "settlement", t: "Settlement statement checked against the contract", who: "Title", due: (f) => addDays(f.closing_on, -3) },
+  { k: "commission", t: "Commission paperwork approved by the broker", who: "Broker", due: (f) => addDays(f.closing_on, -3) },
+  { k: "walk", t: "Final walk-through booked", who: "Buyer's agent", due: (f) => addDays(f.closing_on, -1), only: buys },
+  { k: "closed", t: "Signed and funded", who: "Title", due: (f) => f.closing_on },
+  { k: "mls_sold", t: "MLS marked sold", who: "Listing agent", due: (f) => addDays(f.closing_on, 1), only: lists },
+  { k: "docs", t: "Final documents in the broker's file", who: "Title", due: (f) => addDays(f.closing_on, 2) },
+];
+export const KEYS = [...new Set([...STEPS, ...BROKERAGE].map((s) => s.k))];
 
 export function steps(f, day = today()) {
-  return STEPS.filter((s) => !s.only || s.only(f)).map((s) => {
+  return (f.side ? BROKERAGE : STEPS).filter((s) => !s.only || s.only(f)).map((s) => {
     const it = f.items?.[s.k] || {}, due = it.due || s.due(f) || null, left = due ? daysTo(due, day) : null;
-    return { k: s.k, t: s.t, who: it.waiting || s.who, due, left, done: it.done || null,
+    return { k: s.k, t: s.t, agent: !!s.agent, who: it.waiting || s.who, due, left, done: it.done || null,
       state: it.done ? "done" : left == null ? "none" : left < 0 ? "late" : left <= 2 ? "soon" : "ok" };
   });
 }
@@ -36,7 +63,7 @@ export function risk(f, day = today()) {
   const open = f.status === "open" ? steps(f, day).filter((s) => !s.done) : [];
   const dated = open.filter((s) => s.due).sort((a, b) => a.due.localeCompare(b.due));
   return { next: dated[0] || null, late: open.filter((s) => s.state === "late"), soon: open.filter((s) => s.state === "soon"),
-    out: f.status === "open" && f.items?.earnest_sent?.done && !f.items?.closed?.done ? Number(f.earnest) || 0 : 0 };
+    out: f.status === "open" && (f.items?.earnest_sent?.done || f.items?.earnest_ok?.done) && !f.items?.closed?.done ? Number(f.earnest) || 0 : 0 };
 }
 
 const nice = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
@@ -50,7 +77,7 @@ export function chase(f, s) {
     title_ack: "Can you confirm in writing that you have the full signed contract?",
     authority: "Can you confirm who has authority to sign for the seller, and send the documents that show it?",
     commitment: "Can you send the title commitment, or tell me when to expect it?",
-    inspection: "We need a decision on the inspection: move forward, renegotiate or end it. Who's making that call?",
+    inspection: f.side ? "Has the inspection response gone out? If not, what do you need from me to get it out on time?" : "We need a decision on the inspection: move forward, renegotiate or end it. Who's making that call?",
     earnest_sent: "Can you confirm the earnest money is going out, and how it's being sent?",
     earnest_ok: "Can you send the receipt showing the earnest money was deposited?",
     cleared: "What's still open on title, and what do you need to clear it?",
@@ -59,6 +86,20 @@ export function chase(f, s) {
     closed: "Can you confirm everything is signed and funded?",
     recorded: "Can you send the recording information for the deed?",
     docs: "Can you send the final closing documents?",
+    disclosures: "We're missing the signed property disclosures. Can you send them?",
+    wire_warn: "Please make sure your client knows to call title on a number they already have before wiring anything, and let me know when that's done.",
+    mls_pending: "Can you update the MLS status to under contract and let me know when it's done?",
+    broker_review: "This file is ready for your review. Is anything missing?",
+    loan_app: "Can you confirm the buyer has made the loan application?",
+    insp_booked: "Which inspections are booked, and for what day and time?",
+    loan_notice: "Can you confirm three things: insurance is lined up, the intent to proceed is in, and the appraisal is ordered and paid for?",
+    resolution: "Where do the repairs stand, and is there a signed agreement yet?",
+    appraisal: "Is the appraisal back? If not, when do you expect it?",
+    repairs: "Can you send the receipts for the agreed repairs?",
+    clear: "Are we clear to close? If not, what's still needed and from whom?",
+    commission: "Can you approve the commission paperwork so title has it before closing?",
+    walk: "What day and time is the final walk-through?",
+    mls_sold: "Can you mark this sold in the MLS and let me know when it's done?",
   }[s.k];
   return { subject: `${f.address}: ${s.t}`, body: `Hi,\n\nChecking on ${f.address}. ${ask} ${by}`.trim() + "\n\nThank you" };
 }

@@ -1,12 +1,14 @@
 // Desk API (one function to stay under the Hobby plan limit).
 // GET  → public browser config (Supabase URL + anon key from Vercel env; never the service key).
 // POST → member access code → a desk session for that one client.
-// The code is checked here (hashed in Supabase), never in the page. 10 wrong tries per IP per hour, then locked.
+// The code is checked here (hashed in Supabase), never in the page. 10 wrong tries per IP per hour (60 across everyone), then locked.
+// POST {read} → pull dates out of a contract PDF for a person to check.
 // PATCH → what the client did with a deal (pursuing / offered / bought / passed + why) and who has it.
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET (Supabase → Settings → API → JWT secret).
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
-import { saveFile } from "./_files.js";
+import { saveFile, saveSetup } from "./_files.js";
+import { readContract } from "./_reader.js";
 
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 function sign(payload) {
@@ -17,14 +19,24 @@ function sign(payload) {
 
 export async function POST(request) {
   if (!process.env.SUPABASE_JWT_SECRET) return json(503, { error: "Desk isn't connected yet." });
+  let body = {}; try { body = (await request.json()) || {}; } catch {}
+  if (body.read) { // a signed contract to read: signed-in people only, nothing is saved
+    if (!(await who(request))) return json(401, { error: "Sign in again." });
+    return readContract(body.read);
+  }
   const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
   const since = new Date(Date.now() - 3600e3).toISOString();
   const fails = await db(`engine_code_attempts?ip=eq.${encodeURIComponent(ip)}&ok=eq.false&at=gte.${since}&select=id`);
   if (fails.length >= 10) return json(429, { error: "Too many tries. Wait an hour or email team@sable.estate." });
 
-  let code = "";
-  try { code = String((await request.json()).code || "").trim(); } catch {}
-  const rows = code ? await db(`engine_clients?access_code_hash=eq.${sha256(code)}&active=eq.true&select=id,name,slug`) : [];
+  // Codes are short, so also cap wrong tries from everywhere at once. People already in stay in.
+  const wide = await db(`engine_code_attempts?ok=eq.false&at=gte.${since}&select=id&limit=60`);
+  if (wide.length >= 60) return json(429, { error: "Sign-in is paused for a bit. Email team@sable.estate." });
+
+  const code = String(body.code || "").trim();
+  // On a company's own address, only that company's code works.
+  const only = /^[a-z0-9-]{1,40}$/.test(body.slug || "") ? `&slug=eq.${body.slug}` : "";
+  const rows = code ? await db(`engine_clients?access_code_hash=eq.${sha256(code)}&active=eq.true${only}&select=id,name,slug`) : [];
   await db("engine_code_attempts", { method: "POST", body: { ip, ok: !!rows.length } });
   if (!rows.length) { await new Promise((r) => setTimeout(r, 600)); return json(401, { error: "That code didn't work." }); }
 
@@ -57,6 +69,7 @@ export async function PATCH(request) {
   const me = await who(request);
   if (!me) return json(401, { error: "Sign in again." });
   let b; try { b = await request.json(); } catch { return json(400, { error: "Send JSON." }); }
+  if (b?.setup) return saveSetup(me, b.setup);
   if (b?.file) return saveFile(me, b.file); // a closing file, not a deal
   if (!Number.isInteger(b?.id)) return json(400, { error: "Need a deal id." });
   const [deal] = await db(`engine_deals?id=eq.${b.id}&select=id,client_id,outcome,owner,outcome_log,bucket,asking`);

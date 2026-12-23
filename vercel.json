@@ -1,6 +1,50 @@
 {
   "redirects": [
     {
+      "source": "/genisses",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/genissesrealty",
+      "permanent": false
+    },
+    {
+      "source": "/genesisrealty",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/genissesrealty",
+      "permanent": false
+    },
+    {
+      "source": "/geneysisrealty",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/genissesrealty",
+      "permanent": false
+    },
+    {
+      "source": "/genysisrealty",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/genissesrealty",
+      "permanent": false
+    },
+    {
       "source": "/eden",
       "has": [
         {
@@ -59,6 +103,66 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/scale/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/scale/"
+    },
+    {
+      "source": "/scale",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/scale/"
+    },
+    {
+      "source": "/genissesrealty/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/home/"
+    },
+    {
+      "source": "/genissesrealty",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/home/"
+    },
+    {
+      "source": "/thb/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/desk/"
+    },
+    {
+      "source": "/thb",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/desk/"
+    },
     {
       "source": "/jase/",
       "has": [
@@ -544,12 +648,46 @@
           "value": "no-cache, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/(genissesrealty|thb)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/sable/home/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
     }
   ],
-  "crons": [{ "path": "/api/sable-intake", "schedule": "5 13 * * *" }],
+  "crons": [
+    {
+      "path": "/api/sable-intake",
+      "schedule": "5 13 * * *"
+    }
+  ],
   "functions": {
     "api/sable-intake.js": {
       "maxDuration": 120
+    },
+    "api/sable-desk.js": {
+      "maxDuration": 60
     }
   }
 }

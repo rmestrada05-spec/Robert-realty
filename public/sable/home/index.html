@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sable</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f4f3ef">
+<link rel="icon" href="/sable/favicon-32.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="/sable/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300;14..32,400;14..32,500&family=DM+Mono:wght@400;500&display=swap">
+<style>
+:root{--q:#f4f3ef;--ink:#14130f;--body:#48453d;--muted:#706c62;--hair:#e0ddd4;--card:#fbfaf7;--gold:#83672f;--red:#a3341f;--sans:"Inter","Helvetica Neue",Arial,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--q);color:var(--body);font:300 15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:left}a{color:var(--ink)}
+.mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+header{position:sticky;top:0;z-index:5;background:var(--q);border-bottom:1px solid var(--hair)}
+.bar{max-width:880px;margin:0 auto;padding:14px 16px;display:flex;align-items:baseline;gap:14px}
+.logo{font-weight:200;font-size:22px;letter-spacing:-.035em;color:var(--ink);line-height:1}.who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:0 16px 90px}
+.banner{background:var(--ink);color:#e4e0d5;text-align:center;padding:9px 16px;font-size:13.5px}.banner button{text-decoration:underline;text-underline-offset:3px}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--hair);padding-top:18px}.tab{padding-bottom:13px;margin-bottom:-1px;border-bottom:1.5px solid transparent}.tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--hair)}.stat{padding:24px 8px 18px 0}.stat b{display:block;font-weight:200;font-size:36px;letter-spacing:-.04em;line-height:1;color:var(--ink);margin-bottom:8px;font-variant-numeric:tabular-nums}.stat.bad b{color:var(--red)}
+h2{font-weight:300;font-size:21px;letter-spacing:-.02em;color:var(--ink);margin:36px 0 4px}h1{font-weight:200;font-size:30px;letter-spacing:-.035em;line-height:1.15;color:var(--ink);margin:18px 0 6px}
+.hint{font-size:14px;margin:4px 0 10px}
+.rows{list-style:none;margin:0;padding:0}.rows>li{border-top:1px solid var(--hair)}.rows>li:last-child{border-bottom:1px solid var(--hair)}
+.go{display:grid;grid-template-columns:122px 1fr auto;gap:2px 16px;width:100%;padding:15px 0;align-items:baseline}.go:hover .t{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.t{color:var(--ink);font-weight:400}.s{grid-column:2/4;font-size:14px}.late{color:var(--red)}.soon{color:var(--gold)}.go .d{font-size:14px;font-weight:400;white-space:nowrap}
+.blank{padding:18px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.btn{display:inline-block;border:1px solid var(--ink);padding:11px 16px;color:var(--ink);text-decoration:none;font-size:14px}.btn.solid{background:var(--ink);color:var(--q)}.btn[disabled]{opacity:.5;cursor:default}.acts{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+label{display:block;margin-top:16px;color:var(--ink);font-weight:400;font-size:14px}label small{display:block;font-weight:300;font-size:13px;color:var(--body)}
+input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(--sans);padding:11px;border:1px solid #c9c5b9;border-radius:0;background:var(--card);color:var(--ink)}
+:is(input,select,textarea,button,a):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:end}
+.veil{position:fixed;inset:0;background:rgba(20,19,15,.2);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.sheet{position:fixed;inset:0 0 0 auto;width:min(580px,100%);background:var(--q);border-left:1px solid var(--hair);transform:translateX(102%);visibility:hidden;transition:transform .3s,visibility .3s;z-index:10;overflow-y:auto;padding:20px 24px 70px}
+.open .veil{opacity:1;pointer-events:auto}.open .sheet{transform:none;visibility:visible}.close{float:right;padding:8px 0}
+.steps{list-style:none;margin:14px 0 0;padding:0}.steps li{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--hair)}.steps li>div{flex:1;min-width:0}.done .t{color:var(--muted);font-weight:300}
+.box{flex:none;width:26px;height:26px;border:1px solid var(--ink);text-align:center;color:var(--q)}.box[aria-pressed=true]{background:var(--ink)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:7px;font-size:14px}.meta input{width:150px;margin:0;padding:5px 7px}.ask{text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.from{font-size:13px;margin-top:5px;padding-left:10px;border-left:2px solid var(--gold)}.note{border:1px solid var(--gold);padding:12px 14px;margin-top:18px;font-size:14px}.note ul{margin:6px 0 0;padding-left:18px}
+.gate{max-width:390px;margin:0 auto;text-align:center;padding:13vh 16px 40px}.stem{display:block;width:1.5px;height:44px;background:var(--ink);margin:0 auto 24px}.gate .btn{width:100%;text-align:center;margin-top:10px}.gate input{text-align:center;margin-top:24px}
+@media(max-width:620px){.two{grid-template-columns:1fr}.go{grid-template-columns:1fr auto}.go .mono{grid-column:1/3}.s{grid-column:1/3}.stat b{font-size:27px}.stat .mono{font-size:9.5px;letter-spacing:.08em}.sheet{padding:18px 16px 70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div><div class="veil" id="veil"></div><aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Closing file" tabindex="-1"></aside>
+<script type="module">
+import { steps, risk, chase, today, addDays } from "/sable/desk/closings.js";
+import { atPath, homeOf } from "/sable/home/companies.js";
+const Q = new URLSearchParams(location.search), CO = atPath(location.pathname) || { name: "Your company", slug: "", path: location.pathname };
+const DEMO = Q.has("sample"), $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const USD = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US"), DAY = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "no date";
+const LEFT = (n) => n == null ? "needs a date" : n < 0 ? `${-n} day${n === -1 ? "" : "s"} late` : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
+const SIDE = { buyer: "Buyer side", listing: "Listing side", both: "Both sides" };
+const S = { files: new Map(), setup: {}, tab: "today", ready: false }; let session = null, supa = null, demoId = 10;
+document.title = `${CO.name} · sable`;
+
+/* ---------- screens ---------- */
+function shell() {
+  $("#app").innerHTML = `${DEMO ? `<div class="banner">Sample files. Nothing here is real. <button id="leave">Leave the sample</button></div>` : ""}
+  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(CO.name)}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div></header>
+  <main><nav class="tabs" role="tablist">${[["today", "Today"], ["files", "Files"], ["setup", "How you work"]].map(([k, l]) => `<button class="tab" role="tab" data-k="${k}">${l}</button>`).join("")}</nav><section id="view"></section></main>`;
+  $(".tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
+  $("#leave")?.addEventListener("click", () => location.href = CO.path);
+  $("#out")?.addEventListener("click", () => { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); });
+  draw();
+}
+function draw() {
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.k === S.tab));
+  ({ today: drawToday, files: drawFiles, setup: drawSetup })[S.tab]();
+}
+const openFiles = () => [...S.files.values()].filter((f) => f.status === "open");
+const go = (f, tag, title, right, cls, sub) => `<li><button class="go" data-file="${f.id}"><span class="mono">${tag}</span><span class="t">${esc(title)}</span><span class="d ${cls}">${right}</span><span class="s">${esc(sub)}</span></button></li>`;
+const wire = () => document.querySelectorAll("[data-file]").forEach((b) => b.onclick = () => openFile(+b.dataset.file));
+function drawToday() {
+  const fs = openFiles(), all = fs.flatMap((f) => steps(f).filter((s) => !s.done).map((s) => ({ f, s })));
+  const act = all.filter(({ s }) => s.state === "late" || s.state === "soon").sort((a, b) => a.s.due.localeCompare(b.s.due)), late = act.filter((x) => x.s.state === "late");
+  const undated = all.filter(({ s }) => !s.due && ["earnest_ok", "inspection", "resolution"].includes(s.k));
+  const who = Object.entries(Object.groupBy ? Object.groupBy(act, (x) => x.s.who) : act.reduce((m, x) => ((m[x.s.who] ||= []).push(x), m), {})).sort((a, b) => b[1].length - a[1].length);
+  const seen = {}; for (const f of fs) (seen[f.address.toLowerCase().replace(/[^a-z0-9]/g, "")] ||= []).push(f);
+  const twice = Object.values(seen).filter((l) => l.length > 1);
+  const list = (rows) => `<ul class="rows">${rows.map(({ f, s }) => go(f, s.agent ? "Agent decides" : s.state === "late" ? "Overdue" : "Coming up", s.t, LEFT(s.left), s.state, `${f.address}. Waiting on ${s.who}.${f.owner ? ` ${f.owner}'s file.` : ""}`)).join("")}</ul>`;
+  $("#view").innerHTML = `<div class="stats"><div class="stat${late.length ? " bad" : ""}"><b>${late.length}</b><span class="mono">Overdue</span></div><div class="stat"><b>${act.length - late.length}</b><span class="mono">Due in 2 days</span></div><div class="stat"><b>${fs.filter((f) => f.closing_on >= today() && f.closing_on <= addDays(today(), 7)).length}</b><span class="mono">Closing this week</span></div></div>
+    ${twice.map((l) => `<div class="note"><b>Same address on ${l.length} open files:</b> ${esc(l[0].address)}. Check that this isn't a duplicate.</div>`).join("")}
+    <div class="acts"><button class="btn solid" id="new">Start a file</button></div>
+    <h2 style="margin-top:0">Needs someone</h2>${act.length ? list(act) : `<p class="blank">${fs.length ? "Nothing is due in the next two days." : "No open files yet. Start one from a signed contract."}</p>`}
+    ${undated.length ? `<h2>Missing a date</h2><p class="hint">These can't be watched until someone enters the date from the contract.</p>${list(undated)}` : ""}
+    ${who.length ? `<h2>Who we're waiting on</h2><ul class="rows">${who.map(([w, l]) => `<li><div class="go"><span class="mono">${l.length} item${l.length > 1 ? "s" : ""}</span><span class="t">${esc(w)}</span><span class="d"></span><span class="s">${esc([...new Set(l.map((x) => x.f.address))].join(" · "))}</span></div></li>`).join("")}</ul>` : ""}`;
+  wire(); $("#new").onclick = startFile;
+}
+function drawFiles() {
+  const rank = { open: 0, closed: 1, dead: 2 }, l = [...S.files.values()].sort((a, b) => rank[a.status] - rank[b.status] || a.closing_on.localeCompare(b.closing_on));
+  $("#view").innerHTML = `<div class="acts"><button class="btn solid" id="new">Start a file</button></div>${l.length ? `<ul class="rows">${l.map((f) => { const r = risk(f); return go(f, SIDE[f.side] || "File", f.address, f.status === "open" ? `closes ${DAY(f.closing_on)}` : f.status === "closed" ? "closed" : "ended", "", f.status !== "open" ? "" : (r.next ? `Next: ${r.next.t}, ${LEFT(r.next.left)}.` : "Every dated step is done.") + (f.owner ? ` ${f.owner}'s file.` : "")); }).join("")}</ul>` : `<p class="blank">No files yet.</p>`}`;
+  wire(); $("#new").onclick = startFile;
+}
+/* The questions nobody thinks to ask until a file goes wrong. */
+const ASK = [
+  ["Your files", [["volume", "How many files are open at once?", "And how many close in a normal month."], ["pays", "Who pays for coordination today?", "The company, each agent, or the client at closing.", ["The company", "Each agent, per file", "Charged at closing", "It varies"]], ["review", "When does the broker review a file?", "Some brokers won't release commission until it's complete.", ["At contract", "Before closing", "Before commission is paid", "At contract and before closing"]]]],
+  ["Who does what", [["broker", "Principal broker", ""], ["approver", "Who approves a message before it goes out?", ""], ["escalate", "Who gets the call when a deadline is about to be missed?", "Name and best way to reach them."], ["clients", "Can the coordinator talk to clients directly?", "", ["Yes", "Only copied on the agent's emails", "No, agents only"]], ["mls", "Who changes the MLS status?", "", ["Each agent", "The office", "The coordinator"]]]],
+  ["What you use now", [["email", "Email", "", ["Google", "Microsoft", "Something else"]], ["files", "Files and signatures", "", ["dotloop", "SkySlope", "Paperless Pipeline", "Something else"]], ["phone", "What do agents call and text from?", "", ["Personal cell", "Business phone system", "Both"]], ["crm", "Where do your contacts live?", "Follow Up Boss, a spreadsheet, or anything else."], ["calendar", "Calendar", "", ["Google", "Microsoft", "Paper or none"]]]],
+];
+function drawSetup() {
+  const v = S.setup || {};
+  $("#view").innerHTML = `<h1>How you work</h1><p class="hint">Every office runs differently. Sable follows how you already do it. Skip anything you're not sure about.</p><form id="setup">${ASK.map(([h, qs]) => `<h2>${h}</h2><div class="two">${qs.map(([k, l, sub, opts]) => `<label>${l}${sub ? `<small>${sub}</small>` : ""}${opts ? `<select name="${k}"><option value="">Choose</option>${opts.map((o) => `<option${v[k] === o ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input name="${k}" maxlength="160" value="${esc(v[k])}">`}</label>`).join("")}</div>`).join("")}
+    <label>What goes wrong most often?<textarea name="notes" rows="4" maxlength="1500">${esc(v.notes)}</textarea></label>
+    <p class="hint">Don't put passwords here. Nothing is connected yet. We'll connect email and files with you on a call, and you'll sign in yourself.</p><div class="acts"><button class="btn solid">Save</button></div><p id="saved" role="status"></p></form>`;
+  $("#setup").onsubmit = async (e) => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = $("button.solid", e.target); b.disabled = true;
+    try { S.setup = DEMO ? d : (await patch({ setup: d })).setup; $("#saved").textContent = DEMO ? "Saved in this sample only." : "Saved."; } catch (x) { $("#saved").textContent = "Didn't save: " + x.message; }
+    b.disabled = false;
+  };
+}
+
+/* ---------- files ---------- */
+let back = null;
+function sheet(html) { if (!document.body.classList.contains("open")) back = document.activeElement; $("#sheet").innerHTML = `<button class="mono close" id="x">Close</button>${html}`; $("#x").onclick = shut; document.body.classList.add("open"); $("#sheet").focus(); $("#sheet").scrollTop = 0; }
+function shut() { document.body.classList.remove("open"); draw(); (back?.isConnected ? back : $(".tab[aria-selected=true]"))?.focus(); }
+$("#veil").onclick = shut; addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("open")) shut(); });
+function startFile() {
+  sheet(`<h1>Start a file</h1><p class="hint">Add the signed contract and Sable fills in the dates for you to check. Or type them in.</p>
+    <div class="acts">${DEMO ? `<button class="btn solid" id="try">Read a sample contract</button>` : `<label class="btn solid" style="margin:0;color:var(--q)">Choose the contract PDF<input type="file" id="pdf" accept="application/pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>`}<button class="btn" id="type">Type it in</button></div>
+    <p class="hint">PDF, up to 3 MB. The contract goes to our AI provider to be read. Sable doesn't keep a copy.</p><p id="st" role="status"></p>`);
+  $("#type").onclick = () => form({});
+  if (DEMO) $("#try").onclick = () => form({}, sampleRead());
+  else $("#pdf").onchange = async (e) => {
+    const f = e.target.files[0], st = $("#st"); if (!f) return;
+    if (f.size > 3e6) { st.textContent = "That PDF is over 3 MB. Send a smaller copy or type the dates in."; return; }
+    st.textContent = "Reading the contract. This can take a minute.";
+    try {
+      const pdf = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(f); });
+      const r = await fetch("/api/sable-desk", { method: "POST", headers: head(), body: JSON.stringify({ read: { pdf } }) }), j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Couldn't read that one. Type the dates in."); form({}, j.found);
+    } catch (x) { if (st.isConnected) st.textContent = x.message; }
+  };
+}
+function form(f, found) {
+  const g = (k) => found ? found[k]?.value : f[k], src = (k) => !found ? "" : found[k]?.value != null ? `<div class="from">${found[k].page ? `Page ${found[k].page}: ` : ""}“${esc(found[k].quote)}”</div>` : `<div class="from late">Not found. Check the contract.</div>`;
+  const I = (k, l, t = "text", x = "") => `<div><label>${l}<input name="${k}" type="${t}" value="${esc(g(k) ?? "")}" ${x}></label>${["owner", "title_email"].includes(k) ? "" : src(k)}</div>`;
+  const sel = (k, l, o, v) => `<label>${l}<select name="${k}" required>${o.map(([a, b]) => `<option value="${a}"${String(v) === a ? " selected" : ""}>${b}</option>`).join("")}</select></label>`;
+  const warn = (h, l) => l?.length ? `<div class="note"><b>${h}</b><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  sheet(`<h1>${f.id ? "Edit file" : found ? "Check what we found" : "New file"}</h1><p class="hint">${found ? "Compare each one with the contract before you save. A wrong date here means a missed deadline later." : "Use the dates in the signed contract."}</p>
+    ${warn("Looks incomplete", found?.missing)}${warn("Read these yourself", found?.unusual)}<form id="ff">${I("address", "Property address", "text", "required maxlength=200")}
+    <div class="two">${sel("side", "Which side are we on?", [["", "Choose"], ["buyer", "Buyer"], ["listing", "Listing"], ["both", "Both"]], f.side || "")}${sel("financed", "How is the buyer paying?", [["", "Choose"], ["true", "Loan"], ["false", "Cash"]], g("financed") ?? "")}</div>
+    <div class="two" style="align-items:start">${I("binding_on", "Binding date", "date", "required")}${I("closing_on", "Closing date", "date", "required")}${I("earnest_on", "Earnest money due", "date")}${I("inspection_on", "Inspection period ends", "date")}${I("resolution_on", "Repair talks end", "date")}${I("price", "Price", "text", "inputmode=decimal")}${I("earnest", "Earnest money", "text", "inputmode=decimal")}${I("title_company", "Title company", "text", "maxlength=120")}${I("title_email", "Title email", "email")}${I("owner", "Agent", "text", "maxlength=60")}</div>
+    ${found ? `<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" required style="width:20px;height:20px;margin:0;flex:none">I checked these against the contract.</label>` : ""}<div class="acts"><button class="btn solid">${f.id ? "Save" : "Open the file"}</button></div><p id="fe" class="late" role="alert"></p></form>`);
+  $("#ff").onsubmit = async (e) => {
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); v.financed = v.financed === "true"; if (f.id) v.id = f.id;
+    const b = $("button.solid", e.target); b.disabled = true; try { openFile((await save(v)).id); } catch (x) { $("#fe").textContent = x.message; b.disabled = false; }
+  };
+}
+const head = () => ({ "content-type": "application/json", authorization: "Bearer " + session?.token });
+async function patch(b) { const r = await fetch("/api/sable-desk", { method: "PATCH", headers: head(), body: JSON.stringify(b) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Try again."); return j; }
+async function save(v) {
+  if (DEMO) {
+    if (v.closing_on && v.binding_on && v.closing_on < v.binding_on) throw new Error("Closing is before the binding date.");
+    const old = S.files.get(v.id) || { id: ++demoId, status: "open", items: {} }, { step, id, ...rest } = v, n = { ...old, ...rest };
+    if (step) { const it = { ...(old.items[step.k] || {}), ...step }; if ("done" in step) it.done = step.done ? new Date().toISOString() : null; n.items = { ...old.items, [step.k]: it }; }
+    S.files.set(n.id, n); return n;
+  }
+  const j = await patch({ file: v }); S.files.set(j.file.id, j.file); return j.file;
+}
+function openFile(id) {
+  const f = S.files.get(id); if (!f) return; const all = steps(f), list = [...all.filter((s) => !s.done).sort((a, b) => (a.due || "9").localeCompare(b.due || "9")), ...all.filter((s) => s.done)];
+  sheet(`<h1>${esc(f.address)}</h1><p>${SIDE[f.side] || ""}, ${f.financed === false ? "cash" : "loan"}. Closes ${DAY(f.closing_on)}.${f.price ? ` ${USD(f.price)}.` : ""}${f.earnest ? ` ${USD(f.earnest)} earnest money.` : ""}${f.owner ? ` ${esc(f.owner)}'s file.` : ""}</p>
+    <h2>${all.filter((s) => s.done).length} of ${all.length} done</h2><p class="hint">The contract controls. Change any date that's different.</p><p id="se" class="late" role="alert"></p>
+    <ul class="steps">${list.map((s) => `<li class="${s.done ? "done" : ""}" data-k="${s.k}"><button class="box" aria-pressed="${!!s.done}" aria-label="${s.done ? "Reopen" : "Mark done"}: ${esc(s.t)}">${s.done ? "✓" : ""}</button><div><span class="t">${esc(s.t)}</span>${s.done ? `<div class="meta">Done ${DAY(today(new Date(s.done)))}</div>` : `<div class="meta"><input type="date" value="${s.due || ""}" aria-label="Due date: ${esc(s.t)}"><input value="${esc(s.who)}" maxlength="60" aria-label="Waiting on: ${esc(s.t)}"><span class="${s.left == null ? "late" : s.state}">${LEFT(s.left)}</span><button class="ask">Draft message</button></div>${s.agent ? `<p class="hint">The agent and client decide this one. Sable only watches the date.</p>` : ""}<div class="msg" hidden></div>`}</div></li>`).join("")}</ul>
+    <p class="hint">Wire details: call a number you already had. Never trust one from an email.</p><div class="acts"><button class="btn" id="ed">Edit details</button>${f.status === "open" ? `<button class="btn" data-st="closed">Mark closed</button><button class="btn" data-st="dead">Contract ended</button>` : `<button class="btn" data-st="open">Reopen</button>`}</div>`);
+  const put = async (v) => { const y = $("#sheet").scrollTop; try { await save({ id, ...v }); openFile(id); $("#sheet").scrollTop = y; } catch (x) { $("#se").textContent = "Didn't save: " + x.message; $("#se").scrollIntoView({ block: "center" }); } };
+  $(".steps").onclick = (e) => {
+    const li = e.target.closest("li"), s = li && list.find((x) => x.k === li.dataset.k); if (!s) return;
+    if (e.target.closest(".box")) return put({ step: { k: s.k, done: !s.done } });
+    if (e.target.closest(".ask")) { const m = chase(f, s), b = $(".msg", li); b.hidden = !b.hidden; if (b.hidden) return;
+      b.innerHTML = `<textarea rows="7" aria-label="Draft message">${esc(m.body)}</textarea><div class="acts" style="margin:10px 0 0"><button class="btn cp">Copy</button></div><p class="hint">Read it before you send it. Sable doesn't send these.</p>`;
+      $(".cp", b).onclick = async (ev) => { try { await navigator.clipboard.writeText($("textarea", b).value); ev.target.textContent = "Copied"; } catch { $("textarea", b).select(); } }; }
+  };
+  $(".steps").onchange = (e) => { const li = e.target.closest("li"); if (li && e.target.tagName === "INPUT") put({ step: { k: li.dataset.k, [e.target.type === "date" ? "due" : "waiting"]: e.target.value } }); };
+  $("#ed").onclick = () => form(f); document.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => put({ status: b.dataset.st }));
+}
+
+/* ---------- getting in ---------- */
+function gate(msg = "") {
+  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:32px">sable</div><p style="margin:14px 0 0;color:var(--ink)">${esc(CO.name)}</p>
+    <form id="g"><input id="code" inputmode="numeric" autocomplete="off" placeholder="Access code" aria-label="Access code" required><button class="btn solid">Enter</button></form><p id="m" role="status">${esc(msg)}</p>
+    <p style="margin-top:26px"><a href="${esc(CO.path)}?sample">See it with sample files</a></p><p class="hint">This page was prepared by Sable for ${esc(CO.name)}. Questions: <a href="mailto:team@sable.estate">team@sable.estate</a></p></div>`;
+  $("#g").onsubmit = async (e) => {
+    e.preventDefault(); const b = $("button", e.target); b.disabled = true; $("#m").textContent = "";
+    try {
+      const r = await fetch("/api/sable-desk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: $("#code").value.trim(), slug: CO.slug }) }), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "That code didn't work."); try { sessionStorage.setItem("sable_desk_session", JSON.stringify(d)); } catch {} await enter(d);
+    } catch (x) { if ($("#m")) $("#m").textContent = x.message; b.disabled = false; }
+  };
+}
+async function enter(c) {
+  session = c; const cfg = await (await fetch("/api/sable-desk")).json(), SB = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm");
+  supa = SB.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { accessToken: async () => c.token });
+  const pull = async () => {
+    const [a, b] = await Promise.all([supa.from("engine_files").select("*").order("closing_on", { ascending: false }).limit(500), supa.from("engine_clients").select("setup")]);
+    if (a.error) throw new Error("Couldn't load your files. Refresh to try again."); S.files = new Map(a.data.map((f) => [f.id, f])); S.setup = b.data?.[0]?.setup || {};
+  };
+  await pull(); if (!Object.keys(S.setup).length && !S.files.size) S.tab = "setup"; shell();
+  supa.channel("home").on("postgres_changes", { event: "*", schema: "public", table: "engine_files" }, (p) => { if (p.new?.id) { S.files.set(p.new.id, p.new); if (S.tab !== "setup" && !document.body.classList.contains("open")) draw(); } }).subscribe();
+  const tick = () => { if (Date.now() > c.expires) { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); } }; setInterval(tick, 30000); addEventListener("focus", tick);
+}
+/* ---------- sample ---------- */
+function sampleRead() {
+  const t = today(), q = (value, page, quote) => ({ value, page, quote }), n = { value: null, page: null, quote: null };
+  return { address: q("305 Placeholder Ln, Nashville", 1, "located at 305 Placeholder Ln, Nashville"), binding_on: q(t, 9, "Binding Agreement Date"), closing_on: q(addDays(t, 35), 3, "shall be closed on or before"), earnest_on: q(addDays(t, 3), 2, "within 3 days after the Binding Agreement Date"), inspection_on: q(addDays(t, 10), 5, "within 10 days after the Binding Agreement Date"), resolution_on: n, price: q(415000, 1, "purchase price of $415,000"), earnest: q(5000, 2, "Earnest Money of $5,000"), financed: q(true, 1, "conventional loan"), title_company: q("Sample Title", 3, "closing agency for Buyer"), missing: ["Page 7 has no seller initials."], unusual: ["Special stipulations: seller keeps the washer and dryer."] };
+}
+function demo() {
+  const t = today(), ok = (n) => ({ done: new Date(Date.now() - n * 864e5).toISOString() }), did = (l) => Object.fromEntries(l.map((k, i) => [k, ok(i + 1)]));
+  S.files = new Map([
+    { id: 1, address: "1420 Sample St, Nashville", side: "buyer", financed: true, binding_on: addDays(t, -15), earnest_on: addDays(t, -12), inspection_on: addDays(t, -5), resolution_on: addDays(t, 1), closing_on: addDays(t, 20), price: 389000, earnest: 4000, title_company: "Sample Title", owner: "Dana", items: did(["contract", "disclosures", "title_open", "wire_warn", "broker_review", "earnest_ok", "loan_app", "insp_booked", "inspection"]) },
+    { id: 2, address: "88 Example Ave, Hermitage", side: "listing", financed: true, binding_on: addDays(t, -31), earnest_on: addDays(t, -28), inspection_on: addDays(t, -20), resolution_on: addDays(t, -15), closing_on: addDays(t, 5), price: 312000, earnest: 3000, title_company: "Sample Title", owner: "Lee", items: did(["contract", "disclosures", "title_open", "wire_warn", "mls_pending", "broker_review", "earnest_ok", "loan_app", "inspection", "loan_notice", "resolution", "appraisal", "commitment"]) },
+    { id: 3, address: "7 Placeholder Ct, Madison", side: "both", financed: false, binding_on: addDays(t, -1), closing_on: addDays(t, 24), earnest_on: addDays(t, 2), price: 240000, earnest: 2500, owner: "Dana", items: did(["contract"]) },
+  ].map((f) => [f.id, { status: "open", ...f }])); shell();
+}
+if (DEMO) demo(); else {
+  let c = null; try { c = JSON.parse(sessionStorage.getItem("sable_desk_session") || "null"); } catch {}
+  c && c.expires > Date.now() + 60000 && homeOf(c.client?.slug)?.path === CO.path ? enter(c).catch((e) => gate(e.message)) : gate();
+}
+</script>
+</body>
+</html>
