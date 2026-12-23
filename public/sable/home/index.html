@@ -56,6 +56,7 @@ import { steps, risk, chase, intro, update, ics, trail, today, addDays } from "/
 import { plan, planAll, WIRE } from "/sable/desk/coordinator.js";
 import { atPath, homeOf } from "/sable/home/companies.js";
 import { people } from "/sable/desk/people.js";
+import { example } from "/sable/desk/example.js";
 const Q = new URLSearchParams(location.search), CO = atPath(location.pathname) || { name: "Your company", slug: "", path: location.pathname };
 const DEMO = Q.has("sample") || !CO.slug, $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -70,7 +71,7 @@ document.title = `${CO.name || "Closings"} · sable`;
 /* ---------- screens ---------- */
 function shell() {
   $("#app").innerHTML = `${DEMO ? `<div class="banner">Sample files. Nothing here is real. ${CO.slug ? `<button id="leave">Leave the sample</button>` : `<a href="mailto:team@sable.estate?subject=Sable%20for%20our%20office" style="color:inherit">Want this for your office?</a>`}</div>` : ""}
-  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(NAME())}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div>${CO.closings && !DEMO ? `<nav class="swap mono" aria-label="Your desk"><a href="${CO.path}">Lead gen</a><a href="${CO.closings}" aria-current="page">Coordinator</a></nav>` : ""}</header>
+  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(NAME())}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div>${CO.closings ? `<nav class="swap mono" aria-label="Your desk"><a href="${CO.path}${DEMO ? "?demo" : ""}">Lead gen</a><a href="${CO.closings}${DEMO ? "?sample" : ""}" aria-current="page">Coordinator</a></nav>` : ""}</header>
   <main><nav class="tabs" role="tablist">${[["today", "Today"], ["files", "Files"], ["setup", "How you work"]].map(([k, l]) => `<button class="tab" role="tab" data-k="${k}">${l}</button>`).join("")}</nav><section id="view"></section></main>`;
   $(".tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
   $("#leave")?.addEventListener("click", () => location.href = HERE);
@@ -92,7 +93,7 @@ function drawToday() {
   const seen = {}; for (const f of fs) (seen[f.address.toLowerCase().replace(/[^a-z0-9]/g, "")] ||= []).push(f);
   const twice = Object.values(seen).filter((l) => l.length > 1);
   const list = (rows) => `<ul class="rows">${rows.map(({ f, s }) => go(f, s.agent ? "Agent decides" : s.state === "late" ? "Overdue" : "Coming up", s.t, LEFT(s.left), s.state, `${f.address}. Waiting on ${s.who}.${f.owner ? ` ${f.owner}'s file.` : ""}`)).join("")}</ul>`;
-  $("#view").innerHTML = `<div class="stats"><div class="stat${late.length ? " bad" : ""}"><b>${late.length}</b><span class="mono">Overdue</span></div><div class="stat"><b>${act.length - late.length}</b><span class="mono">Due in 2 days</span></div><div class="stat"><b>${BUYS ? USD(fs.reduce((n, f) => n + risk(f).out, 0)) : fs.filter((f) => f.closing_on >= today() && f.closing_on <= addDays(today(), 7)).length}</b><span class="mono">${BUYS ? "Earnest money out" : "Closing this week"}</span></div></div>
+  $("#view").innerHTML = `${DEMO || !S.files.size ? `<div id="ex"></div>` : ""}<div class="stats"><div class="stat${late.length ? " bad" : ""}"><b>${late.length}</b><span class="mono">Overdue</span></div><div class="stat"><b>${act.length - late.length}</b><span class="mono">Due in 2 days</span></div><div class="stat"><b>${BUYS ? USD(fs.reduce((n, f) => n + risk(f).out, 0)) : fs.filter((f) => f.closing_on >= today() && f.closing_on <= addDays(today(), 7)).length}</b><span class="mono">${BUYS ? "Earnest money out" : "Closing this week"}</span></div></div>
     ${fs.filter((f) => f.items?._check).map((f) => `<div class="note"><b>Check the dates on ${esc(f.address)}.</b> An assistant opened this file. Nothing goes out on it until a person checks. <button class="ask" data-file="${f.id}">Open it</button></div>`).join("")}
     ${twice.map((l) => `<div class="note"><b>Same address on ${l.length} open files:</b> ${esc(l[0].address)}. Check that this isn't a duplicate.</div>`).join("")}
     <h2>Ready to send</h2><p class="hint">Sable wrote these from your open files. Read each one, send it from your own email, then tap Sent. It follows up if nobody answers.</p><div id="jobs"></div>
@@ -100,6 +101,7 @@ function drawToday() {
     <h2 style="margin-top:0">Needs someone</h2>${act.length ? list(act) : `<p class="blank">${fs.length ? "Nothing is due in the next two days." : "No open files yet. Start one from a signed contract."}</p>`}
     ${undated.length ? `<h2>Missing a date</h2><p class="hint">These can't be watched until someone enters the date from the contract.</p>${list(undated)}` : ""}
     ${who.length ? `<h2>Who we're waiting on</h2><ul class="rows">${who.map(([w, l]) => `<li><div class="go"><span class="mono">${l.length} item${l.length > 1 ? "s" : ""}</span><span class="t">${esc(w)}</span><span class="d"></span><span class="s">${esc([...new Set(l.map((x) => x.f.address))].join(" · "))}</span></div></li>`).join("")}</ul>` : ""}`;
+  if ($("#ex")) example($("#ex"), BUYS ? "purchases" : "brokerage");
   wire(); $("#new").onclick = startFile; jobs($("#jobs"), planAll(fs, S.setup), drawToday);
 }
 /* The bot's messages. Nothing here sends by itself. */
@@ -264,7 +266,7 @@ async function enter(c) {
     const [a, b] = await Promise.all([supa.from("engine_files").select("*").order("closing_on", { ascending: false }).limit(500), supa.from("engine_clients").select("setup")]);
     if (a.error) throw new Error("Couldn't load your files. Refresh to try again."); S.files = new Map(a.data.map((f) => [f.id, f])); S.setup = b.data?.[0]?.setup || {};
   };
-  await pull(); if (!Object.keys(S.setup).length && !S.files.size) S.tab = "setup"; shell();
+  await pull(); shell();
   if (/^#f\d+$/.test(location.hash)) openFile(+location.hash.slice(2)); // from the morning email
   supa.channel("home").on("postgres_changes", { event: "*", schema: "public", table: "engine_files" }, (p) => { if (p.new?.id) { S.files.set(p.new.id, p.new); if (S.tab !== "setup" && !document.body.classList.contains("open")) draw(); } }).subscribe();
   const tick = () => { if (Date.now() > c.expires) { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); } }; setInterval(tick, 30000); addEventListener("focus", tick);

@@ -117,6 +117,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 import { steps, risk, chase, trail, today, addDays } from "/sable/desk/closings.js";
 import { homeOf, atPath } from "/sable/home/companies.js";
 import { people } from "/sable/desk/people.js";
+import { example } from "/sable/desk/example.js";
 let CFG = window.SABLE || {};
 if (!CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl)) {
   try { const r = await fetch("/api/sable-desk"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch {}
@@ -125,7 +126,7 @@ const READY = !!CFG.supabaseUrl && !/YOUR-PROJECT/.test(CFG.supabaseUrl);
 const DEMO = new URLSearchParams(location.search).has("demo");
 const SB = DEMO || !READY ? null : await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm");
 let supa = SB ? SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
-const coord = () => codeSession && homeOf(codeSession.client.slug)?.closings; // a company with both sides
+const coord = () => (codeSession ? homeOf(codeSession.client.slug) : DEMO && atPath(location.pathname))?.closings; // a company with both sides
 let codeSession = null; // { token, client, expires } when a member got in with their access code
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -157,11 +158,12 @@ function shell(clientName) {
     <span class="logo">sable</span><span class="mono who">${esc(clientName || "desk")}</span>
     <span class="live mono" id="live"><span class="dot"></span><span id="livet">connecting</span></span>
     ${DEMO || !READY || codeSession ? `<button class="mono" id="out">Lock</button>` : `<button class="mono" id="out">Sign out</button>`}
-  </div>${coord() ? `<nav class="swap mono" aria-label="Your desk"><a href="${homeOf(S.clients[0].slug).path}" aria-current="page">Lead gen</a><a href="${coord()}">Coordinator</a></nav>` : ""}</header>
+  </div>${coord() ? `<nav class="swap mono" aria-label="Your desk"><a href="${DEMO ? "?demo" : homeOf(S.clients[0].slug).path}" aria-current="page">Lead gen</a><a href="${coord()}${DEMO ? "?sample" : ""}">Coordinator</a></nav>` : ""}</header>
   <main>
+    <div id="ex"></div>
     <section class="stats" id="stats"></section>
-    ${S.team || codeSession ? `<details class="team"${S.team && innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team ? "Forward a deal" : "Score an email"}</summary>
-      <textarea id="fwd" placeholder="${S.team ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler. It gets graded against your box and shows up below."}"></textarea>
+    ${S.team || codeSession ? `<details class="team"${S.team && !DEMO && innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team && !DEMO ? "Forward a deal" : "Score an email"}</summary>
+      <textarea id="fwd" placeholder="${S.team && !DEMO ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler. It gets graded against your box and shows up below."}"></textarea>
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
       <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button></div><p id="fwdm" role="status"></p></details>` : ""}
     ${codeSession && !codeSession.person ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
@@ -197,6 +199,9 @@ function draw() {
   }).join("");
   $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
 
+  // The example stays up until something real fits. A redraw leaves it running.
+  const ex = $("#ex"), need = !S.team || DEMO ? DEMO || (S.ready && !all.some((d) => inTab(d, "all"))) : false;
+  if (need && !ex.firstChild) example(ex, "deals"); else if (!need) ex.innerHTML = "";
   if (S.tab === "closings" && S.files) return drawClosings();
   if (S.tab === "score") return drawScore();
   const list = all.filter((d) => inTab(d, S.tab));
@@ -447,7 +452,7 @@ async function pull() {
   (rows || []).forEach((d) => S.deals.set(d.id, d));
   const { data: files, error } = await supa.from("engine_files").select("*").order("closing_on", { ascending: false }).limit(500);
   if (!error) S.files = new Map((files || []).map((f) => [f.id, f]));
-  S.score = null; draw();
+  S.score = null; S.ready = true; draw();
 }
 async function load() {
   await pull();
@@ -487,10 +492,10 @@ function teamGate() {
 /* ---------- sample feed (no Supabase yet) ---------- */
 const SAMPLE = [
   { bucket: "buy", headline: "3/2 brick ranch, East Nashville, $46K spread", reason: "Built 1962, out of flood, comps tight within 0.4 mi. Every rule green at asking.", asking: 289000, mao: 335000, arv: 465000, repairs: 52000, spread: 46000, year_built: 1962, beds: 3, baths: 2, sqft: 1420, flags: ["1950+", "No flood zone", "Full gut not needed"], confidence: "high", source: "email", m: 3 },
-  { bucket: "negotiate", headline: "4/2 split-level, Hermitage, $18K over", reason: "Fits the box. Works at $312K, asking $330K.", asking: 330000, mao: 312000, arv: 440000, repairs: 40000, spread: -18000, target_price: 312000, year_built: 1978, beds: 4, baths: 2, sqft: 1890, flags: ["Roof 20+ yrs"], confidence: "medium", source: "reddit", m: 11 },
+  { bucket: "negotiate", headline: "4/2 split-level, Hermitage, $18K over", reason: "Fits the box. Works at $312K, asking $330K.", asking: 330000, mao: 312000, arv: 440000, repairs: 40000, spread: -18000, target_price: 312000, year_built: 1978, beds: 4, baths: 2, sqft: 1890, flags: ["Roof 20+ yrs"], confidence: "medium", source: "email", m: 11 },
   { bucket: "inquire", headline: "Duplex lot, Antioch, numbers missing", reason: "No contract price or assignment fee in the post. Spread looks fat.", asking: 199000, arv: 360000, flags: ["Assignment fee unknown"], questions: ["What's your contract price?", "Assignment fee?", "Occupied or vacant?"], confidence: "low", source: "forward", m: 26 },
   { bucket: "nuance", headline: "1938 bungalow on 0.6 ac, Sylvan Park", reason: "Pre-1950 breaks the flip box, but the lot pencils as a builder teardown.", asking: 410000, arv: 520000, flags: ["Pre-1950", "Builder lot angle"], confidence: "medium", source: "email", m: 48 },
-  { bucket: "pass", headline: "2/1 in AE flood zone, Bordeaux", reason: "AE flood zone and a rail line behind the lot.", asking: 175000, arv: 250000, flags: ["AE flood", "Railroad"], confidence: "high", source: "rss", m: 63 },
+  { bucket: "pass", headline: "2/1 in AE flood zone, Bordeaux", reason: "AE flood zone and a rail line behind the lot.", asking: 175000, arv: 250000, flags: ["AE flood", "Railroad"], confidence: "high", source: "email", m: 63 },
 ];
 let demoId = 100;
 function demoRow(s, minsAgo) {
@@ -523,7 +528,7 @@ function codeGate(onCode, teamLink) {
     <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="one-time-code" placeholder="Access code" aria-label="Access code">
     <button class="btn solid" id="enter">Enter</button>
     <p class="mono" id="msg" style="margin-top:16px"></p>
-    <p style="margin-top:30px;font-size:14px">Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a>${teamLink ? ` · <button id="team" style="text-decoration:underline">Team sign-in</button>` : ""}</p></div>`;
+    <p style="margin-top:30px;font-size:14px">${atPath(location.pathname)?.closings ? `<a href="?demo" style="color:var(--ink)">See an example</a> · ` : ""}Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a>${teamLink ? ` · <button id="team" style="text-decoration:underline">Team sign-in</button>` : ""}</p></div>`;
   const go = async () => {
     const btn = $("#enter"); btn.disabled = true; $("#msg").textContent = "";
     const err = await onCode($("#code").value.trim());
