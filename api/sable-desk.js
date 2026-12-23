@@ -8,7 +8,7 @@
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
 import { saveFile, saveSetup } from "./_files.js";
-import { readContract } from "./_reader.js";
+import { readContract, readReply } from "./_reader.js";
 import { findPerson, savePeople, stillActive } from "./_people.js";
 
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
@@ -23,7 +23,7 @@ export async function POST(request) {
   let body = {}; try { body = (await request.json()) || {}; } catch {}
   if (body.read) { // a signed contract to read: signed-in people only, nothing is saved
     if (!(await who(request))) return json(401, { error: "Sign in again." });
-    return readContract(body.read);
+    return body.read.reply != null ? readReply(body.read) : readContract(body.read);
   }
   const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
   const since = new Date(Date.now() - 3600e3).toISOString();

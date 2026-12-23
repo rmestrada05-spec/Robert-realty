@@ -43,6 +43,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 .from{font-size:13px;margin-top:5px;padding-left:10px;border-left:2px solid var(--gold)}.note{border:1px solid var(--gold);padding:12px 14px;margin-top:18px;font-size:14px}.note ul{margin:6px 0 0;padding-left:18px}
 .gate{max-width:390px;margin:0 auto;text-align:center;padding:13vh 16px 40px}.stem{display:block;width:1.5px;height:44px;background:var(--ink);margin:0 auto 24px}.gate .btn{width:100%;text-align:center;margin-top:10px}.gate input{text-align:center;margin-top:24px}
 .swap{max-width:880px;margin:0 auto;padding:0 16px 12px;display:flex;gap:22px}.swap a{text-decoration:none;padding:4px 0;border-bottom:1.5px solid transparent;color:var(--muted)}.swap a[aria-current]{color:var(--ink);border-color:var(--ink)}
+.job{border:1px solid var(--hair);background:var(--card);padding:14px 16px;margin-top:10px}.job.hot{border-color:var(--red)}.job summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr auto;gap:2px 14px}.job summary::-webkit-details-marker{display:none}.job summary .s{grid-column:1/3}.job[open] summary{margin-bottom:6px}
 .person{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:1px solid var(--hair);font-size:14px;align-items:baseline}.person .t{flex:1 1 140px}.addp{display:flex;gap:10px;margin-top:14px}.addp input{margin:0;flex:1;min-width:0}.addp .btn{white-space:nowrap}
 @media(max-width:620px){.two{grid-template-columns:1fr}.go{grid-template-columns:1fr auto}.go .mono{grid-column:1/3}.s{grid-column:1/3}.stat b{font-size:27px}.stat .mono{font-size:9.5px;letter-spacing:.08em}.sheet{padding:18px 16px 70px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -52,10 +53,11 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 <div id="app"></div><div class="veil" id="veil"></div><aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Closing file" tabindex="-1"></aside>
 <script type="module">
 import { steps, risk, chase, intro, update, ics, trail, today, addDays } from "/sable/desk/closings.js";
+import { plan, planAll, WIRE } from "/sable/desk/coordinator.js";
 import { atPath, homeOf } from "/sable/home/companies.js";
 import { people } from "/sable/desk/people.js";
 const Q = new URLSearchParams(location.search), CO = atPath(location.pathname) || { name: "Your company", slug: "", path: location.pathname };
-const DEMO = Q.has("sample"), $ = (s, el = document) => el.querySelector(s);
+const DEMO = Q.has("sample") || !CO.slug, $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const USD = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US"), DAY = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "no date";
 const LEFT = (n) => n == null ? "needs a date" : n < 0 ? `${-n} day${n === -1 ? "" : "s"} late` : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
@@ -67,7 +69,7 @@ document.title = `${CO.name || "Closings"} · sable`;
 
 /* ---------- screens ---------- */
 function shell() {
-  $("#app").innerHTML = `${DEMO ? `<div class="banner">Sample files. Nothing here is real. <button id="leave">Leave the sample</button></div>` : ""}
+  $("#app").innerHTML = `${DEMO ? `<div class="banner">Sample files. Nothing here is real. ${CO.slug ? `<button id="leave">Leave the sample</button>` : `<a href="mailto:team@sable.estate?subject=Sable%20for%20our%20office" style="color:inherit">Want this for your office?</a>`}</div>` : ""}
   <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(NAME())}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div>${CO.closings && !DEMO ? `<nav class="swap mono" aria-label="Your desk"><a href="${CO.path}">Lead gen</a><a href="${CO.closings}" aria-current="page">Coordinator</a></nav>` : ""}</header>
   <main><nav class="tabs" role="tablist">${[["today", "Today"], ["files", "Files"], ["setup", "How you work"]].map(([k, l]) => `<button class="tab" role="tab" data-k="${k}">${l}</button>`).join("")}</nav><section id="view"></section></main>`;
   $(".tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
@@ -92,11 +94,27 @@ function drawToday() {
   const list = (rows) => `<ul class="rows">${rows.map(({ f, s }) => go(f, s.agent ? "Agent decides" : s.state === "late" ? "Overdue" : "Coming up", s.t, LEFT(s.left), s.state, `${f.address}. Waiting on ${s.who}.${f.owner ? ` ${f.owner}'s file.` : ""}`)).join("")}</ul>`;
   $("#view").innerHTML = `<div class="stats"><div class="stat${late.length ? " bad" : ""}"><b>${late.length}</b><span class="mono">Overdue</span></div><div class="stat"><b>${act.length - late.length}</b><span class="mono">Due in 2 days</span></div><div class="stat"><b>${BUYS ? USD(fs.reduce((n, f) => n + risk(f).out, 0)) : fs.filter((f) => f.closing_on >= today() && f.closing_on <= addDays(today(), 7)).length}</b><span class="mono">${BUYS ? "Earnest money out" : "Closing this week"}</span></div></div>
     ${twice.map((l) => `<div class="note"><b>Same address on ${l.length} open files:</b> ${esc(l[0].address)}. Check that this isn't a duplicate.</div>`).join("")}
+    <h2>Ready to send</h2><p class="hint">Sable wrote these from your open files. Read each one, send it from your own email, then tap Sent. It follows up if nobody answers.</p><div id="jobs"></div>
     <div class="acts"><button class="btn solid" id="new">Start a file</button></div>
     <h2 style="margin-top:0">Needs someone</h2>${act.length ? list(act) : `<p class="blank">${fs.length ? "Nothing is due in the next two days." : "No open files yet. Start one from a signed contract."}</p>`}
     ${undated.length ? `<h2>Missing a date</h2><p class="hint">These can't be watched until someone enters the date from the contract.</p>${list(undated)}` : ""}
     ${who.length ? `<h2>Who we're waiting on</h2><ul class="rows">${who.map(([w, l]) => `<li><div class="go"><span class="mono">${l.length} item${l.length > 1 ? "s" : ""}</span><span class="t">${esc(w)}</span><span class="d"></span><span class="s">${esc([...new Set(l.map((x) => x.f.address))].join(" · "))}</span></div></li>`).join("")}</ul>` : ""}`;
-  wire(); $("#new").onclick = startFile;
+  wire(); $("#new").onclick = startFile; jobs($("#jobs"), planAll(fs, S.setup), drawToday);
+}
+/* The bot's messages. Nothing here sends by itself. */
+function jobs(el, list, again) {
+  el.innerHTML = list.length ? list.map((m, i) => `<details class="job${m.rank <= 0 ? " hot" : ""}" data-i="${i}"><summary><span class="t">${esc(m.who)}</span><span class="mono">${m.call ? "Call" : m.kind === "intro" ? "New file" : m.kind === "update" ? "Weekly" : m.tries ? "Follow up" : "Ask"}</span><span class="s">${esc(m.address)}. ${esc(m.why)}</span></summary>
+    ${m.call ? `<div class="note" style="margin-top:8px"><b>Pick up the phone.</b> ${m.tries} messages and no answer logged. You can still send this one after.</div>` : ""}
+    ${m.to.length ? "" : `<div class="note" style="margin-top:8px">No email on file for ${esc(m.who)}. <button class="ask" data-fix>Add it</button></div>`}
+    <label>To<input class="to" value="${esc(m.to.join(", "))}" placeholder="name@company.com"></label><label>Subject<input class="su" value="${esc(m.subject)}"></label><label>Message<textarea rows="${Math.min(18, m.body.split("\n").length + 3)}">${esc(m.body)}</textarea></label>
+    <div class="acts" style="margin:12px 0 0"><button class="btn solid ml">Open in email</button><button class="btn cp">Copy</button><button class="btn" data-sent>Sent</button><button class="btn" data-skip>Not today</button></div><p class="late" role="alert"></p></details>`).join("") : `<p class="blank">Nothing to send right now. Messages show up here when someone owes you something.</p>`;
+  el.querySelectorAll(".job").forEach((d) => {
+    const m = list[+d.dataset.i], q = (v) => encodeURIComponent(v); copy(d);
+    $(".ml", d).onclick = () => location.href = `mailto:${$(".to", d).value.split(/[,;\s]+/).filter(Boolean).map(q).join(",")}?subject=${q($(".su", d).value)}&body=${q($("textarea", d).value)}`;
+    $("[data-fix]", d)?.addEventListener("click", () => form(S.files.get(m.file)));
+    const log = async (skip) => { d.querySelectorAll("button").forEach((b) => b.disabled = true); try { await save({ id: m.file, sent: { id: m.id, keys: m.keys, who: m.who, ...(skip ? { skip: true } : {}) } }); again(); } catch (x) { $(".late[role]", d).textContent = "Didn't save: " + x.message; d.querySelectorAll("button").forEach((b) => b.disabled = false); } };
+    $("[data-sent]", d).onclick = () => log(false); $("[data-skip]", d).onclick = () => log(true);
+  });
 }
 function drawFiles() {
   const rank = { open: 0, closed: 1, dead: 2 }, l = [...S.files.values()].sort((a, b) => rank[a.status] - rank[b.status] || a.closing_on.localeCompare(b.closing_on));
@@ -149,6 +167,23 @@ function startFile() {
     } catch (x) { if (st.isConnected) st.textContent = x.message; }
   };
 }
+/* Paste what they wrote back. It proposes, a person ticks, then it saves. */
+function reply(f, open, box, put) {
+  box.hidden = false; box.innerHTML = `<label>Paste the reply<textarea rows="6" id="rt" placeholder="Paste the email or text they sent back.">${DEMO ? "Hi Dana, commitment is attached and the file is open. Appraisal is scheduled, should have it back by Friday. Can you send me the HOA contact?" : ""}</textarea></label><div class="acts" style="margin:10px 0 0"><button class="btn solid" id="rg">Read it</button></div><div id="ro" role="status"></div>`;
+  $("#rg").onclick = async () => {
+    const text = $("#rt").value, o = $("#ro"), b = $("#rg"), warn = `<div class="note" style="border-color:var(--red)"><b class="late">This mentions money or bank details.</b> Don't act on it. Call them on a number you already had.</div>`;
+    b.disabled = true; o.innerHTML = `<p class="hint">Reading</p>`;
+    try {
+      let d;
+      if (DEMO) { await new Promise((r) => setTimeout(r, 500)); const has = (k) => open.some((s) => s.k === k); d = { wire: WIRE.test(text), settled: [["commitment", "commitment is attached"], ["title_open", "the file is open"]].filter(([k, q]) => has(k) && text.includes(q)).map(([k, quote]) => ({ k, quote })), moved: [], needs: /HOA/.test(text) ? ["They want the HOA contact."] : [] }; }
+      else { const r = await fetch("/api/sable-desk", { method: "POST", headers: head(), body: JSON.stringify({ read: { reply: text, steps: open.map(({ k, t }) => ({ k, t })) } }) }); d = await r.json().catch(() => ({})); if (!r.ok) { o.innerHTML = `${d.wire || WIRE.test(text) ? warn : ""}<p class="late">${esc(d.error || "Try again.")}</p>`; b.disabled = false; return; } }
+      const name = Object.fromEntries(open.map((s) => [s.k, s.t])), rows = [...d.settled.map((x) => ({ ...x, l: `Done: ${name[x.k]}`, v: { k: x.k, done: true } })), ...d.moved.map((x) => ({ ...x, l: `New date, ${DAY(x.due)}: ${name[x.k]}`, v: { k: x.k, due: x.due } }))];
+      o.innerHTML = `${d.wire ? warn : ""}${rows.length ? `<p class="hint">Untick anything that's wrong.</p>${rows.map((x, i) => `<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-r="${i}" checked style="width:20px;height:20px;margin:0;flex:none"><span>${esc(x.l)}<span class="from" style="display:block">“${esc(x.quote)}”</span></span></label>`).join("")}<div class="acts" style="margin:14px 0 0"><button class="btn solid" id="ra">Save these</button></div>` : `<p class="hint">Nothing in there finishes a step.</p>`}${d.needs?.length ? `<div class="note"><b>Needs you</b><ul>${d.needs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}`;
+      if ($("#ra")) $("#ra").onclick = () => { const v = [...o.querySelectorAll("[data-r]")].filter((c) => c.checked).map((c) => rows[+c.dataset.r].v); if (v.length) put({ steps: v }); };
+    } catch { o.innerHTML = `<p class="late">Couldn't read it. Try again.</p>`; }
+    b.disabled = false;
+  };
+}
 function form(f, found) {
   const g = (k) => found ? found[k]?.value : f[k], src = (k) => !found ? "" : found[k]?.value != null ? `<div class="from">${found[k].page ? `Page ${found[k].page}: ` : ""}“${esc(found[k].quote)}”</div>` : `<div class="from late">Not found. Check the contract.</div>`;
   const I = (k, l, t = "text", x = "") => `<div><label>${l}<input name="${k}" type="${t}" value="${esc(g(k) ?? "")}" ${x}></label>${["owner", "title_email"].includes(k) ? "" : src(k)}</div>`;
@@ -158,11 +193,11 @@ function form(f, found) {
   sheet(`<h1>${f.id ? "Edit file" : found ? "Check what we found" : "New file"}</h1><p class="hint">${found ? "Compare each one with the contract before you save. A wrong date here means a missed deadline later." : "Use the dates in the signed contract."}</p>
     ${warn("Looks incomplete", found?.missing)}${warn("Read these yourself", found?.unusual)}<form id="ff">${I("address", "Property address", "text", "required maxlength=200")}
     ${BUYS ? "" : `<div class="two">${sel("side", "Which side are we on?", [["", "Choose"], ["buyer", "Buyer"], ["listing", "Listing"], ["both", "Both"]], f.side || "")}${sel("financed", "How is the buyer paying?", [["", "Choose"], ["true", "Loan"], ["false", "Cash"]], g("financed") ?? "")}</div>`}
-    <div class="two" style="align-items:start">${I("binding_on", "Binding date", "date", "required")}${I("closing_on", "Closing date", "date", "required")}${I("earnest_on", "Earnest money due", "date")}${I("inspection_on", "Inspection period ends", "date")}${BUYS ? "" : I("resolution_on", "Repair talks end", "date")}${I("price", "Price", "text", "inputmode=decimal")}${I("earnest", "Earnest money", "text", "inputmode=decimal")}${I("title_company", "Title company", "text", "maxlength=120")}${I("title_email", "Title email", "email")}${I("owner", BUYS ? "Who has it" : "Agent", "text", "maxlength=60")}${BUYS ? P("other_agent", "Seller or wholesaler, name and contact") : P("lender", "Lender, name and contact") + P("other_agent", "Other agent, name and contact") + P("client", "Client")}</div>
+    <div class="two" style="align-items:start">${I("binding_on", "Binding date", "date", "required")}${I("closing_on", "Closing date", "date", "required")}${I("earnest_on", "Earnest money due", "date")}${I("inspection_on", "Inspection period ends", "date")}${BUYS ? "" : I("resolution_on", "Repair talks end", "date")}${I("price", "Price", "text", "inputmode=decimal")}${I("earnest", "Earnest money", "text", "inputmode=decimal")}${I("title_company", "Title company", "text", "maxlength=120")}${I("title_email", "Title email", "email")}${I("owner", BUYS ? "Who has it" : "Agent", "text", "maxlength=60")}${BUYS ? P("other_agent", "Seller or wholesaler, name and email") : P("agent", "Agent's email") + P("lender", "Lender, name and email") + P("other_agent", "Other agent, name and email") + P("broker", "Broker's email") + P("client", "Client, name and email")}${BUYS ? P("agent", "Their email") : ""}</div>
     ${BUYS ? `<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="assigned" ${f.assigned ? "checked" : ""} style="width:20px;height:20px;margin:0;flex:none">We're buying this by assignment</label>` : ""}
     ${found ? `<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" required style="width:20px;height:20px;margin:0;flex:none">I checked these against the contract.</label>` : ""}<div class="acts"><button class="btn solid">${f.id ? "Save" : "Open the file"}</button></div><p id="fe" class="late" role="alert"></p></form>`);
   $("#ff").onsubmit = async (e) => {
-    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); if (BUYS) v.assigned = e.target.assigned.checked; else v.financed = v.financed === "true"; v.parties = {}; for (const k of ["lender", "other_agent", "client"]) if ("p_" + k in v) { v.parties[k] = v["p_" + k]; delete v["p_" + k]; } if (f.id) v.id = f.id;
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); if (BUYS) v.assigned = e.target.assigned.checked; else v.financed = v.financed === "true"; v.parties = {}; for (const k of ["lender", "other_agent", "client", "agent", "broker"]) if ("p_" + k in v) { v.parties[k] = v["p_" + k]; delete v["p_" + k]; } if (f.id) v.id = f.id;
     const b = $("button.solid", e.target); b.disabled = true; try { openFile((await save(v)).id); } catch (x) { $("#fe").textContent = x.message; b.disabled = false; }
   };
 }
@@ -171,7 +206,9 @@ async function patch(b) { const r = await fetch("/api/sable-desk", { method: "PA
 async function save(v) {
   if (DEMO) {
     if (v.closing_on && v.binding_on && v.closing_on < v.binding_on) throw new Error("Closing is before the binding date.");
-    const old = S.files.get(v.id) || { id: ++demoId, status: "open", items: {} }, { step, id, ...rest } = v, n = { ...old, ...rest };
+    const old = S.files.get(v.id) || { id: ++demoId, status: "open", items: {} }, { step, steps: many, sent, id, ...rest } = v, n = { ...old, ...rest }, now = new Date().toISOString();
+    if (many) { n.items = { ...old.items }; for (const { k, done, due } of many) n.items[k] = { ...(n.items[k] || {}), ...(done ? { done: now } : {}), ...(due ? { due } : {}) }; }
+    if (sent) { n.items = { ...old.items }; if (sent.skip) n.items._skip = { ...(n.items._skip || {}), [sent.id]: today() }; else { for (const k of sent.keys) n.items[k] = { ...(n.items[k] || {}), asked: now, asks: (n.items[k]?.asks || 0) + 1 }; if (["intro", "update"].includes(sent.id)) n.items._sent = { ...(n.items._sent || {}), [sent.id]: now }; } }
     if (step) { const it = { ...(old.items[step.k] || {}), ...step }; if ("done" in step) it.done = step.done ? new Date().toISOString() : null; n.items = { ...old.items, [step.k]: it }; }
     S.files.set(n.id, n); return n;
   }
@@ -181,7 +218,7 @@ const copy = (b) => $(".cp", b).onclick = async (ev) => { try { await navigator.
 function openFile(id) {
   const f = S.files.get(id); if (!f) return; const all = steps(f), list = [...all.filter((s) => !s.done).sort((a, b) => (a.due || "9").localeCompare(b.due || "9")), ...all.filter((s) => s.done)];
   sheet(`<h1>${esc(f.address)}</h1><p>${f.side ? `${SIDE[f.side]}, ${f.financed === false ? "cash" : "loan"}` : f.assigned ? "Purchase by assignment" : "Purchase"}. Closes ${DAY(f.closing_on)}.${f.price ? ` ${USD(f.price)}.` : ""}${f.earnest ? ` ${USD(f.earnest)} earnest money.` : ""}${f.owner ? ` ${esc(f.owner)}'s file.` : ""}</p>
-    ${f.status === "open" ? `<div class="acts" style="margin:16px 0 0"><button class="btn" data-d="intro">Intro to everyone</button>${f.side ? `<button class="btn" data-d="update">Update for the client</button>` : ""}<button class="btn" id="cal">Add dates to calendar</button></div><div id="dm" hidden></div>` : ""}
+    ${f.status === "open" ? `<div class="acts" style="margin:16px 0 0"><button class="btn" data-d="intro">Intro to everyone</button>${f.side ? `<button class="btn" data-d="update">Update for the client</button>` : ""}<button class="btn" id="cal">Add dates to calendar</button><button class="btn" id="rr">Read a reply</button></div><div id="dm" hidden></div><div id="fj"></div>` : ""}
     <h2>${all.filter((s) => s.done).length} of ${all.length} done</h2><p class="hint">The contract controls. Change any date that's different.</p><p id="se" class="late" role="alert"></p>
     <ul class="steps">${list.map((s) => `<li class="${s.done ? "done" : ""}" data-k="${s.k}"><button class="box" aria-pressed="${!!s.done}" aria-label="${s.done ? "Reopen" : "Mark done"}: ${esc(s.t)}">${s.done ? "✓" : ""}</button><div><span class="t">${esc(s.t)}</span>${s.done ? `<div class="meta">Done ${DAY(today(new Date(s.done)))}</div>` : `<div class="meta"><input type="date" value="${s.due || ""}" aria-label="Due date: ${esc(s.t)}"><input value="${esc(s.who)}" maxlength="60" aria-label="Waiting on: ${esc(s.t)}"><span class="${s.left == null ? "late" : s.state}">${LEFT(s.left)}</span>${s.k === "wire" ? "" : `<button class="ask">Draft message</button>`}</div>${s.agent ? `<p class="hint">The agent and client decide this one. Sable only watches the date.</p>` : ""}<div class="msg" hidden></div>`}</div></li>`).join("")}</ul>
     ${f.log?.length ? `<h2>Who did what</h2>${trail(f).map((l) => `<p class="hint">${DAY(l.day)}, ${esc(l.by)}. ${esc(l.did)}</p>`).join("")}` : ""}
@@ -199,6 +236,8 @@ function openFile(id) {
     $(".ml", b).onclick = () => location.href = `mailto:?subject=${encodeURIComponent($(".su", b).value)}&body=${encodeURIComponent($("textarea", b).value)}`; };
   document.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => show($("#dm"), (b.dataset.d === "intro" ? intro : update)(f)));
   if ($("#cal")) $("#cal").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics(f)], { type: "text/calendar" })); a.download = f.address.replace(/[^\w ]/g, "").trim().replace(/ +/g, "-") + ".ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  if ($("#fj")) { const l = plan(f, S.setup); if (l.length) jobs($("#fj"), l, () => openFile(id)); }
+  if ($("#rr")) $("#rr").onclick = () => reply(f, all.filter((s) => !s.done), $("#dm"), put);
   $("#ed").onclick = () => form(f); document.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => put({ status: b.dataset.st }));
 }
 
@@ -235,13 +274,15 @@ function sampleRead() {
 function demo() {
   const t = today(), ok = (n) => ({ done: new Date(Date.now() - n * 864e5).toISOString() }), did = (l) => Object.fromEntries(l.map((k, i) => [k, ok(i + 1)]));
   S.files = new Map([
-    { id: 1, address: "1420 Sample St, Nashville", side: "buyer", financed: true, binding_on: addDays(t, -15), earnest_on: addDays(t, -12), inspection_on: addDays(t, -5), resolution_on: addDays(t, 1), closing_on: addDays(t, 20), price: 389000, earnest: 4000, title_company: "Sample Title", parties: { lender: "Sample Bank", other_agent: "Pat, Example Realty" }, owner: "Dana", items: did(["contract", "disclosures", "title_open", "wire_warn", "broker_review", "earnest_ok", "loan_app", "insp_booked", "inspection"]) },
-    { id: 2, address: "88 Example Ave, Hermitage", side: "listing", financed: true, binding_on: addDays(t, -31), earnest_on: addDays(t, -28), inspection_on: addDays(t, -20), resolution_on: addDays(t, -15), closing_on: addDays(t, 5), price: 312000, earnest: 3000, title_company: "Sample Title", owner: "Lee", items: did(["contract", "disclosures", "title_open", "wire_warn", "mls_pending", "broker_review", "earnest_ok", "loan_app", "inspection", "loan_notice", "resolution", "appraisal", "commitment"]) },
+    { id: 1, address: "1420 Sample St, Nashville", side: "buyer", financed: true, binding_on: addDays(t, -15), earnest_on: addDays(t, -12), inspection_on: addDays(t, -5), resolution_on: addDays(t, 1), closing_on: addDays(t, 20), price: 389000, earnest: 4000, title_company: "Sample Title", title_email: "closings@title.example", parties: { lender: "Sample Bank, loans@bank.example", other_agent: "Pat, pat@realty.example", client: "Sam, sam@client.example", agent: "dana@office.example" }, owner: "Dana", items: did(["contract", "disclosures", "title_open", "wire_warn", "broker_review", "earnest_ok", "loan_app", "insp_booked", "inspection"]) },
+    { id: 2, address: "88 Example Ave, Hermitage", side: "listing", financed: true, binding_on: addDays(t, -31), earnest_on: addDays(t, -28), inspection_on: addDays(t, -20), resolution_on: addDays(t, -15), closing_on: addDays(t, 5), price: 312000, earnest: 3000, title_company: "Sample Title", title_email: "closings@title.example", parties: { lender: "Example Lending, loans@lending.example", other_agent: "Jo, jo@agency.example", agent: "lee@office.example", broker: "broker@office.example" }, owner: "Lee", items: did(["contract", "disclosures", "title_open", "wire_warn", "mls_pending", "broker_review", "earnest_ok", "loan_app", "inspection", "loan_notice", "resolution", "appraisal", "commitment"]) },
     { id: 3, address: "7 Placeholder Ct, Madison", side: "both", financed: false, binding_on: addDays(t, -1), closing_on: addDays(t, 24), earnest_on: addDays(t, 2), price: 240000, earnest: 2500, owner: "Dana", items: did(["contract"]) },
   ].map((f) => [f.id, { status: "open", ...f }]));
+  // The lender on file 2 has gone quiet, so the sample shows a follow-up and a "call them".
+  const two = S.files.get(2), gone = (n, asks) => ({ asked: new Date(Date.now() - n * 864e5).toISOString(), asks }); two.items = { ...two.items, _sent: { intro: ok(30).done, update: ok(3).done }, clear: gone(3, 3), repairs: gone(3, 1) };
   if (BUYS) S.files = new Map([
-    { id: 1, address: "1420 Sample St, Nashville", binding_on: addDays(t, -11), earnest_on: addDays(t, -8), inspection_on: addDays(t, -1), closing_on: addDays(t, 9), price: 289000, earnest: 5000, title_company: "Sample Title", owner: "Dana", items: did(["contract", "title_open", "title_ack", "authority", "earnest_sent", "earnest_ok"]) },
-    { id: 2, address: "88 Example Ave, Hermitage", assigned: true, binding_on: addDays(t, -2), earnest_on: addDays(t, 1), inspection_on: addDays(t, 8), closing_on: addDays(t, 19), price: 212000, earnest: 2500, title_company: "Sample Title", parties: { other_agent: "Pat, Example Wholesale" }, owner: "Lee", items: did(["contract", "title_open", "title_ack"]) },
+    { id: 1, address: "1420 Sample St, Nashville", binding_on: addDays(t, -11), earnest_on: addDays(t, -8), inspection_on: addDays(t, -1), closing_on: addDays(t, 9), price: 289000, earnest: 5000, title_company: "Sample Title", title_email: "closings@title.example", parties: { agent: "dana@office.example", other_agent: "Seller, seller@home.example" }, owner: "Dana", items: did(["contract", "title_open", "title_ack", "authority", "earnest_sent", "earnest_ok"]) },
+    { id: 2, address: "88 Example Ave, Hermitage", assigned: true, binding_on: addDays(t, -2), earnest_on: addDays(t, 1), inspection_on: addDays(t, 8), closing_on: addDays(t, 19), price: 212000, earnest: 2500, title_company: "Sample Title", title_email: "closings@title.example", parties: { other_agent: "Pat, pat@wholesale.example", agent: "lee@office.example" }, owner: "Lee", items: did(["contract", "title_open", "title_ack"]) },
   ].map((f) => [f.id, { status: "open", ...f }])); shell();
 }
 if (DEMO) demo(); else {

@@ -101,7 +101,7 @@ export function chase(f, s) {
     walk: "What day and time is the final walk-through?",
     mls_sold: "Can you mark this sold in the MLS and let me know when it's done?",
   }[s.k];
-  return { subject: `${f.address}: ${s.t}`, body: `Hi,\n\nChecking on ${f.address}. ${ask} ${by}`.trim() + "\n\nThank you" };
+  return { ask, subject: `${f.address}: ${s.t}`, body: `Hi,\n\nChecking on ${f.address}. ${ask} ${by}`.trim() + "\n\nThank you" };
 }
 
 // The three things a coordinator sends on every file. Drafts only: a person reads and sends them.
@@ -131,6 +131,7 @@ const SAID = { address: "address", price: "price", earnest: "earnest money", bin
 export function trail(f, n = 6) {
   const name = Object.fromEntries([...BROKERAGE, ...STEPS].map((s) => [s.k, s.t]));
   return (f.log || []).slice(-n).reverse().map((l) => {
+    if (/^(sent|skipped) /.test(l.did)) return { by: l.by === "client" ? "Main code" : l.by === "team" ? "Sable" : l.by, day: today(new Date(l.at)), did: l.did[0].toUpperCase() + l.did.slice(1) };
     const [k, v] = String(l.did).split(": "), list = String(l.did).split(", ").map((x) => SAID[x] || x);
     return { by: l.by === "client" ? "Main code" : l.by === "team" ? "Sable" : l.by, day: today(new Date(l.at)), did: v ? `${name[k] || k}: ${v}` : l.did === "opened" ? "Opened the file" : list.length > 4 ? "Edited the details" : `Changed ${list.join(", ")}` };
   });

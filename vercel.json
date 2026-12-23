@@ -154,6 +154,26 @@
       "destination": "/sable/home/"
     },
     {
+      "source": "/coordinator/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/home/"
+    },
+    {
+      "source": "/coordinator",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/home/"
+    },
+    {
       "source": "/thb/closings",
       "has": [
         {
@@ -670,7 +690,7 @@
       ]
     },
     {
-      "source": "/(genissesrealty|thb|thb/closings)",
+      "source": "/(genissesrealty|thb|thb/closings|coordinator)",
       "headers": [
         {
           "key": "X-Robots-Tag",

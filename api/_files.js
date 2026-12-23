@@ -1,6 +1,6 @@
 // Closing files: checks and applies one change at a time. Reading is done by the desk through Supabase.
 import { db, json } from "./_sable.js";
-import { KEYS } from "../public/sable/desk/closings.js";
+import { KEYS, today } from "../public/sable/desk/closings.js";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (v) => DATE.test(v) && !isNaN(Date.parse(v)) && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
@@ -8,7 +8,7 @@ const text = (n) => (v) => String(v ?? "").trim().slice(0, n) || null;
 const money = (v) => { if (v === "" || v == null) return null; const n = Number(String(v).replace(/[$,\s]/g, "")); if (!isFinite(n) || n < 0) throw new Error("That amount isn't a number."); return n; };
 const date = (v) => { if (!v) return null; if (!isDate(v)) throw new Error("That date isn't right."); return v; };
 const FIELDS = { address: text(200), price: money, earnest: money, binding_on: date, inspection_on: date, resolution_on: date, earnest_on: date, closing_on: date,
-  parties: (v) => Object.fromEntries(["lender", "other_agent", "client"].map((k) => [k, text(160)(v?.[k])]).filter(([, x]) => x)),
+  parties: (v) => Object.fromEntries(["lender", "other_agent", "client", "agent", "broker"].map((k) => [k, text(160)(v?.[k])]).filter(([, x]) => x)),
   assigned: (v) => v === true, financed: (v) => v !== false,
   side: (v) => { if (!["buyer", "listing", "both"].includes(v)) throw new Error("Which side is this file?"); return v; },
   title_company: text(120), title_email: text(160), owner: text(60), notes: text(4000),
@@ -47,14 +47,32 @@ export async function saveFile(me, b) {
     const patch = clean(b);
     let did = Object.keys(patch).join(", ");
     if ((patch.closing_on || old.closing_on) < (patch.binding_on || old.binding_on)) throw new Error("Closing is before the binding date.");
-    if (b.step) {
-      if (!KEYS.includes(b.step.k)) return json(400, { error: "Unknown step." });
-      const it = { ...(old.items?.[b.step.k] || {}) };
-      if ("done" in b.step) { if (b.step.done) it.done = now; else delete it.done; }
-      if ("due" in b.step) { const d = date(b.step.due); if (d) it.due = d; else delete it.due; }
-      if ("waiting" in b.step) { const w = text(60)(b.step.waiting); if (w) it.waiting = w; else delete it.waiting; }
-      patch.items = { ...(old.items || {}), [b.step.k]: it };
-      did = `${b.step.k}: ${"done" in b.step ? (b.step.done ? "done" : "reopened") : "changed"}`;
+    // One step from a tick, or a few at once from a reply someone checked.
+    const list = b.step ? [b.step] : Array.isArray(b.steps) ? b.steps.slice(0, 25) : [];
+    if (list.length) {
+      const items = { ...(old.items || {}) };
+      for (const s of list) {
+        if (!KEYS.includes(s?.k)) return json(400, { error: "Unknown step." });
+        const it = { ...(items[s.k] || {}) };
+        if ("done" in s) { if (s.done) it.done = now; else delete it.done; }
+        if ("due" in s) { const d = date(s.due); if (d) it.due = d; else delete it.due; if (it.due !== items[s.k]?.due) { delete it.asked; delete it.asks; } }
+        if ("waiting" in s) { const w = text(60)(s.waiting); if (w) it.waiting = w; else delete it.waiting; }
+        items[s.k] = it;
+      }
+      patch.items = items;
+      did = b.step ? `${b.step.k}: ${"done" in b.step ? (b.step.done ? "done" : "reopened") : "changed"}` : `Marked ${list.length} from a reply`;
+    }
+    // The bot's message went out, or someone put it off for today.
+    if (b.sent) {
+      const { id, keys = [], who } = b.sent, items = { ...(old.items || {}) }, name = text(60)(who) || "someone";
+      if (typeof id !== "string" || id.length > 80 || !Array.isArray(keys) || keys.some((k) => !KEYS.includes(k))) return json(400, { error: "Unknown message." });
+      if (b.sent.skip) { items._skip = { ...(items._skip || {}), [id]: today() }; did = `skipped the message to ${name} for today`; }
+      else {
+        for (const k of keys) items[k] = { ...(items[k] || {}), asked: now, asks: (items[k]?.asks || 0) + 1 };
+        if (["intro", "update"].includes(id)) items._sent = { ...(items._sent || {}), [id]: now };
+        did = `sent ${id === "intro" ? "the introduction" : id === "update" ? "the weekly update" : "a message"} to ${name}`;
+      }
+      patch.items = items;
     }
     if (!Object.keys(patch).length) return json(400, { error: "Nothing to change." });
     // Only save over the version we read, so two people ticking boxes at once can't erase each other.
