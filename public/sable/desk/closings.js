@@ -103,3 +103,25 @@ export function chase(f, s) {
   }[s.k];
   return { subject: `${f.address}: ${s.t}`, body: `Hi,\n\nChecking on ${f.address}. ${ask} ${by}`.trim() + "\n\nThank you" };
 }
+
+// The three things a coordinator sends on every file. Drafts only: a person reads and sends them.
+const HIDE = ["wire_warn", "mls_pending", "mls_sold", "broker_review", "commission", "docs", "contract"]; // office business, not the client's
+const CAL = ["earnest_ok", "loan_app", "inspection", "loan_notice", "resolution", "appraisal", "clear", "walk", "closed"];
+export function intro(f) {
+  const p = f.parties || {}, row = (l, v) => v ? `${l}: ${v}` : null, d = (l, v) => v ? `${l}: ${nice(v)}` : null;
+  const who = [row("Title", f.title_company), row("Lender", p.lender), row("Our agent", f.owner), row("Other agent", p.other_agent)].filter(Boolean);
+  const dates = [d("Binding date", f.binding_on), d("Earnest money due", f.earnest_on), d("Inspection period ends", f.inspection_on), d("Repair talks end", f.resolution_on), d("Closing", f.closing_on)].filter(Boolean);
+  return { subject: `${f.address}: under contract, key dates`, body: `Hi everyone,\n\n${f.address} is under contract. I'm coordinating the file through closing.\n\n${dates.join("\n")}${who.length ? "\n\n" + who.join("\n") : ""}\n\nThe contract controls if anything here differs. Please reply with any date you see differently, and copy me on updates.\n\nWire safety: we won't email changes to wiring instructions. Call the title company on a number you already have before sending money.\n\nThank you` };
+}
+export function update(f, day = today()) {
+  const all = steps(f, day).filter((s) => !HIDE.includes(s.k)), done = all.filter((s) => s.done).slice(-4), next = all.filter((s) => !s.done && s.due && s.due >= day).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3);
+  const list = (l) => l.map((x) => `- ${x}`).join("\n");
+  return { subject: `${f.address}: where things stand`, body: `Hi,\n\nQuick update on ${f.address}.\n${done.length ? `\nDone:\n${list(done.map((s) => s.t))}\n` : ""}${next.length ? `\nComing up:\n${list(next.map((s) => `${s.t}, ${nice(s.due)}`))}\n` : ""}\nClosing is set for ${nice(f.closing_on)}. Your agent can answer any questions.\n\nThank you` };
+}
+// A calendar file for phones and computers. Same id each time, so adding it again updates instead of doubling.
+export function ics(f, stamp = new Date()) {
+  const x = (v) => String(v).replace(/([\\;,])/g, "\\$1").replace(/\r?\n/g, "\\n"), d = (v) => v.replace(/-/g, "");
+  const fold = (l) => { const out = []; let cur = "", n = 0; for (const c of l) { const b = new TextEncoder().encode(c).length; if (n + b > 73) { out.push(cur); cur = " "; n = 1; } cur += c; n += b; } return [...out, cur].join("\r\n"); };
+  const ev = steps(f).filter((s) => !s.done && s.due && CAL.includes(s.k)).flatMap((s) => ["BEGIN:VEVENT", `UID:file-${f.id}-${s.k}@sable.estate`, `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d+/g, "")}`, `SEQUENCE:${Math.floor(stamp / 6e4)}`, `DTSTART;VALUE=DATE:${d(s.due)}`, `DTEND;VALUE=DATE:${d(addDays(s.due, 1))}`, `SUMMARY:${x(`${f.address}: ${s.t}`)}`, `DESCRIPTION:${x(`Waiting on ${s.who}. The contract controls. Check it if a date looks off.`)}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${x(s.t)}`, "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT"]);
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sable//Closings//EN", "METHOD:PUBLISH", ...ev, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+}

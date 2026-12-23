@@ -8,3 +8,4 @@ alter table public.engine_files add column if not exists resolution_on date;
 -- Turn a brokerage on once they say yes (use a long code, and never save it in this repo):
 --   insert into engine_clients (name, slug, kind, access_code_hash)
 --   values ('Genisses Realty', 'genissesrealty', 'brokerage', encode(sha256('THE-CODE'::bytea), 'hex'));
+alter table public.engine_files add column if not exists parties jsonb not null default '{}'::jsonb;  -- lender, other agent, client

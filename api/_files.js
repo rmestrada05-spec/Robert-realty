@@ -8,6 +8,7 @@ const text = (n) => (v) => String(v ?? "").trim().slice(0, n) || null;
 const money = (v) => { if (v === "" || v == null) return null; const n = Number(String(v).replace(/[$,\s]/g, "")); if (!isFinite(n) || n < 0) throw new Error("That amount isn't a number."); return n; };
 const date = (v) => { if (!v) return null; if (!isDate(v)) throw new Error("That date isn't right."); return v; };
 const FIELDS = { address: text(200), price: money, earnest: money, binding_on: date, inspection_on: date, resolution_on: date, earnest_on: date, closing_on: date,
+  parties: (v) => Object.fromEntries(["lender", "other_agent", "client"].map((k) => [k, text(160)(v?.[k])]).filter(([, x]) => x)),
   assigned: (v) => v === true, financed: (v) => v !== false,
   side: (v) => { if (!["buyer", "listing", "both"].includes(v)) throw new Error("Which side is this file?"); return v; },
   title_company: text(120), title_email: text(160), owner: text(60), notes: text(4000),

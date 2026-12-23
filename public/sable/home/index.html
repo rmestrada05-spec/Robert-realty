@@ -49,7 +49,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 <body>
 <div id="app"></div><div class="veil" id="veil"></div><aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Closing file" tabindex="-1"></aside>
 <script type="module">
-import { steps, risk, chase, today, addDays } from "/sable/desk/closings.js";
+import { steps, risk, chase, intro, update, ics, today, addDays } from "/sable/desk/closings.js";
 import { atPath, homeOf } from "/sable/home/companies.js";
 const Q = new URLSearchParams(location.search), CO = atPath(location.pathname) || { name: "Your company", slug: "", path: location.pathname };
 const DEMO = Q.has("sample"), $ = (s, el = document) => el.querySelector(s);
@@ -141,15 +141,16 @@ function startFile() {
 function form(f, found) {
   const g = (k) => found ? found[k]?.value : f[k], src = (k) => !found ? "" : found[k]?.value != null ? `<div class="from">${found[k].page ? `Page ${found[k].page}: ` : ""}“${esc(found[k].quote)}”</div>` : `<div class="from late">Not found. Check the contract.</div>`;
   const I = (k, l, t = "text", x = "") => `<div><label>${l}<input name="${k}" type="${t}" value="${esc(g(k) ?? "")}" ${x}></label>${["owner", "title_email"].includes(k) ? "" : src(k)}</div>`;
+  const P = (k, l) => `<div><label>${l}<input name="p_${k}" maxlength="160" value="${esc(f.parties?.[k])}"></label></div>`;
   const sel = (k, l, o, v) => `<label>${l}<select name="${k}" required>${o.map(([a, b]) => `<option value="${a}"${String(v) === a ? " selected" : ""}>${b}</option>`).join("")}</select></label>`;
   const warn = (h, l) => l?.length ? `<div class="note"><b>${h}</b><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
   sheet(`<h1>${f.id ? "Edit file" : found ? "Check what we found" : "New file"}</h1><p class="hint">${found ? "Compare each one with the contract before you save. A wrong date here means a missed deadline later." : "Use the dates in the signed contract."}</p>
     ${warn("Looks incomplete", found?.missing)}${warn("Read these yourself", found?.unusual)}<form id="ff">${I("address", "Property address", "text", "required maxlength=200")}
     <div class="two">${sel("side", "Which side are we on?", [["", "Choose"], ["buyer", "Buyer"], ["listing", "Listing"], ["both", "Both"]], f.side || "")}${sel("financed", "How is the buyer paying?", [["", "Choose"], ["true", "Loan"], ["false", "Cash"]], g("financed") ?? "")}</div>
-    <div class="two" style="align-items:start">${I("binding_on", "Binding date", "date", "required")}${I("closing_on", "Closing date", "date", "required")}${I("earnest_on", "Earnest money due", "date")}${I("inspection_on", "Inspection period ends", "date")}${I("resolution_on", "Repair talks end", "date")}${I("price", "Price", "text", "inputmode=decimal")}${I("earnest", "Earnest money", "text", "inputmode=decimal")}${I("title_company", "Title company", "text", "maxlength=120")}${I("title_email", "Title email", "email")}${I("owner", "Agent", "text", "maxlength=60")}</div>
+    <div class="two" style="align-items:start">${I("binding_on", "Binding date", "date", "required")}${I("closing_on", "Closing date", "date", "required")}${I("earnest_on", "Earnest money due", "date")}${I("inspection_on", "Inspection period ends", "date")}${I("resolution_on", "Repair talks end", "date")}${I("price", "Price", "text", "inputmode=decimal")}${I("earnest", "Earnest money", "text", "inputmode=decimal")}${I("title_company", "Title company", "text", "maxlength=120")}${I("title_email", "Title email", "email")}${I("owner", "Agent", "text", "maxlength=60")}${P("lender", "Lender, name and contact")}${P("other_agent", "Other agent, name and contact")}${P("client", "Client")}</div>
     ${found ? `<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" required style="width:20px;height:20px;margin:0;flex:none">I checked these against the contract.</label>` : ""}<div class="acts"><button class="btn solid">${f.id ? "Save" : "Open the file"}</button></div><p id="fe" class="late" role="alert"></p></form>`);
   $("#ff").onsubmit = async (e) => {
-    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); v.financed = v.financed === "true"; if (f.id) v.id = f.id;
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); v.financed = v.financed === "true"; v.parties = {}; for (const k of ["lender", "other_agent", "client"]) { v.parties[k] = v["p_" + k]; delete v["p_" + k]; } if (f.id) v.id = f.id;
     const b = $("button.solid", e.target); b.disabled = true; try { openFile((await save(v)).id); } catch (x) { $("#fe").textContent = x.message; b.disabled = false; }
   };
 }
@@ -164,9 +165,11 @@ async function save(v) {
   }
   const j = await patch({ file: v }); S.files.set(j.file.id, j.file); return j.file;
 }
+const copy = (b) => $(".cp", b).onclick = async (ev) => { try { await navigator.clipboard.writeText($("textarea", b).value); ev.target.textContent = "Copied"; } catch { $("textarea", b).select(); } };
 function openFile(id) {
   const f = S.files.get(id); if (!f) return; const all = steps(f), list = [...all.filter((s) => !s.done).sort((a, b) => (a.due || "9").localeCompare(b.due || "9")), ...all.filter((s) => s.done)];
   sheet(`<h1>${esc(f.address)}</h1><p>${SIDE[f.side] || ""}, ${f.financed === false ? "cash" : "loan"}. Closes ${DAY(f.closing_on)}.${f.price ? ` ${USD(f.price)}.` : ""}${f.earnest ? ` ${USD(f.earnest)} earnest money.` : ""}${f.owner ? ` ${esc(f.owner)}'s file.` : ""}</p>
+    ${f.status === "open" ? `<div class="acts" style="margin:16px 0 0"><button class="btn" data-d="intro">Intro to everyone</button><button class="btn" data-d="update">Update for the client</button><button class="btn" id="cal">Add dates to calendar</button></div><div id="dm" hidden></div>` : ""}
     <h2>${all.filter((s) => s.done).length} of ${all.length} done</h2><p class="hint">The contract controls. Change any date that's different.</p><p id="se" class="late" role="alert"></p>
     <ul class="steps">${list.map((s) => `<li class="${s.done ? "done" : ""}" data-k="${s.k}"><button class="box" aria-pressed="${!!s.done}" aria-label="${s.done ? "Reopen" : "Mark done"}: ${esc(s.t)}">${s.done ? "✓" : ""}</button><div><span class="t">${esc(s.t)}</span>${s.done ? `<div class="meta">Done ${DAY(today(new Date(s.done)))}</div>` : `<div class="meta"><input type="date" value="${s.due || ""}" aria-label="Due date: ${esc(s.t)}"><input value="${esc(s.who)}" maxlength="60" aria-label="Waiting on: ${esc(s.t)}"><span class="${s.left == null ? "late" : s.state}">${LEFT(s.left)}</span><button class="ask">Draft message</button></div>${s.agent ? `<p class="hint">The agent and client decide this one. Sable only watches the date.</p>` : ""}<div class="msg" hidden></div>`}</div></li>`).join("")}</ul>
     <p class="hint">Wire details: call a number you already had. Never trust one from an email.</p><div class="acts"><button class="btn" id="ed">Edit details</button>${f.status === "open" ? `<button class="btn" data-st="closed">Mark closed</button><button class="btn" data-st="dead">Contract ended</button>` : `<button class="btn" data-st="open">Reopen</button>`}</div>`);
@@ -176,9 +179,13 @@ function openFile(id) {
     if (e.target.closest(".box")) return put({ step: { k: s.k, done: !s.done } });
     if (e.target.closest(".ask")) { const m = chase(f, s), b = $(".msg", li); b.hidden = !b.hidden; if (b.hidden) return;
       b.innerHTML = `<textarea rows="7" aria-label="Draft message">${esc(m.body)}</textarea><div class="acts" style="margin:10px 0 0"><button class="btn cp">Copy</button></div><p class="hint">Read it before you send it. Sable doesn't send these.</p>`;
-      $(".cp", b).onclick = async (ev) => { try { await navigator.clipboard.writeText($("textarea", b).value); ev.target.textContent = "Copied"; } catch { $("textarea", b).select(); } }; }
+      copy(b); }
   };
   $(".steps").onchange = (e) => { const li = e.target.closest("li"); if (li && e.target.tagName === "INPUT") put({ step: { k: li.dataset.k, [e.target.type === "date" ? "due" : "waiting"]: e.target.value } }); };
+  const show = (b, m) => { b.innerHTML = `<label>Subject<input class="su" value="${esc(m.subject)}"></label><label>Message<textarea rows="13">${esc(m.body)}</textarea></label><div class="acts" style="margin:10px 0 0"><button class="btn cp">Copy</button><button class="btn ml">Open in email</button></div><p class="hint">Read it before you send it. Sable doesn't send these.</p>`; b.hidden = false; copy(b);
+    $(".ml", b).onclick = () => location.href = `mailto:?subject=${encodeURIComponent($(".su", b).value)}&body=${encodeURIComponent($("textarea", b).value)}`; };
+  document.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => show($("#dm"), (b.dataset.d === "intro" ? intro : update)(f)));
+  if ($("#cal")) $("#cal").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics(f)], { type: "text/calendar" })); a.download = f.address.replace(/[^\w ]/g, "").trim().replace(/ +/g, "-") + ".ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $("#ed").onclick = () => form(f); document.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => put({ status: b.dataset.st }));
 }
 
@@ -215,7 +222,7 @@ function sampleRead() {
 function demo() {
   const t = today(), ok = (n) => ({ done: new Date(Date.now() - n * 864e5).toISOString() }), did = (l) => Object.fromEntries(l.map((k, i) => [k, ok(i + 1)]));
   S.files = new Map([
-    { id: 1, address: "1420 Sample St, Nashville", side: "buyer", financed: true, binding_on: addDays(t, -15), earnest_on: addDays(t, -12), inspection_on: addDays(t, -5), resolution_on: addDays(t, 1), closing_on: addDays(t, 20), price: 389000, earnest: 4000, title_company: "Sample Title", owner: "Dana", items: did(["contract", "disclosures", "title_open", "wire_warn", "broker_review", "earnest_ok", "loan_app", "insp_booked", "inspection"]) },
+    { id: 1, address: "1420 Sample St, Nashville", side: "buyer", financed: true, binding_on: addDays(t, -15), earnest_on: addDays(t, -12), inspection_on: addDays(t, -5), resolution_on: addDays(t, 1), closing_on: addDays(t, 20), price: 389000, earnest: 4000, title_company: "Sample Title", parties: { lender: "Sample Bank", other_agent: "Pat, Example Realty" }, owner: "Dana", items: did(["contract", "disclosures", "title_open", "wire_warn", "broker_review", "earnest_ok", "loan_app", "insp_booked", "inspection"]) },
     { id: 2, address: "88 Example Ave, Hermitage", side: "listing", financed: true, binding_on: addDays(t, -31), earnest_on: addDays(t, -28), inspection_on: addDays(t, -20), resolution_on: addDays(t, -15), closing_on: addDays(t, 5), price: 312000, earnest: 3000, title_company: "Sample Title", owner: "Lee", items: did(["contract", "disclosures", "title_open", "wire_warn", "mls_pending", "broker_review", "earnest_ok", "loan_app", "inspection", "loan_notice", "resolution", "appraisal", "commitment"]) },
     { id: 3, address: "7 Placeholder Ct, Madison", side: "both", financed: false, binding_on: addDays(t, -1), closing_on: addDays(t, 24), earnest_on: addDays(t, 2), price: 240000, earnest: 2500, owner: "Dana", items: did(["contract"]) },
   ].map((f) => [f.id, { status: "open", ...f }])); shell();
