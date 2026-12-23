@@ -38,7 +38,7 @@ export async function saveFile(me, b) {
       } else if (!me.team && me.clients.length === 1) client = me.clients[0];
       else if (/^[0-9a-f-]{36}$/i.test(b.client_id || "") && mine(b.client_id)) client = b.client_id;
       if (!client) return json(400, { error: "Which client is this for?" });
-      const [saved] = await db("engine_files", { method: "POST", prefer: "return=representation", body: { ...row, client_id: client, ...(robot ? { items: { _check: text(600)(b.check) || "Opened by an assistant" } } : {}), log: [{ at: now, by, did: "opened" }] } });
+      const [saved] = await db("engine_files", { method: "POST", prefer: "return=representation", body: { ...row, client_id: client, ...(robot ? { items: { _check: text(600)(b.check) || "Opened by Sable" } } : {}), log: [{ at: now, by, did: "opened" }] } });
       return json(200, { ok: true, file: saved });
     }
     if (!Number.isInteger(b.id)) return json(400, { error: "Need a file id." });
