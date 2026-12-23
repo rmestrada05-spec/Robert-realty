@@ -42,6 +42,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 .meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:7px;font-size:14px}.meta input{width:150px;margin:0;padding:5px 7px}.ask{text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
 .from{font-size:13px;margin-top:5px;padding-left:10px;border-left:2px solid var(--gold)}.note{border:1px solid var(--gold);padding:12px 14px;margin-top:18px;font-size:14px}.note ul{margin:6px 0 0;padding-left:18px}
 .gate{max-width:390px;margin:0 auto;text-align:center;padding:13vh 16px 40px}.stem{display:block;width:1.5px;height:44px;background:var(--ink);margin:0 auto 24px}.gate .btn{width:100%;text-align:center;margin-top:10px}.gate input{text-align:center;margin-top:24px}
+.person{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:1px solid var(--hair);font-size:14px;align-items:baseline}.person .t{flex:1 1 140px}.addp{display:flex;gap:10px;margin-top:14px}.addp input{margin:0;flex:1;min-width:0}.addp .btn{white-space:nowrap}
 @media(max-width:620px){.two{grid-template-columns:1fr}.go{grid-template-columns:1fr auto}.go .mono{grid-column:1/3}.s{grid-column:1/3}.stat b{font-size:27px}.stat .mono{font-size:9.5px;letter-spacing:.08em}.sheet{padding:18px 16px 70px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -49,8 +50,9 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 <body>
 <div id="app"></div><div class="veil" id="veil"></div><aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Closing file" tabindex="-1"></aside>
 <script type="module">
-import { steps, risk, chase, intro, update, ics, today, addDays } from "/sable/desk/closings.js";
+import { steps, risk, chase, intro, update, ics, trail, today, addDays } from "/sable/desk/closings.js";
 import { atPath, homeOf } from "/sable/home/companies.js";
+import { people } from "/sable/desk/people.js";
 const Q = new URLSearchParams(location.search), CO = atPath(location.pathname) || { name: "Your company", slug: "", path: location.pathname };
 const DEMO = Q.has("sample"), $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -63,7 +65,7 @@ document.title = `${CO.name} · sable`;
 /* ---------- screens ---------- */
 function shell() {
   $("#app").innerHTML = `${DEMO ? `<div class="banner">Sample files. Nothing here is real. <button id="leave">Leave the sample</button></div>` : ""}
-  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(CO.name)}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div></header>
+  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(CO.name)}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div></header>
   <main><nav class="tabs" role="tablist">${[["today", "Today"], ["files", "Files"], ["setup", "How you work"]].map(([k, l]) => `<button class="tab" role="tab" data-k="${k}">${l}</button>`).join("")}</nav><section id="view"></section></main>`;
   $(".tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
   $("#leave")?.addEventListener("click", () => location.href = CO.path);
@@ -108,7 +110,8 @@ function drawSetup() {
   const v = S.setup || {};
   $("#view").innerHTML = `<h1>How you work</h1><p class="hint">Every office runs differently. Sable follows how you already do it. Skip anything you're not sure about.</p><form id="setup">${ASK.map(([h, qs]) => `<h2>${h}</h2><div class="two">${qs.map(([k, l, sub, opts]) => `<label>${l}${sub ? `<small>${sub}</small>` : ""}${opts ? `<select name="${k}"><option value="">Choose</option>${opts.map((o) => `<option${v[k] === o ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input name="${k}" maxlength="160" value="${esc(v[k])}">`}</label>`).join("")}</div>`).join("")}
     <label>What goes wrong most often?<textarea name="notes" rows="4" maxlength="1500">${esc(v.notes)}</textarea></label>
-    <p class="hint">Don't put passwords here. Nothing is connected yet. We'll connect email and files with you on a call, and you'll sign in yourself.</p><div class="acts"><button class="btn solid">Save</button></div><p id="saved" role="status"></p></form>`;
+    <p class="hint">Don't put passwords here. Nothing is connected yet. We'll connect email and files with you on a call, and you'll sign in yourself.</p><div class="acts"><button class="btn solid">Save</button></div><p id="saved" role="status"></p></form>${session && !session.person ? `<h2>People</h2><div id="people"></div>` : ""}`;
+  if ($("#people")) people($("#people"), (b) => patch({ people: b }));
   $("#setup").onsubmit = async (e) => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = $("button.solid", e.target); b.disabled = true;
     try { S.setup = DEMO ? d : (await patch({ setup: d })).setup; $("#saved").textContent = DEMO ? "Saved in this sample only." : "Saved."; } catch (x) { $("#saved").textContent = "Didn't save: " + x.message; }
@@ -172,6 +175,7 @@ function openFile(id) {
     ${f.status === "open" ? `<div class="acts" style="margin:16px 0 0"><button class="btn" data-d="intro">Intro to everyone</button><button class="btn" data-d="update">Update for the client</button><button class="btn" id="cal">Add dates to calendar</button></div><div id="dm" hidden></div>` : ""}
     <h2>${all.filter((s) => s.done).length} of ${all.length} done</h2><p class="hint">The contract controls. Change any date that's different.</p><p id="se" class="late" role="alert"></p>
     <ul class="steps">${list.map((s) => `<li class="${s.done ? "done" : ""}" data-k="${s.k}"><button class="box" aria-pressed="${!!s.done}" aria-label="${s.done ? "Reopen" : "Mark done"}: ${esc(s.t)}">${s.done ? "✓" : ""}</button><div><span class="t">${esc(s.t)}</span>${s.done ? `<div class="meta">Done ${DAY(today(new Date(s.done)))}</div>` : `<div class="meta"><input type="date" value="${s.due || ""}" aria-label="Due date: ${esc(s.t)}"><input value="${esc(s.who)}" maxlength="60" aria-label="Waiting on: ${esc(s.t)}"><span class="${s.left == null ? "late" : s.state}">${LEFT(s.left)}</span><button class="ask">Draft message</button></div>${s.agent ? `<p class="hint">The agent and client decide this one. Sable only watches the date.</p>` : ""}<div class="msg" hidden></div>`}</div></li>`).join("")}</ul>
+    ${f.log?.length ? `<h2>Who did what</h2>${trail(f).map((l) => `<p class="hint">${DAY(l.day)}, ${esc(l.by)}. ${esc(l.did)}</p>`).join("")}` : ""}
     <p class="hint">Wire details: call a number you already had. Never trust one from an email.</p><div class="acts"><button class="btn" id="ed">Edit details</button>${f.status === "open" ? `<button class="btn" data-st="closed">Mark closed</button><button class="btn" data-st="dead">Contract ended</button>` : `<button class="btn" data-st="open">Reopen</button>`}</div>`);
   const put = async (v) => { const y = $("#sheet").scrollTop; try { await save({ id, ...v }); openFile(id); $("#sheet").scrollTop = y; } catch (x) { $("#se").textContent = "Didn't save: " + x.message; $("#se").scrollIntoView({ block: "center" }); } };
   $(".steps").onclick = (e) => {

@@ -23,7 +23,7 @@ function clean(input) {
 }
 
 export async function saveFile(me, b) {
-  const now = new Date().toISOString(), by = me.team ? "team" : "client";
+  const now = new Date().toISOString(), by = me.team ? "team" : me.name || "client";
   const mine = (c) => me.team || me.clients.includes(c);
   try {
     if (!b.id) {

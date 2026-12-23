@@ -9,6 +9,7 @@ import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
 import { saveFile, saveSetup } from "./_files.js";
 import { readContract } from "./_reader.js";
+import { findPerson, savePeople, stillActive } from "./_people.js";
 
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 function sign(payload) {
@@ -37,12 +38,14 @@ export async function POST(request) {
   // On a company's own address, only that company's code works.
   const only = /^[a-z0-9-]{1,40}$/.test(body.slug || "") ? `&slug=eq.${body.slug}` : "";
   const rows = code ? await db(`engine_clients?access_code_hash=eq.${sha256(code)}&active=eq.true${only}&select=id,name,slug`) : [];
-  await db("engine_code_attempts", { method: "POST", body: { ip, ok: !!rows.length } });
-  if (!rows.length) { await new Promise((r) => setTimeout(r, 600)); return json(401, { error: "That code didn't work." }); }
+  const own = rows.length ? null : await findPerson(code, only && body.slug); // or one person's own code
+  const c = rows[0] || own?.client;
+  await db("engine_code_attempts", { method: "POST", body: { ip, ok: !!c } });
+  if (!c) { await new Promise((r) => setTimeout(r, 600)); return json(401, { error: "That code didn't work." }); }
 
-  const c = rows[0], now = Math.floor(Date.now() / 1000);
-  const token = sign({ aud: "authenticated", role: "authenticated", sub: crypto.randomUUID(), sable_client: c.id, iat: now, exp: now + 12 * 3600 });
-  return json(200, { token, client: { name: c.name, slug: c.slug }, expires: (now + 12 * 3600) * 1000 });
+  const now = Math.floor(Date.now() / 1000);
+  const token = sign({ aud: "authenticated", role: "authenticated", sub: crypto.randomUUID(), sable_client: c.id, ...(own ? { sable_person: own.person.id, sable_name: own.person.name } : {}), iat: now, exp: now + 12 * 3600 });
+  return json(200, { token, client: { name: c.name, slug: c.slug }, person: own?.person.name || null, expires: (now + 12 * 3600) * 1000 });
 }
 
 // Who's asking: a member's code session (signed above, one client only) or a signed-in user listed in engine_members.
@@ -55,7 +58,11 @@ async function who(request) {
     const got = Buffer.from(sig, "base64url");
     if (got.length === want.length && crypto.timingSafeEqual(got, want)) {
       const p = JSON.parse(Buffer.from(body, "base64url"));
-      if (p.sable_client) return p.exp > Date.now() / 1000 ? { clients: [p.sable_client] } : null;
+      if (p.sable_client) {
+        if (p.exp <= Date.now() / 1000) return null;
+        if (p.sable_person && !(await stillActive(p.sable_person, p.sable_client))) return null; // switched off
+        return { clients: [p.sable_client], person: p.sable_person || null, name: p.sable_name || null };
+      }
     }
   }
   const r = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${jwt}` } });
@@ -69,6 +76,7 @@ export async function PATCH(request) {
   const me = await who(request);
   if (!me) return json(401, { error: "Sign in again." });
   let b; try { b = await request.json(); } catch { return json(400, { error: "Send JSON." }); }
+  if (b?.people) return savePeople(me, b.people);
   if (b?.setup) return saveSetup(me, b.setup);
   if (b?.file) return saveFile(me, b.file); // a closing file, not a deal
   if (!Number.isInteger(b?.id)) return json(400, { error: "Need a deal id." });
@@ -82,7 +90,7 @@ export async function PATCH(request) {
   if ("owner" in b) patch.owner = String(b.owner || "").trim().slice(0, 60) || null;
   if (!Object.keys(patch).length) return json(400, { error: "Nothing to change." });
   // Keep every step with Sable's grade and the price at that moment: this is what it learns from.
-  patch.outcome_log = [...(deal.outcome_log || []), { at: now, outcome: patch.outcome, reason: patch.outcome_reason, owner: patch.owner, bucket: deal.bucket, asking: deal.asking, by: me.team ? "team" : "client" }].slice(-50);
+  patch.outcome_log = [...(deal.outcome_log || []), { at: now, outcome: patch.outcome, reason: patch.outcome_reason, owner: patch.owner, bucket: deal.bucket, asking: deal.asking, by: me.team ? "team" : me.name || "client" }].slice(-50);
   const [row] = await db(`engine_deals?id=eq.${deal.id}`, { method: "PATCH", prefer: "return=representation", body: patch });
   return json(200, { ok: true, deal: row });
 }

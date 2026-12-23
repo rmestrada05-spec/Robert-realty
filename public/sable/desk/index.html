@@ -95,6 +95,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 .team summary{cursor:pointer;list-style:none}.team summary::-webkit-details-marker{display:none}
 .team summary::before{content:"+ ";color:var(--ink)}.team[open] summary::before{content:"− "}
 .team textarea{height:96px;resize:vertical;margin:10px 0}
+.person{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:1px solid var(--hair);font-size:14px;align-items:baseline}.person .t{color:var(--ink);flex:1 1 140px}.addp{display:flex;gap:10px;margin-top:14px}.addp input{margin:0;flex:1;min-width:0;font:300 16px var(--sans);padding:10px;border:1px solid #c9c5b9;border-radius:0;background:transparent;color:var(--ink)}.addp .btn{white-space:nowrap}.person .ask{text-decoration:underline;text-underline-offset:3px}.team .note{border:1px solid var(--hair);padding:12px 14px}
 .team .row{display:flex;gap:10px}.team select{margin:0;flex:1}
 .banner{background:var(--ink);color:var(--q);text-align:center;padding:8px 16px}
 .banner.mono{color:#cfcabe}
@@ -112,8 +113,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <aside class="sheet" id="sheet" aria-label="Deal"></aside>
 <script src="/sable/config.js"></script>
 <script type="module">
-import { steps, risk, chase, today, addDays } from "/sable/desk/closings.js";
+import { steps, risk, chase, trail, today, addDays } from "/sable/desk/closings.js";
 import { homeOf, atPath } from "/sable/home/companies.js";
+import { people } from "/sable/desk/people.js";
 let CFG = window.SABLE || {};
 if (!CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl)) {
   try { const r = await fetch("/api/sable-desk"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch {}
@@ -160,11 +162,16 @@ function shell(clientName) {
       <textarea id="fwd" placeholder="Paste a Facebook post, a text from a wholesaler, anything with a deal in it."></textarea>
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
       <button class="btn solid" id="fwdgo">Run it</button></div></details>` : ""}
+    ${codeSession && !codeSession.person ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
     <nav class="tabs" id="tabs" role="tablist"></nav>
     <ul class="feed" id="feed"></ul>
   </main>`;
   $("#out")?.addEventListener("click", async () => { try { sessionStorage.removeItem("sable_desk_code"); } catch {} try { sessionStorage.removeItem("sable_desk_session"); } catch {} if (supa && !codeSession) await supa.auth.signOut(); location.href = location.pathname; });
   $("#fwdgo")?.addEventListener("click", forward);
+  $("#ppl")?.addEventListener("toggle", () => people($("#people"), async (b) => {
+    const r = await fetch("/api/sable-desk", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + codeSession.token }, body: JSON.stringify({ people: b }) }), d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "Didn't work. Try again."); return d;
+  }), { once: true });
   draw();
 }
 
@@ -256,6 +263,7 @@ function openFile(id) {
     <div class="sec mono">Checklist</div><p class="hint">Starting dates only. The contract controls, so change any date that's different.</p>
     <ul class="steps">${list.map((s) => `<li class="${s.state}" data-k="${s.k}"><button class="box" aria-label="${s.done ? "Reopen" : "Mark done"}: ${esc(s.t)}" aria-pressed="${!!s.done}">${s.done ? "✓" : ""}</button>
       <div><span class="st">${esc(s.t)}</span>${s.done ? `<span class="mono">done ${DAY(today(new Date(s.done)))}</span>` : `<span class="meta"><input type="date" value="${s.due || ""}" aria-label="Due date: ${esc(s.t)}"><input type="text" value="${esc(s.who)}" maxlength="60" aria-label="Waiting on: ${esc(s.t)}">${s.left != null ? `<b class="${s.state}">${LEFT(s.left)}</b>` : `<b>no date</b>`}${s.k === "wire" ? "" : `<button class="mono ask">Draft message</button>`}</span>`}<div class="msg" hidden></div></div></li>`).join("")}</ul>
+    ${f.log?.length ? `<div class="sec mono">Who did what</div>${trail(f).map((l) => `<p class="hint">${DAY(l.day)}, ${esc(l.by)}. ${esc(l.did)}</p>`).join("")}` : ""}
     <p class="hint">Wire details: call a number you already had. Never trust one from an email.</p>
     <div class="links"><button class="btn" id="fedit">Edit details</button>${f.status === "open" ? `<button class="btn" id="fclose">Mark closed</button><button class="btn" id="fdead">Contract ended</button>` : `<button class="btn" id="freopen">Reopen</button>`}</div>`, "#f" + id);
   $(".steps").onclick = async (e) => {
@@ -421,7 +429,7 @@ async function member(c) {
   codeSession = c;
   supa = SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { accessToken: async () => c.token });
   S.team = false; S.clients = [c.client];
-  shell(c.client.name);
+  shell(c.client.name + (c.person ? ", " + c.person : ""));
   // Timers stop while a laptop sleeps, so check the clock itself: on a tick, and the moment someone comes back.
   const expire = () => { if (Date.now() < c.expires) return; try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); };
   setInterval(expire, 30000);

@@ -125,3 +125,13 @@ export function ics(f, stamp = new Date()) {
   const ev = steps(f).filter((s) => !s.done && s.due && CAL.includes(s.k)).flatMap((s) => ["BEGIN:VEVENT", `UID:file-${f.id}-${s.k}@sable.estate`, `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d+/g, "")}`, `SEQUENCE:${Math.floor(stamp / 6e4)}`, `DTSTART;VALUE=DATE:${d(s.due)}`, `DTEND;VALUE=DATE:${d(addDays(s.due, 1))}`, `SUMMARY:${x(`${f.address}: ${s.t}`)}`, `DESCRIPTION:${x(`Waiting on ${s.who}. The contract controls. Check it if a date looks off.`)}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${x(s.t)}`, "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT"]);
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sable//Closings//EN", "METHOD:PUBLISH", ...ev, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
 }
+
+// Who did what on a file, newest first.
+const SAID = { address: "address", price: "price", earnest: "earnest money", binding_on: "binding date", inspection_on: "inspection date", resolution_on: "repair date", earnest_on: "earnest money date", closing_on: "closing date", title_company: "title company", title_email: "title email", owner: "agent", notes: "notes", status: "status", parties: "contacts", side: "side", financed: "loan or cash", assigned: "assignment" };
+export function trail(f, n = 6) {
+  const name = Object.fromEntries([...BROKERAGE, ...STEPS].map((s) => [s.k, s.t]));
+  return (f.log || []).slice(-n).reverse().map((l) => {
+    const [k, v] = String(l.did).split(": "), list = String(l.did).split(", ").map((x) => SAID[x] || x);
+    return { by: l.by === "client" ? "Main code" : l.by === "team" ? "Sable" : l.by, day: today(new Date(l.at)), did: v ? `${name[k] || k}: ${v}` : l.did === "opened" ? "Opened the file" : list.length > 4 ? "Edited the details" : `Changed ${list.join(", ")}` };
+  });
+}
