@@ -6,6 +6,7 @@
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET (Supabase → Settings → API → JWT secret).
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
+import { saveFile } from "./_files.js";
 
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 function sign(payload) {
@@ -56,6 +57,7 @@ export async function PATCH(request) {
   const me = await who(request);
   if (!me) return json(401, { error: "Sign in again." });
   let b; try { b = await request.json(); } catch { return json(400, { error: "Send JSON." }); }
+  if (b?.file) return saveFile(me, b.file); // a closing file, not a deal
   if (!Number.isInteger(b?.id)) return json(400, { error: "Need a deal id." });
   const [deal] = await db(`engine_deals?id=eq.${b.id}&select=id,client_id,outcome,owner,outcome_log,bucket,asking`);
   if (!deal || !(me.team || me.clients.includes(deal.client_id))) return json(404, { error: "No such deal." });

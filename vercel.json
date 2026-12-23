@@ -546,6 +546,7 @@
       ]
     }
   ],
+  "crons": [{ "path": "/api/sable-intake", "schedule": "5 13 * * *" }],
   "functions": {
     "api/sable-intake.js": {
       "maxDuration": 120

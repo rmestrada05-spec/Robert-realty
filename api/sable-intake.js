@@ -7,6 +7,7 @@ import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
 import { scoreDeal } from "./_engine.js";
 import { parseUpdate, buildPatch } from "./_updates.js";
+import { sendDigests } from "./_digest.js";
 import { waitUntil } from "@vercel/functions";
 
 const same = (a, b) => a && b && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -174,6 +175,7 @@ async function drainBacklog(n) {
 export async function GET() {
   const clients = await db("engine_clients?active=eq.true&select=*");
   if (!clients?.length) return json(200, { ok: true, note: "No active clients." });
+  const digests = await sendDigests(clients).catch((e) => { console.error("digest", e.message); return []; });
   const watched = await watch(clients).catch((e) => ({ error: e.message }));
 
   const cutoff = new Date(Date.now() - 180000).toISOString(); // leave room for background grades still running
@@ -185,7 +187,7 @@ export async function GET() {
   const todo = [...fresh, ...(rows || [])].filter((r) => byId[r.client_id]).slice(0, 12);
   const results = await Promise.allSettled(todo.map((r) => scoreDeal(r, byId[r.client_id])));
   return json(200, {
-    ok: true, watched,
+    ok: true, watched, digests: digests.length,
     graded: results.map((x, i) => (x.status === "fulfilled" ? { id: x.value.id, bucket: x.value.bucket, ms: x.value.score_ms } : { id: todo[i].id, error: String(x.reason?.message).slice(0, 160) })),
   });
 }

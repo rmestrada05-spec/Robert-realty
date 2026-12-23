@@ -78,6 +78,14 @@ td,th{text-align:left;padding:8px 6px 8px 0;border-bottom:1px solid var(--hair);
 .flip button{border:1px solid var(--hair);padding:8px 12px;font-size:13px}.flip button:hover{border-color:var(--ink)}.flip button[aria-pressed=true]{background:var(--ink);color:var(--q);border-color:var(--ink)}
 .flip[hidden]{display:none}.own{display:flex;align-items:center;gap:12px;margin-top:14px}.own input{flex:1;font:inherit;font-family:var(--sans);font-size:16px;letter-spacing:0;text-transform:none;padding:9px;border:1px solid var(--hair);background:var(--card);color:var(--ink)}
 .close{float:right}
+/* closings + scoreboard */
+.risk{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--hair)}.newfile{padding:16px 0;border-bottom:1px solid var(--hair)}
+.late{color:#a3341f!important}.chip.late{border-bottom:1px solid #a3341f}.bad b{color:#a3341f}.soon{color:var(--gold)}.why b{font-weight:400}button.btn{cursor:pointer}
+.steps{list-style:none;margin:0;padding:0}.steps li{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--hair)}.steps li>div{flex:1;min-width:0}.steps li.done .st{color:var(--muted)}.steps li.late,.steps li.soon{color:inherit!important}
+.box{flex:none;width:24px;height:24px;border:1px solid var(--ink);line-height:1;color:var(--q)}.box[aria-pressed=true]{background:var(--ink)}.st{display:block;color:var(--ink);line-height:1.4}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:7px;font-size:13.5px}.meta b{font-weight:400}.meta input{font:inherit;font-size:16px;padding:4px 6px;border:1px solid var(--hair);background:var(--card);color:var(--ink);width:150px}.ask{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.msg{margin-top:10px}.msg textarea{margin:0 0 8px;resize:vertical}.hint{font-size:13.5px;margin:8px 0}.fld{display:block;margin-top:14px}.fld input,.fld select{display:block;width:100%;margin:6px 0 0;font:inherit;font-family:var(--sans);font-size:16px;letter-spacing:0;text-transform:none;padding:10px;border:1px solid var(--hair);background:var(--card);color:var(--ink)}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.tick{display:block;margin:18px 0}
+.funnel{padding:4px 0 18px;border-bottom:1px solid var(--hair)}.funnel div{display:grid;grid-template-columns:96px 1fr 48px;align-items:center;gap:12px;padding:6px 0}.funnel i{display:block;height:10px;background:var(--ink)}.funnel b{font-weight:300;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
 /* sign in + team */
 .gate{max-width:380px;margin:12vh auto 0;text-align:center;padding:0 16px}
 .gate input,textarea,select{width:100%;font:inherit;font-size:16px;padding:13px;border:1px solid var(--hair);background:var(--card);color:var(--ink);margin:18px 0 10px}
@@ -104,6 +112,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <aside class="sheet" id="sheet" aria-label="Deal"></aside>
 <script src="/sable/config.js"></script>
 <script type="module">
+import { steps, risk, chase, today, addDays } from "/sable/desk/closings.js";
 let CFG = window.SABLE || {};
 if (!CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl)) {
   try { const r = await fetch("/api/sable-desk"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch {}
@@ -118,7 +127,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const K = (n) => (n == null ? "—" : (n < 0 ? "−$" : "$") + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + "M" : Math.round(Math.abs(n) / 1e3) + "K"));
 const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; };
 const LABEL = { buy: "Buy", negotiate: "Negotiate", inquire: "Inquire", nuance: "Nuance", pass: "Pass", scoring: "Reading", error: "Held" };
-const TABS = [["all", "Fits"], ["buy", "Buy"], ["negotiate", "Negotiate"], ["inquire", "Inquire"], ["nuance", "Nuance"], ["working", "Working"], ["pass", "Pass review"], ["older", "Older"]];
+const TABS = [["all", "Fits"], ["buy", "Buy"], ["negotiate", "Negotiate"], ["inquire", "Inquire"], ["nuance", "Nuance"], ["working", "Working"], ["closings", "Closings"], ["score", "Scoreboard"], ["pass", "Pass review"], ["older", "Older"]];
 const FITS = ["buy", "negotiate", "inquire", "scoring"];
 const STEPS = { pursuing: "Pursuing", offered: "Offered", bought: "Bought", passed: "Passed" };
 const WHY = ["Price", "Area", "Condition", "Numbers don't work", "Already sold", "Bad info"];
@@ -132,7 +141,7 @@ const inTab = (d, k) => k === "working" ? working(d)
   : k === "older" ? !working(d) && !alive(d) && bucketOf(d) !== "pass" && bucketOf(d) !== "error"
   : k === "pass" ? bucketOf(d) === "pass"
   : alive(d) && (k === "all" ? FITS.includes(bucketOf(d)) : bucketOf(d) === k);
-const S = { deals: new Map(), tab: "all", team: false, clients: [], live: false, fresh: new Set() };
+const S = { deals: new Map(), tab: "all", team: false, clients: [], live: false, fresh: new Set(), files: null, score: null }; // files stays null until the closings table exists
 const bucketOf = (d) => d.status === "scoring" ? "scoring" : d.status === "error" ? "error" : (d.review_bucket || d.bucket);
 
 /* ---------- render ---------- */
@@ -172,16 +181,123 @@ function draw() {
     [med == null ? "—" : med < 90 ? Math.round(med) + "s" : Math.round(med / 60) + "m", "Post → desk"],
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span class="mono">${l}</span></div>`).join("");
 
-  $("#tabs").innerHTML = TABS.map(([k, l]) => {
-    const n = count(k);
+  $("#tabs").innerHTML = TABS.filter(([k]) => k !== "closings" || S.files).map(([k, l]) => {
+    const n = k === "score" ? "" : k === "closings" ? [...S.files.values()].filter((f) => f.status === "open").length : count(k);
     return `<button class="tab mono" role="tab" data-k="${k}" aria-selected="${S.tab === k}">${l}<i>${n}</i></button>`;
   }).join("");
   $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
 
+  if (S.tab === "closings" && S.files) return drawClosings();
+  if (S.tab === "score") return drawScore();
   const list = all.filter((d) => inTab(d, S.tab));
   $("#feed").innerHTML = list.length ? list.map(row).join("") : `<li class="empty"><span class="stem"></span><span class="mono">${S.tab === "all" ? "Watching. Fits land here the moment they post." : "Nothing here yet"}</span></li>`;
   $("#feed").onclick = (e) => { const li = e.target.closest(".deal"); if (li) openDeal(+li.dataset.id); };
   S.fresh.clear();
+}
+
+/* ---------- closings ---------- */
+const USD = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
+const DAY = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const LEFT = (n) => n < 0 ? `${-n}d late` : n === 0 ? "today" : n === 1 ? "tomorrow" : `${n} days`;
+function drawClosings() {
+  const rank = { open: 0, closed: 1, dead: 2 };
+  const rows = [...S.files.values()].map((f) => ({ f, r: risk(f) })).sort((a, b) => rank[a.f.status] - rank[b.f.status] || (a.r.next?.due || "9").localeCompare(b.r.next?.due || "9"));
+  const open = rows.filter(({ f }) => f.status === "open"), sum = (g) => open.reduce((n, x) => n + g(x), 0);
+  $("#feed").innerHTML = `<li class="risk">${[[USD(sum((x) => x.r.out)), "Earnest money out"], [sum((x) => x.r.late.length), "Overdue"], [sum((x) => x.r.soon.length), "Due in 48 hours"]]
+    .map(([n, l], i) => `<div class="stat${i === 1 && n ? " bad" : ""}"><b>${n}</b><span class="mono">${l}</span></div>`).join("")}</li>
+  <li class="newfile"><button class="btn" id="newfile">New closing file</button></li>`
+  + (rows.length ? rows.map(({ f, r }) => `<li class="deal file" data-file="${f.id}">
+      <span class="chip ${r.late.length ? "late" : r.soon.length ? "negotiate" : "pass"}">${f.status !== "open" ? (f.status === "closed" ? "Closed" : "Ended") : r.late.length ? "Overdue" : r.soon.length ? "Due soon" : "On track"}</span>
+      <span class="h">${esc(f.address)}</span><span class="mono age">closes ${DAY(f.closing_on)}</span>
+      ${r.next ? `<div class="why">${esc(r.next.t)}: <b class="${r.next.state}">${LEFT(r.next.left)}</b>, waiting on ${esc(r.next.who)}</div>` : ""}
+      <div class="nums">${r.out ? `<span><em>EARNEST OUT</em>${USD(r.out)}</span>` : ""}${f.owner ? `<span><em>WHO HAS IT</em>${esc(f.owner)}</span>` : ""}</div></li>`).join("")
+    : `<li class="empty"><span class="stem"></span><span class="mono">No contracts yet. Open a file when one is signed.</span></li>`);
+  $("#newfile").onclick = () => fileForm();
+  $("#feed").onclick = (e) => { const li = e.target.closest("[data-file]"); if (li) openFile(+li.dataset.file); };
+}
+function sheet(html, hash) { $("#sheet").innerHTML = `<button class="mono close" id="x">Close</button>` + html; $("#x").onclick = closeDeal; document.body.classList.add("open"); if (hash) history.replaceState(null, "", hash); }
+const F = (n, l, v, t = "text", x = "") => `<label class="mono fld">${l}<input name="${n}" type="${t}" value="${esc(v)}" ${x}></label>`;
+function fileForm(f = {}, deal) {
+  const d0 = today(), pick = S.team && !deal && !f.id && S.clients.length > 1;
+  sheet(`<h2>${f.id ? "Edit file" : "New closing file"}</h2><p>Use the dates in the signed contract. The checklist fills in from them.</p><form id="ff">
+    ${pick ? `<label class="mono fld">Client<select name="client_id">${S.clients.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></label>` : ""}
+    ${F("address", "Property address", f.address ?? (deal ? [deal.address, deal.city].filter(Boolean).join(", ") : ""), "text", "required")}
+    <div class="two">${F("binding_on", "Binding date", f.binding_on ?? d0, "date", "required")}${F("closing_on", "Closing date", f.closing_on ?? "", "date", "required")}
+    ${F("inspection_on", "Inspection ends", f.inspection_on ?? "", "date")}${F("earnest_on", "Earnest money due", f.earnest_on ?? "", "date")}
+    ${F("price", "Contract price", f.price ?? "", "text", 'inputmode="decimal"')}${F("earnest", "Earnest money", f.earnest ?? "", "text", 'inputmode="decimal"')}
+    ${F("title_company", "Title company", f.title_company ?? "")}${F("title_email", "Title email", f.title_email ?? "", "email")}</div>
+    ${F("owner", "Who has it", f.owner ?? deal?.owner ?? "")}
+    <label class="tick"><input type="checkbox" name="assigned" ${f.assigned ? "checked" : ""}> We're buying this by assignment</label>
+    <button class="btn solid" type="submit">${f.id ? "Save" : "Open the file"}</button></form>`);
+  $("#ff").onsubmit = async (e) => {
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); v.assigned = e.target.assigned.checked;
+    if (f.id) v.id = f.id; if (deal) v.deal_id = deal.id; if (S.team && !pick && !v.client_id) v.client_id = S.clients[0]?.id;
+    const s = await saveFile(v); if (s) openFile(s.id);
+  };
+}
+async function saveFile(v) {
+  if (DEMO || !supa) { // sample desk: same rules, nothing leaves the page
+    const old = S.files.get(v.id) || { id: ++demoId, status: "open", items: {}, log: [] }, { step, id, ...rest } = v, n = { ...old, ...rest };
+    if (step) { const it = { ...(old.items[step.k] || {}), ...step }; if ("done" in step) it.done = step.done ? new Date().toISOString() : null; n.items = { ...old.items, [step.k]: it }; }
+    S.files.set(n.id, n); draw(); return n;
+  }
+  try {
+    const r = await fetch("/api/sable-desk", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + (codeSession?.token || await token()) }, body: JSON.stringify({ file: v }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error); S.files.set(j.file.id, j.file); draw(); return j.file;
+  } catch (e) { alert("Didn't save: " + e.message); return null; }
+}
+function openFile(id) {
+  const f = S.files?.get(id); if (!f) return;
+  const all = steps(f), list = [...all.filter((s) => !s.done), ...all.filter((s) => s.done)], r = risk(f); // what is left comes first
+  sheet(`<span class="chip ${r.late.length ? "late" : "pass"}">${f.status === "open" ? (r.late.length ? "Overdue" : "Open") : f.status === "closed" ? "Closed" : "Ended"}</span>
+    <h2>${esc(f.address)}</h2><span class="mono">binding ${DAY(f.binding_on)} · closes ${DAY(f.closing_on)}${f.owner ? " · " + esc(f.owner) + " has it" : ""}</span>
+    <div class="grid">${[["Contract price", f.price && USD(f.price)], ["Earnest money", f.earnest && USD(f.earnest) + (r.out ? " (out)" : "")], ["Title company", f.title_company], ["Inspection ends", f.inspection_on && DAY(f.inspection_on)]].filter(([, v]) => v).map(([l, v]) => `<div><span class="mono">${l}</span><b>${esc(v)}</b></div>`).join("")}</div>
+    <div class="sec mono">Checklist</div><p class="hint">Starting dates only. The contract controls, so change any date that's different.</p>
+    <ul class="steps">${list.map((s) => `<li class="${s.state}" data-k="${s.k}"><button class="box" aria-label="${s.done ? "Reopen" : "Mark done"}: ${esc(s.t)}" aria-pressed="${!!s.done}">${s.done ? "✓" : ""}</button>
+      <div><span class="st">${esc(s.t)}</span>${s.done ? `<span class="mono">done ${DAY(today(new Date(s.done)))}</span>` : `<span class="meta"><input type="date" value="${s.due || ""}" aria-label="Due date: ${esc(s.t)}"><input type="text" value="${esc(s.who)}" maxlength="60" aria-label="Waiting on: ${esc(s.t)}">${s.left != null ? `<b class="${s.state}">${LEFT(s.left)}</b>` : `<b>no date</b>`}${s.k === "wire" ? "" : `<button class="mono ask">Draft message</button>`}</span>`}<div class="msg" hidden></div></div></li>`).join("")}</ul>
+    <p class="hint">Wire details: call a number you already had. Never trust one from an email.</p>
+    <div class="links"><button class="btn" id="fedit">Edit details</button>${f.status === "open" ? `<button class="btn" id="fclose">Mark closed</button><button class="btn" id="fdead">Contract ended</button>` : `<button class="btn" id="freopen">Reopen</button>`}</div>`, "#f" + id);
+  $(".steps").onclick = async (e) => {
+    const li = e.target.closest("li"); if (!li) return; const s = list.find((x) => x.k === li.dataset.k);
+    if (e.target.closest(".box")) { if (await saveFile({ id, step: { k: s.k, done: !s.done } })) openFile(id); }
+    if (e.target.closest(".ask")) {
+      const m = chase(f, s), box = $(".msg", li); box.hidden = !box.hidden; if (box.hidden) return;
+      box.innerHTML = `<textarea rows="7">${esc(m.body)}</textarea><button class="btn copy">Copy</button> ${s.who === "Title" && f.title_email ? `<a class="btn mail">Open in email</a>` : ""}<p class="hint">Read it before you send it. Sable doesn't send these.</p>`;
+      $(".copy", box).onclick = async (ev) => { try { await navigator.clipboard.writeText($("textarea", box).value); ev.target.textContent = "Copied"; } catch { $("textarea", box).select(); } };
+      const a = $(".mail", box); if (a) a.onclick = () => { a.href = `mailto:${encodeURIComponent(f.title_email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent($("textarea", box).value)}`; };
+    }
+  };
+  $(".steps").onchange = async (e) => { const li = e.target.closest("li"); if (!li || e.target.tagName !== "INPUT") return; if (await saveFile({ id, step: { k: li.dataset.k, [e.target.type === "date" ? "due" : "waiting"]: e.target.value } })) openFile(id); };
+  $("#fedit").onclick = () => fileForm(f);
+  for (const [b, st] of [["#fclose", "closed"], ["#fdead", "dead"], ["#freopen", "open"]]) if ($(b)) $(b).onclick = async () => { if (await saveFile({ id, status: st })) openFile(id); };
+}
+
+/* ---------- scoreboard: last 30 days ---------- */
+async function scoreRows() {
+  if (DEMO || !supa) return [...S.deals.values()];
+  const since = new Date(Date.now() - 30 * 864e5).toISOString(), out = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data, error } = await supa.from("engine_deals").select("id,status,bucket,review_bucket,flags,contact,outcome,outcome_reason,outcome_log,updates,price_history").gt("received_at", since).order("id").range(from, from + 999);
+    if (error) throw error; out.push(...data); if (data.length < 1000) break;
+  }
+  return out;
+}
+function drawScore() {
+  if (!S.score) { $("#feed").innerHTML = `<li class="empty"><span class="mono">Adding it up</span></li>`; scoreRows().then((r) => { S.score = r; if (S.tab === "score") drawScore(); }).catch(() => { $("#feed").innerHTML = `<li class="empty"><span class="mono">Couldn't load the numbers. Refresh to try again.</span></li>`; }); return; }
+  const rows = S.score.filter((d) => !(d.flags || []).includes("duplicate")).map((d) => S.deals.has(d.id) ? { ...d, ...S.deals.get(d.id) } : d);
+  const fit = (d) => ["buy", "negotiate", "inquire"].includes(bucketOf(d));
+  const ever = (d, k) => d.outcome === k || (d.outcome_log || []).some((x) => x.outcome === k);
+  const tally = (list, key) => { const m = new Map(); list.forEach((d) => { const k = key(d); if (k) m.set(k, [...(m.get(k) || []), d]); }); return [...m].sort((a, b) => b[1].length - a[1].length); };
+  const bar = [["Deals read", rows.length], ["Fits", rows.filter(fit).length], ["Pursued", rows.filter((d) => ["pursuing", "offered", "bought"].some((k) => ever(d, k))).length], ["Offered", rows.filter((d) => ever(d, "offered") || ever(d, "bought")).length], ["Bought", rows.filter((d) => d.outcome === "bought").length]];
+  const drops = rows.filter((d) => (d.updates || []).some((u) => u.type === "PRICE CHANGE")).length;
+  const why = tally(rows.filter((d) => d.outcome === "passed"), (d) => d.outcome_reason || "No reason given");
+  const from = tally(rows.filter((d) => d.contact), (d) => d.contact.split(/[,(]/)[0].trim()).slice(0, 12);
+  const all = S.files ? [...S.files.values()].flatMap((f) => steps(f).filter((s) => s.done && s.due)) : [], ok = all.filter((s) => today(new Date(s.done)) <= s.due).length;
+  $("#feed").innerHTML = `<li class="sec mono">Last 30 days</li><li class="funnel">${bar.map(([l, n]) => `<div><span>${l}</span><i style="width:${rows.length ? Math.max(n ? 1 : 0, n / rows.length * 100) : 0}%"></i><b>${n}</b></div>`).join("")}</li>
+    <li class="risk"><div class="stat"><b>${drops}</b><span class="mono">Price changes caught</span></div>${all.length ? `<div class="stat"><b>${ok} of ${all.length}</b><span class="mono">Closing steps done on time</span></div>` : ""}</li>
+    <li><div class="sec mono">Why you passed</div>${why.length ? `<table>${why.map(([k, l]) => `<tr><td>${esc(k)}</td><td>${l.length}</td></tr>`).join("")}</table>` : `<p class="hint">Mark deals Passed with a reason and they add up here.</p>`}</li>
+    <li><div class="sec mono">Who sends what</div>${from.length ? `<table><tr><th>WHOLESALER</th><th>SENT</th><th>FITS</th><th>BOUGHT</th><th>BAD INFO OR SOLD</th></tr>${from.map(([k, l]) => `<tr><td>${esc(k)}</td><td>${l.length}</td><td>${l.filter(fit).length}</td><td>${l.filter((d) => d.outcome === "bought").length}</td><td>${l.filter((d) => ["Bad info", "Already sold"].includes(d.outcome_reason)).length}</td></tr>`).join("")}</table>` : `<p class="hint">Fills in as deals arrive with a wholesaler's name.</p>`}</li>`;
+  $("#feed").onclick = null;
 }
 
 function row(d) {
@@ -218,6 +334,7 @@ function openDeal(id) {
     <div class="flip" id="step">${Object.entries(STEPS).map(([k, l]) => `<button data-k="${k}" aria-pressed="${d.outcome === k}">${l}</button>`).join("")}</div>
     <div class="flip" id="why" hidden>${WHY.map((w) => `<button data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>
     ${d.outcome_reason ? `<p class="mono">Why: ${esc(d.outcome_reason)}</p>` : ""}
+    ${S.files && ["offered", "bought"].includes(d.outcome) ? `<button class="btn" id="tofile" style="margin-top:12px">${[...S.files.values()].some((f) => f.deal_id === d.id) ? "Open the closing file" : "Start a closing file"}</button>` : ""}
     <label class="mono own">Who has it <input id="owner" maxlength="60" value="${esc(d.owner)}" placeholder="Name"></label>` : ""}
     ${d.contact ? `<div class="sec mono">Wholesaler</div><div style="color:var(--ink)">${esc(d.contact)}</div>` : ""}
     ${d.price_history?.length > 1 ? `<div class="sec mono">Price</div><div>${d.price_history.map((p) => K(p.price)).join(" → ")}</div>` : ""}
@@ -243,6 +360,7 @@ function openDeal(id) {
   $("#regrade")?.addEventListener("click", (e) => { const k = e.target.dataset.k; if (k) flip(d, k); });
   if ($("#step")) $("#step").onclick = (e) => { const k = e.target.dataset.k; if (!k) return; if (k === "passed" && d.outcome !== k) $("#why").hidden = false; else move(d, { outcome: d.outcome === k ? null : k }); };
   if ($("#why")) $("#why").onclick = (e) => { const w = e.target.dataset.w; if (w) move(d, { outcome: "passed", reason: w }); };
+  if ($("#tofile")) $("#tofile").onclick = () => { const f = [...S.files.values()].find((x) => x.deal_id === d.id); f ? openFile(f.id) : fileForm({}, d); };
   if ($("#owner")) $("#owner").onchange = (e) => move(d, { owner: e.target.value });
   document.body.classList.add("open");
   history.replaceState(null, "", "#" + id);
@@ -307,13 +425,18 @@ async function member(c) {
 }
 async function pull() {
   const { data: rows } = await supa.from("engine_deals").select("*").order("received_at", { ascending: false }).limit(300);
-  (rows || []).forEach((d) => S.deals.set(d.id, d)); draw();
+  (rows || []).forEach((d) => S.deals.set(d.id, d));
+  const { data: files, error } = await supa.from("engine_files").select("*").order("closing_on", { ascending: false }).limit(500);
+  if (!error) S.files = new Map((files || []).map((f) => [f.id, f]));
+  S.score = null; draw();
 }
 async function load() {
   await pull();
   let dropped = false;
-  if (location.hash) openDeal(+location.hash.slice(1));
-  supa.channel("desk").on("postgres_changes", { event: "*", schema: "public", table: "engine_deals" }, (p) => p.new?.id && upsert(p.new, p.eventType === "INSERT"))
+  if (/^#f\d+$/.test(location.hash)) { S.tab = "closings"; draw(); openFile(+location.hash.slice(2)); } else if (location.hash) openDeal(+location.hash.slice(1));
+  const chan = supa.channel("desk");
+  if (S.files) chan.on("postgres_changes", { event: "*", schema: "public", table: "engine_files" }, (p) => { if (p.new?.id) { S.files.set(p.new.id, p.new); if (S.tab === "closings") draw(); } });
+  chan.on("postgres_changes", { event: "*", schema: "public", table: "engine_deals" }, (p) => p.new?.id && upsert(p.new, p.eventType === "INSERT"))
     .subscribe((s) => {
       const on = s === "SUBSCRIBED";
       if (on && dropped) pull(); // catch up on anything that landed while the line was down
@@ -364,6 +487,11 @@ function demoArrive(text) {
 function demo() {
   S.team = true; S.clients = [{ name: "Sample buyer", slug: "sample" }];
   SAMPLE.forEach((s) => { const d = demoRow(s, s.m); S.deals.set(d.id, d); });
+  const t = today(), done = { done: new Date(Date.now() - 2 * 864e5).toISOString() };
+  S.files = new Map([
+    { id: 1, address: "1420 Sample St, Nashville", binding_on: addDays(t, -11), inspection_on: addDays(t, -1), closing_on: addDays(t, 9), price: 289000, earnest: 5000, title_company: "Sample Title", title_email: "closings@example.com", owner: "Dana", items: Object.fromEntries(["contract", "title_open", "title_ack", "authority", "commitment", "inspection", "earnest_sent"].map((k) => [k, done])) },
+    { id: 2, address: "88 Example Ave, Hermitage", binding_on: addDays(t, -1), inspection_on: addDays(t, 9), closing_on: addDays(t, 29), price: 312000, earnest: 3000, assigned: true, title_company: "Sample Title", owner: "Lee", items: { contract: done } },
+  ].map((f) => [f.id, { status: "open", log: [], ...f }]));
   shell("sample buyer"); setLive(true, "live · sample");
   setTimeout(() => demoArrive("Off market 3/2 Donelson, ARV 430, asking 265, needs paint floors HVAC. Assignment."), 2500);
   setInterval(draw, 30000);
