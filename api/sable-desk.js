@@ -7,6 +7,7 @@
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET (Supabase → Settings → API → JWT secret).
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
+import { POST as intake } from "./sable-intake.js";
 import { saveFile, saveSetup } from "./_files.js";
 import { readContract, readReply } from "./_reader.js";
 import { findPerson, savePeople, stillActive } from "./_people.js";
@@ -72,11 +73,22 @@ async function who(request) {
   return { team: mem.some((m) => m.role === "team"), clients: mem.map((m) => m.client_id).filter(Boolean) };
 }
 
+// A client drops in a wholesaler's email. It's graded against their own box and lands on their own desk, nobody else's.
+async function scoreEmail(me, text) {
+  if (me.team || me.clients.length !== 1) return json(400, { error: "Open this from the company's own desk." });
+  const [c] = await db(`engine_clients?id=eq.${me.clients[0]}&active=eq.true&select=id,slug,kind`);
+  if (!c || (c.kind || "buyer") !== "buyer") return json(403, { error: "Lead gen isn't part of this desk." });
+  const day = await db(`engine_deals?client_id=eq.${c.id}&source=eq.email&received_at=gte.${new Date(Date.now() - 864e5).toISOString()}&select=id&limit=300`);
+  if (day.length >= 300) return json(429, { error: "That's 300 emails today. Try again tomorrow." });
+  return intake(new Request("https://www.sable.estate/api/sable-intake", { method: "POST", headers: { "content-type": "application/json", "x-sable-worker": process.env.SABLE_WORKER_SECRET || "" }, body: JSON.stringify({ source: "email", text: String(text).slice(0, 20000), client: c.slug }) }));
+}
+
 export async function PATCH(request) {
   const me = await who(request);
   if (!me) return json(401, { error: "Sign in again." });
   let b; try { b = await request.json(); } catch { return json(400, { error: "Send JSON." }); }
   if (b?.people) return savePeople(me, b.people);
+  if (b?.email) return scoreEmail(me, b.email);
   if (b?.setup) return saveSetup(me, b.setup);
   if (b?.file) return saveFile(me, b.file); // a closing file, not a deal
   if (!Number.isInteger(b?.id)) return json(400, { error: "Need a deal id." });

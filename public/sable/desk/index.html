@@ -160,10 +160,10 @@ function shell(clientName) {
   </div>${coord() ? `<nav class="swap mono" aria-label="Your desk"><a href="${homeOf(S.clients[0].slug).path}" aria-current="page">Lead gen</a><a href="${coord()}">Coordinator</a></nav>` : ""}</header>
   <main>
     <section class="stats" id="stats"></section>
-    ${S.team ? `<details class="team"${innerWidth > 620 ? " open" : ""}><summary class="mono">Forward a deal</summary>
-      <textarea id="fwd" placeholder="Paste a Facebook post, a text from a wholesaler, anything with a deal in it."></textarea>
+    ${S.team || codeSession ? `<details class="team"${S.team && innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team ? "Forward a deal" : "Score an email"}</summary>
+      <textarea id="fwd" placeholder="${S.team ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler. It gets graded against your box and shows up below."}"></textarea>
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
-      <button class="btn solid" id="fwdgo">Run it</button></div></details>` : ""}
+      <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button></div><p id="fwdm" role="status"></p></details>` : ""}
     ${codeSession && !codeSession.person ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
     <nav class="tabs" id="tabs" role="tablist"></nav>
     <ul class="feed" id="feed"></ul>
@@ -387,14 +387,17 @@ function upsert(d, isNew) { if (isNew && !S.deals.has(d.id)) S.fresh.add(d.id); 
 /* ---------- actions (team) ---------- */
 async function token() { return (await supa.auth.getSession()).data.session?.access_token; }
 async function forward() {
-  const text = $("#fwd").value.trim(); if (text.length < 40) return;
-  const btn = $("#fwdgo"); btn.disabled = true; btn.textContent = "Running…";
-  if (DEMO) { demoArrive(text); $("#fwd").value = ""; btn.disabled = false; btn.textContent = "Run it"; return; }
+  const text = $("#fwd").value.trim(), btn = $("#fwdgo"), was = btn.textContent, say = (t) => { $("#fwdm").textContent = t; };
+  if (text.length < 40) return say("Paste the whole message so there's enough to grade.");
+  say(""); btn.disabled = true; btn.textContent = "Running…";
+  if (DEMO) { demoArrive(text); $("#fwd").value = ""; btn.disabled = false; btn.textContent = was; return; }
   try {
-    const r = await fetch("/api/sable-intake", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + await token() }, body: JSON.stringify({ source: "forward", text, client: $("#fwdc")?.value || undefined }) });
-    if (!r.ok) throw new Error((await r.json()).error); $("#fwd").value = "";
+    const r = codeSession ? await fetch("/api/sable-desk", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + codeSession.token }, body: JSON.stringify({ email: text }) })
+      : await fetch("/api/sable-intake", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + await token() }, body: JSON.stringify({ source: "forward", text, client: $("#fwdc")?.value || undefined }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error); $("#fwd").value = "";
+    say(j.duplicate ? "You already have that one." : "Got it. It shows up below as soon as it's graded.");
   } catch (e) { alert("Didn't go through: " + e.message); }
-  btn.disabled = false; btn.textContent = "Run it";
+  btn.disabled = false; btn.textContent = was;
 }
 // What the client did with a deal. Tap the same step again to undo it.
 async function move(d, change) {
