@@ -50,7 +50,8 @@ export async function POST(request) {
   } else {
     return json(401, { error: "Not allowed." });
   }
-  if (!clients?.length) return json(200, { ok: true, note: "No active clients." });
+  clients = (clients || []).filter(buysDeals);
+  if (!clients.length) return json(200, { ok: true, note: "No active clients." });
 
   const hash = sha256(deal.text.replace(/\s+/g, " ").trim().toLowerCase()).slice(0, 32);
   const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
@@ -172,11 +173,14 @@ async function drainBacklog(n) {
   await Promise.allSettled(claimed.filter((r) => byId[r.client_id]).map((r) => scoreDeal(r, byId[r.client_id])));
 }
 
+// A brokerage has closing files, not a buy box. It never receives a buyer's deals.
+function buysDeals(c) { return c.kind !== "brokerage"; }
+
 export async function GET() {
   const clients = await db("engine_clients?active=eq.true&select=*");
   if (!clients?.length) return json(200, { ok: true, note: "No active clients." });
   const digests = await sendDigests(clients).catch((e) => { console.error("digest", e.message); return []; });
-  const watched = await watch(clients).catch((e) => ({ error: e.message }));
+  const watched = await watch(clients.filter(buysDeals)).catch((e) => ({ error: e.message }));
 
   const cutoff = new Date(Date.now() - 180000).toISOString(); // leave room for background grades still running
   const twoDays = new Date(Date.now() - 2 * 864e5).toISOString();

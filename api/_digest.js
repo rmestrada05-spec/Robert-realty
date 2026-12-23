@@ -1,12 +1,14 @@
 // The morning email: what needs a person today, closings first. Sent once a day after 7 AM Central, only to people the client listed.
 import { db, sendEmail, esc } from "./_sable.js";
 import { risk, today } from "../public/sable/desk/closings.js";
+import { homeOf } from "../public/sable/home/companies.js";
 
 const K = (n) => (n == null ? "?" : "$" + Math.round(n / 1000) + "K");
-const URL_ = "https://www.sable.estate/desk";
+const SITE = "https://www.sable.estate";
 const when = (n) => n < 0 ? `${-n} day${n === -1 ? "" : "s"} late` : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
 
-export function buildDigest({ deals, files, day = today(), now = Date.now() }) {
+export function buildDigest({ deals, files, day = today(), now = Date.now(), slug = "" }) {
+  const URL_ = SITE + (homeOf(slug)?.path || "/desk");
   const gone = (d) => ["sold", "under_contract"].includes(d.listing_status) || d.outcome;
   const bucket = (d) => d.review_bucket || d.bucket;
   const recent = deals.filter((d) => d.status === "scored" && !gone(d) && now - new Date(d.received_at) < 864e5);
@@ -49,7 +51,7 @@ export async function sendDigests(clients, now = new Date()) {
       const since = new Date(now - 864e5).toISOString();
       const deals = await db(`engine_deals?client_id=eq.${c.id}&received_at=gt.${since}&select=*&limit=500`);
       const files = await db(`engine_files?client_id=eq.${c.id}&status=eq.open&select=*`);
-      const d = buildDigest({ deals, files, day, now: +now });
+      const d = buildDigest({ deals, files, day, now: +now, slug: c.slug });
       if (d) { await sendEmail({ to: c.alert_emails, ...d }); sent.push(c.slug); }
     } catch (e) { // give today back so the next run tries again
       console.error("digest", c.slug, e.message);

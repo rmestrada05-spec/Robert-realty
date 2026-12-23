@@ -203,6 +203,7 @@ async function enter(c) {
     if (a.error) throw new Error("Couldn't load your files. Refresh to try again."); S.files = new Map(a.data.map((f) => [f.id, f])); S.setup = b.data?.[0]?.setup || {};
   };
   await pull(); if (!Object.keys(S.setup).length && !S.files.size) S.tab = "setup"; shell();
+  if (/^#f\d+$/.test(location.hash)) openFile(+location.hash.slice(2)); // from the morning email
   supa.channel("home").on("postgres_changes", { event: "*", schema: "public", table: "engine_files" }, (p) => { if (p.new?.id) { S.files.set(p.new.id, p.new); if (S.tab !== "setup" && !document.body.classList.contains("open")) draw(); } }).subscribe();
   const tick = () => { if (Date.now() > c.expires) { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); } }; setInterval(tick, 30000); addEventListener("focus", tick);
 }
