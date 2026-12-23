@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sable · send</title><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="/sable/favicon-32.png?v=2">
+<style>
+body{margin:0;background:#f4f3ef;color:#48453d;font:300 16px/1.5 Inter,"Helvetica Neue",Arial,sans-serif}main{max-width:640px;margin:0 auto;padding:44px 16px 80px}
+h1{font-weight:200;font-size:30px;letter-spacing:-.035em;color:#14130f;margin:0 0 6px}label{display:block;margin-top:20px;color:#14130f;font-weight:400;font-size:14px}
+input,textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;font:300 16px/1.5 inherit;font-family:inherit;padding:11px;border:1px solid #c9c5b9;border-radius:0;background:#fbfaf7;color:#14130f}
+button{margin-top:18px;background:#14130f;color:#f4f3ef;border:0;padding:13px 20px;font:inherit;cursor:pointer}button[disabled]{opacity:.5}li{margin:6px 0}:focus-visible{outline:2px solid #14130f;outline-offset:2px}
+</style>
+</head>
+<body><main>
+<h1>Send deals</h1><p>For whoever holds a company's deal link. Up to 25 at a time.</p>
+<form id="f" method="post"><input name="username" autocomplete="username" value="thb" aria-label="Company" hidden>
+<label>Deal link<input id="k" name="password" type="password" autocomplete="current-password" required></label>
+<label>Deals. Put a line with only ===== between them.<textarea id="d" name="deals" rows="16" required></textarea></label>
+<button>Send</button></form><ol id="o" role="status"></ol></main>
+<script>
+// The link stays in the password box: it is never shown, saved, or put in the page's address. Posts only to Sable's own intake.
+const $ = (s) => document.querySelector(s), say = (t) => { const l = document.createElement("li"); l.textContent = t; $("#o").append(l); };
+$("#f").onsubmit = async (e) => {
+  e.preventDefault(); $("#o").textContent = ""; const raw = $("#k").value.trim(), t = (raw.match(/[?&]t=([^&#\s]+)/) || [, /^https?:/i.test(raw) ? "" : raw])[1];
+  if (!t) return say("Error: that isn't a deal link.");
+  const deals = $("#d").value.split(/^\s*={5,}\s*$/m).map((x) => x.trim()).filter(Boolean); if (!deals.length) return say("Error: no deals.");
+  if (deals.length > 25) return say("Error: send 25 or fewer at a time.");
+  const b = $("button"); b.disabled = true; let good = 0;
+  for (const [i, text] of deals.entries()) {
+    const name = `Deal ${i + 1}`; if (text.length < 40) { say(`${name}: Error: too short.`); continue; }
+    const url = (text.match(/^\s*POST:\s*(https:\/\/\S+)/im) || [])[1];
+    try {
+      const r = await fetch("/api/sable-intake?t=" + encodeURIComponent(decodeURIComponent(t)), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "facebook", text, url }) }), j = await r.json().catch(() => ({}));
+      if (r.ok) good++; say(`${name}: ${r.status} ${JSON.stringify(j)}`); if (r.status === 401) break;
+    } catch { say(`${name}: Error: couldn't reach Sable.`); }
+  }
+  say(`Finished. ${good} of ${deals.length} accepted.`); b.disabled = false;
+};
+</script></body></html>
