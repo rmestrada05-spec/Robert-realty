@@ -54,7 +54,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 <script type="module">
 import { steps, risk, chase, intro, update, ics, trail, today, addDays } from "/sable/desk/closings.js";
 import { plan, planAll, WIRE } from "/sable/desk/coordinator.js";
-import { atPath, homeOf } from "/sable/home/companies.js";
+import { atPath, homeOf, sides } from "/sable/home/companies.js";
 import { people } from "/sable/desk/people.js";
 import { example } from "/sable/desk/example.js";
 const Q = new URLSearchParams(location.search), CO = atPath(location.pathname) || { name: "Your company", slug: "", path: location.pathname };
@@ -71,7 +71,7 @@ document.title = `${CO.name || "Closings"} · sable`;
 /* ---------- screens ---------- */
 function shell() {
   $("#app").innerHTML = `${DEMO ? `<div class="banner">Sample files. Nothing here is real. ${CO.slug ? `<button id="leave">Leave the sample</button>` : `<a href="mailto:team@sable.estate?subject=Sable%20for%20our%20office" style="color:inherit">Want this for your office?</a>`}</div>` : ""}
-  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(NAME())}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div>${CO.closings ? `<nav class="swap mono" aria-label="Your desk"><a href="${CO.path}${DEMO ? "?demo" : ""}">Lead gen</a><a href="${CO.closings}${DEMO ? "?sample" : ""}" aria-current="page">Coordinator</a></nav>` : ""}</header>
+  <header><div class="bar"><span class="logo">sable</span><span class="who">${esc(NAME())}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div>${sides(CO, "closings", DEMO)}</header>
   <main><nav class="tabs" role="tablist">${[["today", "Today"], ["files", "Files"], ["setup", "How you work"]].map(([k, l]) => `<button class="tab" role="tab" data-k="${k}">${l}</button>`).join("")}</nav><section id="view"></section></main>`;
   $(".tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
   $("#leave")?.addEventListener("click", () => location.href = HERE);

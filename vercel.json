@@ -204,7 +204,27 @@
       "destination": "/sable/desk/"
     },
     {
+      "source": "/thb/email/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/desk/"
+    },
+    {
       "source": "/thb",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/desk/"
+    },
+    {
+      "source": "/thb/email",
       "has": [
         {
           "type": "host",
@@ -700,7 +720,7 @@
       ]
     },
     {
-      "source": "/(genissesrealty|thb|thb/closings|coordinator)",
+      "source": "/(genissesrealty|thb|thb/email|thb/closings|coordinator)",
       "headers": [
         {
           "key": "X-Robots-Tag",

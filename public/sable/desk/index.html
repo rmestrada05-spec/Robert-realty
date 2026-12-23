@@ -115,7 +115,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <script src="/sable/config.js"></script>
 <script type="module">
 import { steps, risk, chase, trail, today, addDays } from "/sable/desk/closings.js";
-import { homeOf, atPath } from "/sable/home/companies.js";
+import { homeOf, atPath, sides } from "/sable/home/companies.js";
 import { people } from "/sable/desk/people.js";
 import { example } from "/sable/desk/example.js";
 let CFG = window.SABLE || {};
@@ -126,6 +126,8 @@ const READY = !!CFG.supabaseUrl && !/YOUR-PROJECT/.test(CFG.supabaseUrl);
 const DEMO = new URLSearchParams(location.search).has("demo");
 const SB = DEMO || !READY ? null : await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm");
 let supa = SB ? SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
+const EMAIL = /\/email\/?$/.test(location.pathname); // Email grading: only the emails they paste or forward. Scale: everything else.
+const mine = (d) => !coord() || (d.source === "email") === EMAIL;
 const coord = () => (codeSession ? homeOf(codeSession.client.slug) : DEMO && atPath(location.pathname))?.closings; // a company with both sides
 let codeSession = null; // { token, client, expires } when a member got in with their access code
 const $ = (s, el = document) => el.querySelector(s);
@@ -158,15 +160,15 @@ function shell(clientName) {
     <span class="logo">sable</span><span class="mono who">${esc(clientName || "desk")}</span>
     <span class="live mono" id="live"><span class="dot"></span><span id="livet">connecting</span></span>
     ${DEMO || !READY || codeSession ? `<button class="mono" id="out">Lock</button>` : `<button class="mono" id="out">Sign out</button>`}
-  </div>${coord() ? `<nav class="swap mono" aria-label="Your desk"><a href="${DEMO ? "?demo" : homeOf(S.clients[0].slug).path}" aria-current="page">Lead gen</a><a href="${coord()}${DEMO ? "?sample" : ""}">Coordinator</a></nav>` : ""}</header>
+  </div>${coord() ? sides(DEMO ? atPath(location.pathname) : homeOf(codeSession.client.slug), EMAIL ? "emails" : "path", DEMO) : ""}</header>
   <main>
     <div id="ex"></div>
     <section class="stats" id="stats"></section>
-    ${S.team || codeSession ? `<details class="team"${S.team && !DEMO && innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team && !DEMO ? "Forward a deal" : "Score an email"}</summary>
+    ${EMAIL || (S.team && !DEMO) || (codeSession && !coord()) ? `<details class="team"${EMAIL || innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team && !DEMO ? "Forward a deal" : "Score an email"}</summary>
       <textarea id="fwd" placeholder="${S.team && !DEMO ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler. It goes in line to be graded against your box."}"></textarea>
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
       <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button></div><p id="fwdm" role="status"></p></details>` : ""}
-    ${codeSession && !codeSession.person ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
+    ${codeSession && !codeSession.person && !EMAIL ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
     <nav class="tabs" id="tabs" role="tablist"></nav>
     <ul class="feed" id="feed"></ul>
   </main>`;
@@ -180,7 +182,7 @@ function shell(clientName) {
 }
 
 function draw() {
-  const all = [...S.deals.values()].sort((a, b) => new Date(b.received_at) - new Date(a.received_at));
+  const all = [...S.deals.values()].filter(mine).sort((a, b) => new Date(b.received_at) - new Date(a.received_at));
   const today = all.filter((d) => Date.now() - new Date(d.received_at) < 864e5);
   const count = (k) => all.filter((d) => inTab(d, k)).length;
   // live posts only: backfilled posts (found hours or days after posting) would skew the speed number
@@ -190,7 +192,7 @@ function draw() {
     [today.length, "Read today"],
     [today.filter((d) => alive(d) && ["buy", "negotiate", "inquire"].includes(bucketOf(d))).length, "Fits today"],
     [count("buy"), "Buy"],
-    [med == null ? "—" : med < 90 ? Math.round(med) + "s" : Math.round(med / 60) + "m", "Post → desk"],
+    EMAIL ? [all.filter((d) => d.status === "scoring" && alive(d)).length, "In line"] : [med == null ? "—" : med < 90 ? Math.round(med) + "s" : Math.round(med / 60) + "m", "Post → desk"],
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span class="mono">${l}</span></div>`).join("");
 
   $("#tabs").innerHTML = TABS.filter(([k]) => k !== "closings" || (S.files && !coord())).map(([k, l]) => {
@@ -201,11 +203,11 @@ function draw() {
 
   // The example stays up until something real fits. A redraw leaves it running.
   const ex = $("#ex"), need = !S.team || DEMO ? DEMO || (S.ready && !all.some((d) => inTab(d, "all"))) : false;
-  if (need && !ex.firstChild) example(ex, "deals"); else if (!need) ex.innerHTML = "";
+  if (need && !ex.firstChild) example(ex, EMAIL ? "emails" : "deals"); else if (!need) ex.innerHTML = "";
   if (S.tab === "closings" && S.files) return drawClosings();
   if (S.tab === "score") return drawScore();
   const list = all.filter((d) => inTab(d, S.tab));
-  $("#feed").innerHTML = list.length ? list.map(row).join("") : `<li class="empty"><span class="stem"></span><span class="mono">${S.tab === "all" ? "Watching. Fits land here the moment they post." : "Nothing here yet"}</span></li>`;
+  $("#feed").innerHTML = list.length ? list.map(row).join("") : `<li class="empty"><span class="stem"></span><span class="mono">${S.tab === "all" ? (EMAIL ? "Paste an email above. Its grade lands here." : "Watching. Fits land here.") : "Nothing here yet"}</span></li>`;
   $("#feed").onclick = (e) => { const li = e.target.closest(".deal"); if (li) openDeal(+li.dataset.id); };
   S.fresh.clear();
 }
@@ -291,13 +293,13 @@ function openFile(id) {
 
 /* ---------- scoreboard: last 30 days ---------- */
 async function scoreRows() {
-  if (DEMO || !supa) return [...S.deals.values()];
+  if (DEMO || !supa) return [...S.deals.values()].filter(mine);
   const since = new Date(Date.now() - 30 * 864e5).toISOString(), out = [];
   for (let from = 0; from < 20000; from += 1000) {
-    const { data, error } = await supa.from("engine_deals").select("id,status,bucket,review_bucket,flags,contact,outcome,outcome_reason,outcome_log,updates,price_history").gt("received_at", since).order("id").range(from, from + 999);
+    const { data, error } = await supa.from("engine_deals").select("id,source,status,bucket,review_bucket,flags,contact,outcome,outcome_reason,outcome_log,updates,price_history").gt("received_at", since).order("id").range(from, from + 999);
     if (error) throw error; out.push(...data); if (data.length < 1000) break;
   }
-  return out;
+  return out.filter(mine);
 }
 function drawScore() {
   if (!S.score) { $("#feed").innerHTML = `<li class="empty"><span class="mono">Adding it up</span></li>`; scoreRows().then((r) => { S.score = r; if (S.tab === "score") drawScore(); }).catch(() => { $("#feed").innerHTML = `<li class="empty"><span class="mono">Couldn't load the numbers. Refresh to try again.</span></li>`; }); return; }
@@ -436,7 +438,7 @@ async function member(c) {
   // Every company has its own address: sable.estate/thb, sable.estate/genissesrealty.
   const home = homeOf(c.client.slug);
   if (home && home.kind !== "buyer") return location.replace(home.path + location.hash);
-  if (home && location.pathname !== home.path) history.replaceState(null, "", home.path + location.search + location.hash);
+  if (home && ![home.path, home.emails].includes(location.pathname.replace(/\/+$/, ""))) history.replaceState(null, "", home.path + location.search + location.hash);
   codeSession = c;
   supa = SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { accessToken: async () => c.token });
   S.team = false; S.clients = [c.client];
@@ -491,10 +493,10 @@ function teamGate() {
 
 /* ---------- sample feed (no Supabase yet) ---------- */
 const SAMPLE = [
-  { bucket: "buy", headline: "3/2 brick ranch, East Nashville, $46K spread", reason: "Built 1962, out of flood, comps tight within 0.4 mi. Every rule green at asking.", asking: 289000, mao: 335000, arv: 465000, repairs: 52000, spread: 46000, year_built: 1962, beds: 3, baths: 2, sqft: 1420, flags: ["1950+", "No flood zone", "Full gut not needed"], confidence: "high", source: "email", m: 3 },
+  { bucket: "buy", headline: "3/2 brick ranch, East Nashville, $46K spread", reason: "Built 1962, out of flood, comps tight within 0.4 mi. Every rule green at asking.", asking: 289000, mao: 335000, arv: 465000, repairs: 52000, spread: 46000, year_built: 1962, beds: 3, baths: 2, sqft: 1420, flags: ["1950+", "No flood zone", "Full gut not needed"], confidence: "high", source: "forward", m: 3 },
   { bucket: "negotiate", headline: "4/2 split-level, Hermitage, $18K over", reason: "Fits the box. Works at $312K, asking $330K.", asking: 330000, mao: 312000, arv: 440000, repairs: 40000, spread: -18000, target_price: 312000, year_built: 1978, beds: 4, baths: 2, sqft: 1890, flags: ["Roof 20+ yrs"], confidence: "medium", source: "email", m: 11 },
   { bucket: "inquire", headline: "Duplex lot, Antioch, numbers missing", reason: "No contract price or assignment fee in the post. Spread looks fat.", asking: 199000, arv: 360000, flags: ["Assignment fee unknown"], questions: ["What's your contract price?", "Assignment fee?", "Occupied or vacant?"], confidence: "low", source: "forward", m: 26 },
-  { bucket: "nuance", headline: "1938 bungalow on 0.6 ac, Sylvan Park", reason: "Pre-1950 breaks the flip box, but the lot pencils as a builder teardown.", asking: 410000, arv: 520000, flags: ["Pre-1950", "Builder lot angle"], confidence: "medium", source: "email", m: 48 },
+  { bucket: "nuance", headline: "1938 bungalow on 0.6 ac, Sylvan Park", reason: "Pre-1950 breaks the flip box, but the lot pencils as a builder teardown.", asking: 410000, arv: 520000, flags: ["Pre-1950", "Builder lot angle"], confidence: "medium", source: "forward", m: 48 },
   { bucket: "pass", headline: "2/1 in AE flood zone, Bordeaux", reason: "AE flood zone and a rail line behind the lot.", asking: 175000, arv: 250000, flags: ["AE flood", "Railroad"], confidence: "high", source: "email", m: 63 },
 ];
 let demoId = 100;
@@ -505,8 +507,8 @@ function demoRow(s, minsAgo) {
 }
 function demoArrive(text) {
   const id = ++demoId, t = new Date().toISOString();
-  upsert({ id, status: "scoring", source: "forward", received_at: t, posted_at: t, raw: text || "New deal post", headline: (text || "New post · reading").split("\n")[0].slice(0, 80) }, true);
-  setTimeout(() => upsert({ ...demoRow({ ...SAMPLE[0], headline: "3/2 ranch, Donelson, $38K spread", asking: 265000, mao: 303000, spread: 38000, m: 0 }, 0), id, raw: text || "Sample post." }), 6500);
+  upsert({ id, status: "scoring", source: EMAIL ? "email" : "forward", received_at: t, posted_at: t, raw: text || "New deal post", headline: (text || "New post · reading").split("\n")[0].slice(0, 80) }, true);
+  setTimeout(() => upsert({ ...demoRow({ ...SAMPLE[0], source: EMAIL ? "email" : "forward", headline: "3/2 ranch, Donelson, $38K spread", asking: 265000, mao: 303000, spread: 38000, m: 0 }, 0), id, raw: text || "Sample post." }), 6500);
 }
 function demo() {
   S.team = true; S.clients = [{ name: "Sample buyer", slug: "sample" }];

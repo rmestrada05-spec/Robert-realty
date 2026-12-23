@@ -36,6 +36,17 @@ function scripts() {
       ] },
     deals: { title: "Deals come in. Sable grades them.", note: "Made-up deals against a made-up buyer. Your desk grades against your own numbers.",
       items: [
+        { from: "Donelson", tag: "New deal", text: "Off market 3/2 brick ranch in Donelson. ARV 360, needs about 45 in work. Asking 195, close in two weeks.",
+          rows: [["Grade", "Buy", "buy"], ["Numbers", "Asking $195,000. Your max $207,000."], ["Why", "In your area, comps are close by and it works at the asking price."]] },
+        { from: "Hermitage", tag: "New deal", text: "4/2 split level in Hermitage, ARV 400, roof and HVAC are old. Need 265 for it.",
+          rows: [["Grade", "Negotiate", "soon"], ["Numbers", "Asking $265,000. Your max $240,000."], ["Why", "Fits your box. It's $25,000 too high."]] },
+        { from: "Antioch", tag: "New deal", text: "Duplex near Antioch, big upside, won't last. Call me for the address!!",
+          rows: [["Grade", "Ask first", "soon"], ["Missing", "Address, price, and whether anyone lives there"], ["Why", "Not enough to grade. The questions are written for you."]] },
+        { from: "Off the river", tag: "New deal", text: "2/1 bungalow by the river, ARV 250, asking 120. In a flood zone but never flooded.",
+          rows: [["Grade", "Pass", "muted"], ["Why", "Flood zone. This buyer doesn't take those."], ["Next", "It stays in Pass review so you can check the call."]] },
+      ] },
+    emails: { title: "Wholesaler emails come in. Sable sorts them.", note: "Made-up deals against a made-up buyer. Your desk grades against your own numbers.",
+      items: [
         { from: "Pat", tag: "Wholesaler", text: "Off market 3/2 brick ranch in Donelson. ARV 360, needs about 45 in work. Asking 195, close in two weeks.",
           rows: [["Grade", "Buy", "buy"], ["Numbers", "Asking $195,000. Your max $207,000."], ["Why", "In your area, comps are close by and it works at the asking price."]] },
         { from: "Jo", tag: "Wholesaler", text: "4/2 split level in Hermitage, ARV 400, roof and HVAC are old. Need 265 for it.",
