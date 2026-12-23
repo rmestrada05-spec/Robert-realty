@@ -116,7 +116,7 @@ export function GET(request) {
   if (request && keyOf(request) != null) return new Response(null, { status: 405, headers: { Allow: "POST" } });
   const url = process.env.SUPABASE_URL, anon = process.env.SUPABASE_ANON_KEY;
   if (!url || !anon) return json(404, { error: "not configured" });
-  return new Response(JSON.stringify({ supabaseUrl: url, supabaseAnonKey: anon }), {
+  return new Response(JSON.stringify({ supabaseUrl: url, supabaseAnonKey: anon, reads: process.env.SABLE_GRADER === "api" }), {
     headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
   });
 }
