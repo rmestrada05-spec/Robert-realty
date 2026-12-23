@@ -117,7 +117,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 import { steps, risk, chase, trail, today, addDays } from "/sable/desk/closings.js";
 import { homeOf, atPath, sides } from "/sable/home/companies.js";
 import { people } from "/sable/desk/people.js";
-import { example } from "/sable/desk/example.js";
+import { inbox } from "/sable/desk/example.js";
 let CFG = window.SABLE || {};
 if (!CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl)) {
   try { const r = await fetch("/api/sable-desk"); if (r.ok) CFG = { ...CFG, ...(await r.json()) }; } catch {}
@@ -202,8 +202,8 @@ function draw() {
   $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
 
   // The example stays up until something real fits. A redraw leaves it running.
-  const ex = $("#ex"), need = !S.team || DEMO ? DEMO || (S.ready && !all.some((d) => inTab(d, "all"))) : false;
-  if (need && !ex.firstChild) example(ex, EMAIL ? "emails" : "deals"); else if (!need) ex.innerHTML = "";
+  const ex = $("#ex"), need = EMAIL && (DEMO || (S.ready && !all.length)); // Scale is live, so it never needs one
+  if (need && !ex.firstChild) inbox(ex); else if (!need) ex.innerHTML = "";
   if (S.tab === "closings" && S.files) return drawClosings();
   if (S.tab === "score") return drawScore();
   const list = all.filter((d) => inTab(d, S.tab));

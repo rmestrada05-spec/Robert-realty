@@ -22,7 +22,10 @@ button{margin-top:18px;background:#14130f;color:#f4f3ef;border:0;padding:13px 20
 const $ = (s) => document.querySelector(s), say = (t) => { const l = document.createElement("li"); l.textContent = t; $("#o").append(l); };
 $("#f").onsubmit = async (e) => {
   e.preventDefault(); $("#o").textContent = ""; const raw = $("#k").value.trim(), t = (raw.match(/[?&]t=([^&#\s]+)/) || [, /^https?:/i.test(raw) ? "" : raw])[1];
+  if (/intake_token|engine_clients|select\b/i.test(raw)) return say("Error: the saved value is the Supabase query, not its result. Run it and copy the answer.");
+  if (/\/connect\//.test(raw)) return say("Error: that's the grading link. This page needs the deal link.");
   if (!t) return say("Error: that isn't a deal link.");
+  if (/[\u2026]|\.\.\.$/.test(raw) || t.length < 16) return say(`Error: the link looks cut off. Its last part is only ${t.length} characters.`);
   const deals = $("#d").value.split(/^\s*={5,}\s*$/m).map((x) => x.trim()).filter(Boolean); if (!deals.length) return say("Error: no deals.");
   if (deals.length > 25) return say("Error: send 25 or fewer at a time.");
   const b = $("button"); b.disabled = true; let good = 0;
