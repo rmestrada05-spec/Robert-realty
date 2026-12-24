@@ -56,7 +56,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 import { steps, risk, chase, intro, update, ics, trail, today, addDays } from "/sable/desk/closings.js";
 import { plan, planAll, WIRE } from "/sable/desk/coordinator.js";
 import { atPath, homeOf, sides } from "/sable/home/companies.js";
-import { people } from "/sable/desk/people.js";
+import { session as held, signIn, lock } from "/sable/desk/signin.js";
 import { readPdf } from "/sable/desk/pdf.js";
 import { closing } from "/sable/desk/example.js";
 const Q = new URLSearchParams(location.search), CO = atPath(location.pathname) || { name: "Your company", slug: "", path: location.pathname };
@@ -73,11 +73,11 @@ document.title = `${CO.name || "Closings"} · sable`;
 /* ---------- screens ---------- */
 function shell() {
   $("#app").innerHTML = `${DEMO ? `<div class="banner">Sample files. Nothing here is real. ${CO.slug ? `<button id="leave">Leave the sample</button>` : `<a href="mailto:team@sable.estate?subject=Sable%20for%20our%20office" style="color:inherit">Want this for your office?</a>`}</div>` : ""}
-  <header><div class="bar"><a class="logo" href="/" aria-label="Sable home">sable</a><span class="who">${esc(NAME())}${session?.person ? `, ${esc(session.person)}` : ""}</span>${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div>${sides(CO, "closings", DEMO)}</header>
+  <header><div class="bar"><a class="logo" href="/" aria-label="Sable home">sable</a><span class="who">${esc(NAME())}${session?.person ? `, ${esc(session.person)}` : ""}</span>${session?.admin && !DEMO ? `<a class="mono" style="text-decoration:none;color:var(--ink)" href="/team">Team</a>` : ""}${DEMO ? "" : `<button class="mono" id="out">Lock</button>`}</div>${sides(CO, "closings", DEMO)}</header>
   <main><nav class="tabs" role="tablist">${[["today", "Today"], ["files", "Files"], ["setup", "How you work"]].map(([k, l]) => `<button class="tab" role="tab" data-k="${k}">${l}</button>`).join("")}</nav><section id="view"></section></main>`;
   $(".tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
   $("#leave")?.addEventListener("click", () => location.href = HERE);
-  $("#out")?.addEventListener("click", () => { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); });
+  $("#out")?.addEventListener("click", () => { lock(); location.reload(); });
   draw();
 }
 function draw() {
@@ -146,8 +146,7 @@ function drawSetup() {
   const v = S.setup || {};
   $("#view").innerHTML = `<h1>How you work</h1><p class="hint">Every office runs differently. Sable follows how you already do it. Skip anything you're not sure about.</p><form id="setup">${(BUYS ? BUYS_ASK : ASK).map(([h, qs]) => `<h2>${h}</h2><div class="two">${qs.map(([k, l, sub, opts]) => `<label>${l}${sub ? `<small>${sub}</small>` : ""}${opts ? `<select name="${k}"><option value="">Choose</option>${opts.map((o) => `<option${v[k] === o ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input name="${k}" maxlength="160" value="${esc(v[k])}">`}</label>`).join("")}</div>`).join("")}
     <label>What goes wrong most often?<textarea name="notes" rows="4" maxlength="1500">${esc(v.notes)}</textarea></label>
-    <p class="hint">Don't put passwords here. Nothing is connected yet. We'll connect email and files with you on a call, and you'll sign in yourself.</p><div class="acts"><button class="btn solid">Save</button></div><p id="saved" role="status"></p></form>${session && !session.person ? `<h2>People</h2><div id="people"></div>` : ""}`;
-  if ($("#people")) people($("#people"), (b) => patch({ people: b }));
+    <p class="hint">Don't put passwords here. Nothing is connected yet. We'll connect email and files with you on a call, and you'll sign in yourself.</p><div class="acts"><button class="btn solid">Save</button></div><p id="saved" role="status"></p></form>${session?.admin ? `<h2>Your team</h2><p class="hint">Give each person who works a deal their own sign-in.</p><a class="btn" href="/team">Open the team page</a>` : ""}`;
   $("#setup").onsubmit = async (e) => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = $("button.solid", e.target); b.disabled = true;
     try { S.setup = DEMO ? d : (await patch({ setup: d })).setup; $("#saved").textContent = DEMO ? "Saved in this sample only." : "Saved."; } catch (x) { $("#saved").textContent = "Didn't save: " + x.message; }
@@ -274,12 +273,10 @@ function gate(msg = "") {
   $("#app").innerHTML = `<div class="gate"><span class="stem"></span><a class="logo" href="/" aria-label="Sable home" style="font-size:32px">sable</a><p style="margin:14px 0 0;color:var(--ink)">${esc(NAME())}</p>
     <form id="g"><input id="code" inputmode="numeric" autocomplete="off" placeholder="Access code" aria-label="Access code" required><button class="btn solid">Enter</button></form><p id="m" role="status">${esc(msg)}</p>
     <p style="margin-top:26px"><a href="${esc(HERE)}?sample">See it with sample files</a></p><p class="hint">${CO.name ? `This page was prepared by Sable for ${esc(CO.name)}. ` : ""}Questions: <a href="mailto:team@sable.estate">team@sable.estate</a></p></div>`;
+  const go = signIn($("#code"), CO.slug, (t) => { $("#m").textContent = t; }, enter);
   $("#g").onsubmit = async (e) => {
     e.preventDefault(); const b = $("button", e.target); b.disabled = true; $("#m").textContent = "";
-    try {
-      const r = await fetch("/api/sable-desk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: $("#code").value.trim(), slug: CO.slug }) }), d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || "That code didn't work."); try { sessionStorage.setItem("sable_desk_session", JSON.stringify(d)); } catch {} await enter(d);
-    } catch (x) { if ($("#m")) $("#m").textContent = x.message; b.disabled = false; }
+    try { await go(); } catch (x) { if ($("#m")) $("#m").textContent = x.message; } b.disabled = false;
   };
 }
 async function enter(c) {
@@ -294,7 +291,7 @@ async function enter(c) {
   await pull(); shell(); waitList();
   if (/^#f\d+$/.test(location.hash)) openFile(+location.hash.slice(2)); // from the morning email
   supa.channel("home").on("postgres_changes", { event: "*", schema: "public", table: "engine_files" }, (p) => { if (p.new?.id) { if (!S.files.has(p.new.id)) waitList(); S.files.set(p.new.id, p.new); if (S.tab !== "setup" && !document.body.classList.contains("open")) draw(); } }).subscribe();
-  const tick = () => { if (Date.now() > c.expires) { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); } }; setInterval(tick, 30000); addEventListener("focus", tick);
+  const tick = () => { if (Date.now() > c.expires) { lock(); location.reload(); } }; setInterval(tick, 30000); addEventListener("focus", tick);
 }
 /* ---------- sample ---------- */
 function sampleRead() {
@@ -316,8 +313,8 @@ function demo() {
   ].map((f) => [f.id, { status: "open", ...f }])); shell();
 }
 if (DEMO) demo(); else {
-  let c = null; try { c = JSON.parse(sessionStorage.getItem("sable_desk_session") || "null"); } catch {}
-  c && c.expires > Date.now() + 60000 && homeOf(c.client?.slug)?.slug === CO.slug ? enter(c).catch((e) => gate(e.message)) : gate();
+  const c = held();
+  c && homeOf(c.client?.slug)?.slug === CO.slug ? enter(c).catch((e) => gate(e.message)) : gate();
 }
 </script>
 </body>

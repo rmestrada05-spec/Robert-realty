@@ -15,3 +15,9 @@ export const atPath = (p) => COMPANIES.find((c) => [c.path, c.emails, c.closings
 export const sides = (c, on, demo) => !c?.closings ? "" : `<nav class="swap mono" aria-label="Your desk">${[["path", "Scale"], ["emails", "Email grading"], ["closings", "Coordinator"]].filter(([k]) => c[k]).map(([k, l]) => `<a href="${c[k]}${demo ? (k === "closings" ? "?sample" : "?demo") : ""}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
 // Where a company's closing files live.
 export const filesAt = (slug) => { const c = homeOf(slug); return c ? c.closings || c.path : null; };
+// Who does what at a company, by kind. The team page uses these to point out a job nobody covers.
+export const JOBS = {
+  buyer: [["deals", "Finds deals", "talks to wholesalers"], ["numbers", "Runs the numbers", "decides what you can pay"], ["signs", "Signs contracts", ""], ["closings", "Handles closings", "talks to title"], ["build", "Runs construction", ""], ["money", "Sends the money", "earnest money and wires"]],
+  brokerage: [["files", "Works the files", "contract to close"], ["agent", "Agent", ""], ["broker", "Reviews files", "principal broker"], ["listings", "Changes the MLS", ""], ["office", "Runs the office", ""], ["money", "Handles commission", ""]],
+};
+JOBS.coordinator = JOBS.buyer;

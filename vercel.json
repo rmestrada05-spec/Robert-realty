@@ -535,6 +535,16 @@
       "destination": "/sable/support/"
     },
     {
+      "source": "/team",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/sable/team/"
+    },
+    {
       "source": "/faq",
       "has": [
         {

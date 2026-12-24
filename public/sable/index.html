@@ -49,7 +49,7 @@ h1{font-weight:200;font-size:var(--word);letter-spacing:-.035em;line-height:1;ma
 form{display:flex;height:50px;width:min(300px,82vw);border:1px solid var(--ink);animation:widen .5s var(--ease) both}@keyframes widen{from{clip-path:inset(0 30%)}to{clip-path:inset(-6px)}}
 form input{flex:1;min-width:0;border:0;background:#fbfaf7;color:var(--ink);font:300 17px var(--sans);text-align:center;border-radius:0}form input::placeholder{color:var(--muted)}form .btn{height:100%;border:0;padding:0 20px}
 [hidden]{display:none!important}
-#msg{min-height:20px;margin-top:14px;font-size:14px;color:var(--red);text-align:center}
+#msg{min-height:20px;margin-top:14px;font-size:14px;line-height:1.45;max-width:300px;color:var(--red);text-align:center}
 footer{text-align:center;padding:0 24px calc(26px + env(safe-area-inset-bottom,0px));font-size:13px;color:var(--muted)}footer a{text-decoration:none}footer a:hover{text-decoration:underline;text-underline-offset:3px}
 @media(max-height:560px){:root{--word:clamp(64px,26vh,130px)}.door{margin-top:20px;height:92px}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
@@ -68,12 +68,13 @@ footer{text-align:center;padding:0 24px calc(26px + env(safe-area-inset-bottom,0
 <footer><a href="mailto:team@sable.estate">team@sable.estate</a> · <a href="/policies">Policies</a></footer>
 <script type="module">
 import { homeOf } from "/sable/home/companies.js";
+import { session as held, signIn } from "/sable/desk/signin.js";
 if (/^#(scale|how|start)$/.test(location.hash)) location.replace("/scale" + location.hash); // old links into the pitch
 const $ = (id) => document.getElementById(id), roll = $("roll"), LINES = ["Members", "Click to enter", "Your desk"], still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 let i = 0, widths = [];
 const measure = () => { const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:400 15px var(--sans);letter-spacing:-.005em"; document.body.append(s); widths = LINES.map((t) => (s.textContent = t, Math.ceil(s.offsetWidth) + 4)); s.remove(); roll.style.width = widths[i] + "px"; };
 // Someone who is already signed in: the button takes them straight back.
-function inside() { try { const c = JSON.parse(sessionStorage.getItem("sable_desk_session") || "null"); return c?.expires > Date.now() + 60000 ? c : null; } catch { return null; } }
+const inside = held;
 function next() {
   if (document.hidden) return;
   i = (i + 1) % LINES.length; roll.style.width = widths[i] + "px";
@@ -86,14 +87,12 @@ const cycle = still ? 0 : setInterval(next, 3600);
 const leave = (c) => location.assign(homeOf(c.client.slug)?.path || "/desk");
 $("members").onclick = () => {
   const c = inside(); if (c) return leave(c);
-  clearInterval(cycle); $("members").hidden = true; $("f").hidden = false; $("code").focus();
+  clearInterval(cycle); $("members").hidden = true; $("f").hidden = false; go = signIn($("code"), null, (t) => { $("msg").textContent = t; $("msg").style.color = "var(--ink)"; }, leave); $("code").focus();
 };
+let go = null; // set the first time the box opens
 $("f").onsubmit = async (e) => {
-  e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; $("msg").textContent = "";
-  try {
-    const r = await fetch("/api/sable-desk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: $("code").value.trim() }) }), d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "That code didn't work."); sessionStorage.setItem("sable_desk_session", JSON.stringify(d)); leave(d);
-  } catch (x) { $("msg").textContent = x.message; b.disabled = false; $("code").select(); }
+  e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; $("msg").textContent = ""; $("msg").style.color = "";
+  try { await go(); } catch (x) { $("msg").textContent = x.message; $("code").select(); } b.disabled = false;
 };
 </script>
 </body>

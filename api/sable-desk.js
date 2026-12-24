@@ -12,7 +12,7 @@ import { saveFile, saveSetup } from "./_files.js";
 import { readContract, readReply } from "./_reader.js";
 import { contracts } from "./_contracts.js";
 import { operator } from "./_operator.js";
-import { findPerson, savePeople, stillActive } from "./_people.js";
+import { findPerson, savePeople, stillActive, sendCode, useCode, mailOn } from "./_people.js";
 
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 function sign(payload) {
@@ -41,18 +41,20 @@ export async function POST(request) {
   const wide = await db(`engine_code_attempts?ok=eq.false&at=gte.${since}&select=id&limit=60`);
   if (wide.length >= 60) return json(429, { error: "Sign-in is paused for a bit. Email team@sable.estate." });
 
+  if (body.email && !body.code) return sendCode(body.email, /^[a-z0-9-]{1,40}$/.test(body.slug || "") ? body.slug : null); // a one-time code, by email
+
   const code = String(body.code || "").trim();
   // On a company's own address, only that company's code works.
   const only = /^[a-z0-9-]{1,40}$/.test(body.slug || "") ? `&slug=eq.${body.slug}` : "";
-  const rows = code ? await db(`engine_clients?access_code_hash=eq.${sha256(code)}&active=eq.true${only}&select=id,name,slug`) : [];
-  const own = rows.length ? null : await findPerson(code, only && body.slug); // or one person's own code
+  const rows = code && !body.email ? await db(`engine_clients?access_code_hash=eq.${sha256(code)}&active=eq.true${only}&select=id,name,slug`) : [];
+  const own = rows.length ? null : body.email ? await useCode(body.email, code, only && body.slug) : await findPerson(code, only && body.slug); // or one person's own code
   const c = rows[0] || own?.client;
   await db("engine_code_attempts", { method: "POST", body: { ip, ok: !!c } });
-  if (!c) { await new Promise((r) => setTimeout(r, 600)); return json(401, { error: "That code didn't work." }); }
+  if (!c) { await new Promise((r) => setTimeout(r, 600)); return json(401, { error: body.email ? "That code didn't work. It may have run out. Go back and ask for a new one." : "That code didn't work." }); }
 
   const now = Math.floor(Date.now() / 1000);
   const token = sign({ aud: "authenticated", role: "authenticated", sub: crypto.randomUUID(), sable_client: c.id, ...(own ? { sable_person: own.person.id, sable_name: own.person.name } : {}), iat: now, exp: now + 12 * 3600 });
-  return json(200, { token, client: { name: c.name, slug: c.slug }, person: own?.person.name || null, expires: (now + 12 * 3600) * 1000 });
+  return json(200, { token, client: { name: c.name, slug: c.slug }, person: own?.person.name || null, admin: !own || own.person.admin, expires: (now + 12 * 3600) * 1000 });
 }
 
 // Who's asking: a member's code session (signed above, one client only) or a signed-in user listed in engine_members.
@@ -118,7 +120,7 @@ export function GET(request) {
   if (request && keyOf(request) != null) return new Response(null, { status: 405, headers: { Allow: "POST" } });
   const url = process.env.SUPABASE_URL, anon = process.env.SUPABASE_ANON_KEY;
   if (!url || !anon) return json(404, { error: "not configured" });
-  return new Response(JSON.stringify({ supabaseUrl: url, supabaseAnonKey: anon, reads: process.env.SABLE_GRADER === "api" }), {
+  return new Response(JSON.stringify({ supabaseUrl: url, supabaseAnonKey: anon, reads: process.env.SABLE_GRADER === "api", mail: mailOn() }), {
     headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
   });
 }

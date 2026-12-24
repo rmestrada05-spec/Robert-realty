@@ -104,6 +104,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 .swap{max-width:880px;margin:0 auto;padding:0 16px 12px;display:flex;gap:22px}.swap a{text-decoration:none;padding:4px 0;border-bottom:1.5px solid transparent;color:var(--muted)}.swap a[aria-current]{color:var(--ink);border-color:var(--ink)}
 .team .row{display:flex;gap:10px}.team select{margin:0;flex:1}
 .pick{position:relative;cursor:pointer}.pick input{position:absolute;opacity:0;width:1px;height:1px}.pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.shared{margin:0;padding:14px 0;border-bottom:1px solid var(--hair);font-size:14.5px}.shared a,.tm{color:var(--ink)}.tm{text-decoration:none}
 .find{padding:18px 0 0}.find[hidden]{display:none}.find input{width:100%;font:300 16px var(--sans);padding:12px 13px;border:1px solid #c9c5b9;border-radius:0;background:var(--card);color:var(--ink);-webkit-appearance:none}.find p{margin:10px 0 0;font-size:14px}
 .banner{background:var(--ink);color:var(--q);text-align:center;padding:8px 16px}
 .banner.mono{color:#cfcabe}
@@ -126,7 +127,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <script type="module">
 import { steps, risk, chase, trail, today, addDays } from "/sable/desk/closings.js";
 import { homeOf, atPath, sides } from "/sable/home/companies.js";
-import { people } from "/sable/desk/people.js";
+import { session as held, signIn, lock } from "/sable/desk/signin.js";
 import { readPdf } from "/sable/desk/pdf.js";
 import { inbox } from "/sable/desk/example.js";
 let CFG = window.SABLE || {};
@@ -171,22 +172,23 @@ function shell(clientName) {
   <header><div class="bar">
     <a class="logo" href="/" aria-label="Sable home">sable</a><span class="mono who">${esc(clientName || "desk")}</span>
     <span class="live mono" id="live"><span class="dot"></span><span id="livet">connecting</span></span>
+    ${codeSession?.admin && !DEMO ? `<a class="mono tm" href="/team">Team</a>` : ""}
     ${DEMO || !READY || codeSession ? `<button class="mono" id="out">Lock</button>` : `<button class="mono" id="out">Sign out</button>`}
   </div>${coord() ? sides(DEMO ? atPath(location.pathname) : homeOf(codeSession.client.slug), EMAIL ? "emails" : "path", DEMO) : ""}</header>
   <main class="hold">
+    ${codeSession && !codeSession.person && !DEMO ? `<p class="shared">You're in on the company's shared code. <a href="/team">Give everyone their own sign-in</a></p>` : ""}
     <div id="ex"></div>
     <section class="stats" id="stats"></section>
     ${EMAIL || (S.team && !DEMO) || (codeSession && !coord()) ? `<details class="team"${EMAIL || innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team && !DEMO ? "Forward a deal" : "Score an email"}</summary>
       <textarea id="fwd" placeholder="${S.team && !DEMO ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler, or add a PDF. It goes in line to be graded against your box."}"></textarea>
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
       <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button><label class="btn pick">Add a PDF<input type="file" id="fwdpdf" accept="application/pdf,.pdf"></label></div><p id="fwdm" role="status"></p></details>` : ""}
-    ${codeSession && !codeSession.person && !EMAIL ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
     <div class="board"><nav class="tabs" id="tabs" role="tablist"></nav><button class="more l" aria-label="Back to the first tabs" hidden>‹</button><button class="more r" aria-label="More tabs" hidden>›</button></div>
     <form class="find" id="find" hidden><input type="search" id="q" placeholder="Search a street, city or wholesaler" aria-label="Search every deal" maxlength="60"><p id="found" role="status"></p></form>
     <ul class="feed" id="feed"></ul>
     <button class="btn" id="older" style="margin-top:22px;cursor:pointer" hidden>Show more</button>
   </main>`;
-  $("#out")?.addEventListener("click", async () => { try { sessionStorage.removeItem("sable_desk_code"); } catch {} try { sessionStorage.removeItem("sable_desk_session"); } catch {} if (supa && !codeSession) await supa.auth.signOut(); location.href = location.pathname; });
+  $("#out")?.addEventListener("click", async () => { lock(); if (supa && !codeSession) await supa.auth.signOut(); location.href = location.pathname; });
   const tabs = $("#tabs");
   tabs.addEventListener("scroll", edges, { passive: true });
   for (const [c, n] of [[".more.l", -1], [".more.r", 1]]) $(c).onclick = () => tabs.scrollBy({ left: n * tabs.clientWidth * .7, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
@@ -202,10 +204,6 @@ function shell(clientName) {
       say(""); if (coord() && /binding agreement date/i.test(text)) $("#fwdm").innerHTML = `This looks like a purchase contract. Already signed? <a href="${coord()}" style="color:var(--ink)">Add it under Coordinator</a> so its dates get tracked. Still deciding? Score it here.`; else say("Look it over, then score it.");
     } catch (x) { say(x.message); } finally { e.target.value = ""; }
   });
-  $("#ppl")?.addEventListener("toggle", () => people($("#people"), async (b) => {
-    const r = await fetch("/api/sable-desk", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + codeSession.token }, body: JSON.stringify({ people: b }) }), d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Didn't work. Try again."); return d;
-  }), { once: true });
   draw();
 }
 
@@ -490,7 +488,7 @@ async function flip(d, k) {
 
 /* ---------- live data ---------- */
 async function start() {
-  try { const c = JSON.parse(sessionStorage.getItem("sable_desk_session") || "null"); if (c && c.expires > Date.now() + 60000) return member(c); } catch {}
+  const c = held(); if (c) return member(c);
   const { data: { session } } = await supa.auth.getSession();
   if (!session) return gate();
   const { data: mem } = await supa.from("engine_members").select("role,client_id");
@@ -507,12 +505,13 @@ async function member(c) {
   const home = homeOf(c.client.slug);
   if (home && home.kind !== "buyer") return location.replace(home.path + location.hash);
   if (home && ![home.path, home.emails].includes(location.pathname.replace(/\/+$/, ""))) history.replaceState(null, "", home.path + location.search + location.hash);
+  if (new URLSearchParams(location.search).has("setup")) return location.replace("/team?setup");
   codeSession = c;
   supa = SB.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { accessToken: async () => c.token });
   S.team = false; S.clients = [c.client];
   shell(c.client.name + (c.person ? ", " + c.person : ""));
   // Timers stop while a laptop sleeps, so check the clock itself: on a tick, and the moment someone comes back.
-  const expire = () => { if (Date.now() < c.expires) return; try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); };
+  const expire = () => { if (Date.now() < c.expires) return; lock(); location.reload(); };
   setInterval(expire, 30000);
   for (const e of ["visibilitychange", "focus", "online"]) (e === "visibilitychange" ? document : window).addEventListener(e, expire);
   await load();
@@ -541,13 +540,9 @@ async function load() {
   setInterval(draw, 60000); // keep "2m" ages fresh
 }
 function gate() {
-  codeGate(async (code) => {
-    const r = await fetch("/api/sable-desk", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, slug: atPath(location.pathname)?.slug }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return d.error || "That code didn't work.";
-    try { sessionStorage.setItem("sable_desk_session", JSON.stringify(d)); } catch {}
-    member(d);
-  }, true);
+  let go = null;
+  codeGate(() => (go ||= signIn($("#code"), atPath(location.pathname)?.slug, (t) => { $("#msg").textContent = t; }, member))().catch((e) => e.message), true);
+  go = signIn($("#code"), atPath(location.pathname)?.slug, (t) => { $("#msg").textContent = t; }, member);
 }
 function teamGate() {
   $("#app").innerHTML = `<div class="gate"><span class="stem"></span><a class="logo" href="/" aria-label="Sable home" style="font-size:30px">sable</a>
@@ -596,14 +591,14 @@ function demo() {
 function codeGate(onCode, teamLink) {
   $("#app").innerHTML = `<div class="gate"><span class="stem"></span><a class="logo" href="/" aria-label="Sable home" style="font-size:30px">sable</a>
     <p class="mono" style="margin-top:14px">members</p>
-    <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="one-time-code" placeholder="Access code" aria-label="Access code">
+    <input id="code" type="text" inputmode="numeric" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="one-time-code" placeholder="Access code" aria-label="Access code">
     <button class="btn solid" id="enter">Enter</button>
-    <p class="mono" id="msg" style="margin-top:16px"></p>
+    <p id="msg" role="status" style="margin-top:16px;font-size:14.5px;line-height:1.5"></p>
     <p style="margin-top:30px;font-size:14px">${atPath(location.pathname)?.closings ? `<a href="?demo" style="color:var(--ink)">See an example</a> · ` : ""}Questions: <a href="mailto:team@sable.estate" style="color:var(--ink)">team@sable.estate</a>${teamLink ? ` · <button id="team" style="text-decoration:underline">Team sign-in</button>` : ""}</p></div>`;
   const go = async () => {
     const btn = $("#enter"); btn.disabled = true; $("#msg").textContent = "";
     const err = await onCode($("#code").value.trim());
-    if (err) { $("#msg").textContent = err; btn.disabled = false; }
+    if (err) $("#msg").textContent = err; btn.disabled = false;
   };
   $("#enter").onclick = go;
   $("#code").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
