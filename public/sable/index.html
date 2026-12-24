@@ -29,18 +29,18 @@ nav{display:flex;justify-content:center;gap:clamp(26px,5vw,48px);padding:calc(22
 nav a{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:12px 0;transition:color .2s}nav a:hover{color:var(--ink)}
 main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 20px 28px}
 
-/* The line falls, opens into the word, then lifts to stand above it. That lockup is the logo. */
+/* The line falls to where it stands and stops. Then the word opens beneath it. The two never touch. */
 .mark{display:flex;flex-direction:column;align-items:center}
-.stem{position:relative;width:clamp(1.5px,.24vw,3px);height:calc(var(--word)*.95);background:var(--ink);overflow:hidden;transform-origin:top;animation:fall 2.5s both}
-@keyframes fall{0%{transform:scaleY(0);animation-timing-function:cubic-bezier(.7,0,.2,1)}38%{transform:scaleY(2.12)}50%{transform:scaleY(2.12);animation-timing-function:var(--ease)}100%{transform:scaleY(1)}}
+.stem{position:relative;width:clamp(1.5px,.24vw,3px);height:calc(var(--word)*.95);background:var(--ink);overflow:hidden;transform-origin:top;animation:fall .95s .15s cubic-bezier(.65,0,.15,1) both}
+@keyframes fall{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 /* a bead of light runs down it now and then */
-.stem::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,var(--gold) 45%,#e9d5a3 60%,transparent);transform:translateY(-101%);animation:light 6.5s 3.4s infinite cubic-bezier(.5,0,.2,1)}
+.stem::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,var(--gold) 45%,#e9d5a3 60%,transparent);transform:translateY(-101%);animation:light 6.5s 2.8s infinite cubic-bezier(.5,0,.2,1)}
 @keyframes light{0%{transform:translateY(-101%)}26%,100%{transform:translateY(101%)}}
-h1{font-weight:200;font-size:var(--word);letter-spacing:-.035em;line-height:1;margin-top:calc(var(--word)*.24);padding:0 .06em .08em;animation:open 1.15s 1.2s var(--ease) both}
-@keyframes open{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 -2% 0 -2%)}}
+h1{font-weight:200;font-size:var(--word);letter-spacing:-.035em;line-height:1;margin-top:calc(var(--word)*.24);padding:0 .06em .08em;-webkit-mask:linear-gradient(90deg,transparent,#000 34%,#000 66%,transparent) center/340% 100% no-repeat;mask:linear-gradient(90deg,transparent,#000 34%,#000 66%,transparent) center/340% 100% no-repeat;animation:open 1.3s 1s cubic-bezier(.3,0,.2,1) both}
+@keyframes open{from{-webkit-mask-size:0 100%;mask-size:0 100%}to{-webkit-mask-size:340% 100%;mask-size:340% 100%}}
 
 /* members: the same roll as the button on the open house page */
-.door{height:128px;margin-top:clamp(34px,6vh,64px);display:flex;flex-direction:column;align-items:center;animation:rise .8s 2.1s var(--ease) both}
+.door{height:128px;margin-top:clamp(34px,6vh,64px);display:flex;flex-direction:column;align-items:center;animation:rise .8s 1.9s var(--ease) both}
 @keyframes rise{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(-10px)}}
 .btn{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 24px;background:var(--ink);color:#fff;border:1px solid var(--ink);font:400 15px var(--sans);letter-spacing:-.005em;cursor:pointer;transition:transform .12s;-webkit-tap-highlight-color:transparent}.btn:active{transform:scale(.97)}
 .roll{position:relative;display:block;height:20px;width:72px;overflow:hidden;transition:width .54s var(--ease)}
