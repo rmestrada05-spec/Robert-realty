@@ -10,13 +10,13 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* ---------- email grading ---------- */
 // Sample buyer: pays up to 70% of the fixed-up value, less repairs. No flood zones, Middle Tennessee only.
 const MAIL = [
-  { from: "Lee", sub: "MUST SELL!! Duplex, won't last", text: "Huge upside near Antioch. Serious buyers only, call me for the address!!", g: "ask", line: "No address and no price", why: "Not enough to grade.", rows: [["Ask them", "What's the address? What's the price? Is anyone living there?"]] },
-  { from: "Pat", sub: "3/2 brick ranch in Donelson, 195K", text: "Off market. ARV 360, needs about 45 in work. Vacant, close in two weeks.", g: "buy", line: "$195,000. Your max is $207,000", why: "In your area, vacant, and it works at the asking price.", rows: [["Value", "$360,000"], ["Repairs", "$45,000"], ["Room", "$12,000 under your max"]] },
+  { from: "Lee, wholesaler", sub: "MUST SELL!! Duplex, won't last", text: "Huge upside near Antioch. Serious buyers only, call me for the address!!", g: "ask", line: "No address and no price", why: "Not enough to grade.", rows: [["Ask them", "What's the address? What's the price? Is anyone living there?"]] },
+  { from: "Pat, wholesaler", sub: "3/2 brick ranch in Donelson, 195K", text: "Off market. ARV 360, needs about 45 in work. Vacant, close in two weeks.", g: "buy", line: "$195,000. Your max is $207,000", why: "In your area, vacant, and it works at the asking price.", rows: [["Value", "$360,000"], ["Repairs", "$45,000"], ["Room", "$12,000 under your max"]] },
   { from: "Rate Watch", sub: "December newsletter for investors", text: "Rates, trends and our new year webinar.", g: "skip", line: "Not a house", why: "Newsletter." },
-  { from: "Jo", sub: "4/2 split level, Hermitage", text: "ARV 400. Roof and HVAC are old, figure 40. Need 265 for it.", g: "negotiate", line: "$265,000. Works at $240,000", why: "It fits what you buy. It's $25,000 too high.", rows: [["Value", "$400,000"], ["Repairs", "$40,000"], ["Offer", "$240,000 or less"]] },
-  { from: "Sky", sub: "2/1 by the river, only 120K", text: "ARV 250. It's in a flood zone but has never flooded.", g: "skip", line: "Flood zone", why: "This buyer doesn't take flood zones." },
-  { from: "Max", sub: "Atlanta deal, 140K, huge spread", text: "3/1 in southwest Atlanta. ARV 290, light rehab.", g: "skip", line: "Outside your area", why: "This buyer only buys in Middle Tennessee." },
-  { from: "Dee", sub: "Price drop: 88 Example Ave, now 228K", text: "Seller came down from 250. ARV 410, about 52 in repairs, tenant is out.", g: "buy", line: "$228,000. Your max is $235,000", why: "It didn't work at $250,000. It does now.", rows: [["Value", "$410,000"], ["Repairs", "$52,000"], ["Room", "$7,000 under your max"]] },
+  { from: "Jo, realtor", sub: "4/2 split level, Hermitage", text: "My seller wants a quick cash sale. Fixed up it's worth 400. Roof and HVAC are old, figure 40. They need 265.", g: "negotiate", line: "$265,000. Works at $240,000", why: "It fits what you buy. It's $25,000 too high.", rows: [["Value", "$400,000"], ["Repairs", "$40,000"], ["Offer", "$240,000 or less"]] },
+  { from: "Sky, realtor", sub: "2/1 by the river, only 120K", text: "ARV 250. It's in a flood zone but has never flooded.", g: "skip", line: "Flood zone", why: "This buyer doesn't take flood zones." },
+  { from: "Max, wholesaler", sub: "Atlanta deal, 140K, huge spread", text: "3/1 in southwest Atlanta. ARV 290, light rehab.", g: "skip", line: "Outside your area", why: "This buyer only buys in Middle Tennessee." },
+  { from: "Dee, wholesaler", sub: "Price drop: 88 Example Ave, now 228K", text: "Seller came down from 250. ARV 410, about 52 in repairs, tenant is out.", g: "buy", line: "$228,000. Your max is $235,000", why: "It didn't work at $250,000. It does now.", rows: [["Value", "$410,000"], ["Repairs", "$52,000"], ["Room", "$7,000 under your max"]] },
   { from: "Rentals", sub: "3 bed for rent in Madison, 2,100 a month", text: "Available January 15. No pets.", g: "skip", line: "For rent, not for sale", why: "Not a house you can buy." },
 ];
 const G = { buy: ["Buy", 0], negotiate: ["Negotiate", 1], ask: ["Ask first", 2], skip: ["Skip", 3] };
@@ -81,7 +81,7 @@ function frame(el, title, note, body) {
 
 export function inbox(el) {
   const at = keep.inbox ||= { n: still() ? MAIL.length : 0, on: !still(), open: null };
-  const { q, wait, clear } = frame(el, "Eight emails in. Two worth your morning.", "Your desk grades against your own numbers. Paste an email below to try it.", `<div class="exm"><div class="exin"><div class="exl mono"></div><ul></ul></div><div class="exs"><div class="exl mono"></div><ul></ul></div></div>`);
+  const { q, wait, clear } = frame(el, "Eight emails in. Two worth your morning.", "Wholesaler or realtor, every offer gets graded against your own numbers. Paste an email below to try it.", `<div class="exm"><div class="exin"><div class="exl mono"></div><ul></ul></div><div class="exs"><div class="exl mono"></div><ul></ul></div></div>`);
   function draw(fresh) {
     const done = MAIL.slice(0, at.n), end = at.n >= MAIL.length;
     q(".exin .exl").textContent = end ? "Inbox, all read" : `Inbox, ${MAIL.length - at.n} unread`;
