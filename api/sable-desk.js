@@ -12,7 +12,7 @@ import { saveFile, saveSetup } from "./_files.js";
 import { readContract, readReply } from "./_reader.js";
 import { contracts } from "./_contracts.js";
 import { operator } from "./_operator.js";
-import { findPerson, savePeople, stillActive } from "./_people.js";
+import { findPerson, savePeople, stillActive, ownerCode } from "./_people.js";
 
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 function sign(payload) {
@@ -46,13 +46,16 @@ export async function POST(request) {
   const only = /^[a-z0-9-]{1,40}$/.test(body.slug || "") ? `&slug=eq.${body.slug}` : "";
   const rows = code ? await db(`engine_clients?access_code_hash=eq.${sha256(code)}&active=eq.true${only}&select=id,name,slug`) : [];
   const own = rows.length ? null : await findPerson(code, only && body.slug); // or one person's own code
-  const c = rows[0] || own?.client;
+  // Our own master code opens any company's desk and is the only one that can manage people. Kept hashed in engine_config, never here.
+  const set = await ownerCode().catch(() => null), owner = !rows.length && !own && code && set === sha256(code);
+  const [ours] = owner ? await db(`engine_clients?active=eq.true${only}&select=id,name,slug&order=created_at.asc&limit=1`) : [];
+  const c = rows[0] || own?.client || ours;
   await db("engine_code_attempts", { method: "POST", body: { ip, ok: !!c } });
   if (!c) { await new Promise((r) => setTimeout(r, 600)); return json(401, { error: "That code didn't work." }); }
 
   const now = Math.floor(Date.now() / 1000);
-  const token = sign({ aud: "authenticated", role: "authenticated", sub: crypto.randomUUID(), sable_client: c.id, ...(own ? { sable_person: own.person.id, sable_name: own.person.name } : {}), iat: now, exp: now + 12 * 3600 });
-  return json(200, { token, client: { name: c.name, slug: c.slug }, person: own?.person.name || null, expires: (now + 12 * 3600) * 1000 });
+  const token = sign({ aud: "authenticated", role: "authenticated", sub: crypto.randomUUID(), sable_client: c.id, ...(owner ? { sable_owner: true } : {}), ...(own ? { sable_person: own.person.id, sable_name: own.person.name } : {}), iat: now, exp: now + 12 * 3600 });
+  return json(200, { token, client: { name: c.name, slug: c.slug }, person: own?.person.name || null, owner: !!owner || (!own && !set), expires: (now + 12 * 3600) * 1000 });
 }
 
 // Who's asking: a member's code session (signed above, one client only) or a signed-in user listed in engine_members.
@@ -68,7 +71,7 @@ async function who(request) {
       if (p.sable_client) {
         if (p.exp <= Date.now() / 1000) return null;
         if (p.sable_person && !(await stillActive(p.sable_person, p.sable_client))) return null; // switched off
-        return { clients: [p.sable_client], person: p.sable_person || null, name: p.sable_name || null };
+        return { clients: [p.sable_client], person: p.sable_person || null, owner: p.sable_owner === true, name: p.sable_name || (p.sable_owner ? "Sable" : null) };
       }
     }
   }

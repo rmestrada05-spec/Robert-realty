@@ -180,7 +180,7 @@ function shell(clientName) {
       <textarea id="fwd" placeholder="${S.team && !DEMO ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an offer from a wholesaler or a realtor, or add a PDF. It goes in line to be graded against your box."}"></textarea>
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
       <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button><label class="btn pick">Add a PDF<input type="file" id="fwdpdf" accept="application/pdf,.pdf"></label></div><p id="fwdm" role="status"></p></details>` : ""}
-    ${codeSession && !codeSession.person && !EMAIL ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
+    ${codeSession?.owner && !EMAIL ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
     <div class="board"><nav class="tabs" id="tabs" role="tablist"></nav><button class="more l" aria-label="Back to the first tabs" hidden>‹</button><button class="more r" aria-label="More tabs" hidden>›</button></div>
     <form class="find" id="find" hidden><input type="search" id="q" placeholder="Search a street, city or wholesaler" aria-label="Search every deal" maxlength="60"><p id="found" role="status"></p></form>
     <ul class="feed" id="feed"></ul>

@@ -146,7 +146,7 @@ function drawSetup() {
   const v = S.setup || {};
   $("#view").innerHTML = `<h1>How you work</h1><p class="hint">Every office runs differently. Sable follows how you already do it. Skip anything you're not sure about.</p><form id="setup">${(BUYS ? BUYS_ASK : ASK).map(([h, qs]) => `<h2>${h}</h2><div class="two">${qs.map(([k, l, sub, opts]) => `<label>${l}${sub ? `<small>${sub}</small>` : ""}${opts ? `<select name="${k}"><option value="">Choose</option>${opts.map((o) => `<option${v[k] === o ? " selected" : ""}>${o}</option>`).join("")}</select>` : `<input name="${k}" maxlength="160" value="${esc(v[k])}">`}</label>`).join("")}</div>`).join("")}
     <label>What goes wrong most often?<textarea name="notes" rows="4" maxlength="1500">${esc(v.notes)}</textarea></label>
-    <p class="hint">Don't put passwords here. Nothing is connected yet. We'll connect email and files with you on a call, and you'll sign in yourself.</p><div class="acts"><button class="btn solid">Save</button></div><p id="saved" role="status"></p></form>${session && !session.person ? `<h2>People</h2><div id="people"></div>` : ""}`;
+    <p class="hint">Don't put passwords here. Nothing is connected yet. We'll connect email and files with you on a call, and you'll sign in yourself.</p><div class="acts"><button class="btn solid">Save</button></div><p id="saved" role="status"></p></form>${session?.owner ? `<h2>People</h2><div id="people"></div>` : ""}`;
   if ($("#people")) people($("#people"), (b) => patch({ people: b }));
   $("#setup").onsubmit = async (e) => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = $("button.solid", e.target); b.disabled = true;

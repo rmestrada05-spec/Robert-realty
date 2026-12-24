@@ -1,4 +1,4 @@
-// People at a company. The company's own code can add someone, give them a new code, or switch them off.
+// People at a company. Our master code can add someone, give them a new code, or switch them off.
 import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
 
@@ -21,8 +21,12 @@ export async function stillActive(id, client) {
   try { return !!(await db(`engine_people?id=eq.${id}&client_id=eq.${client}&active=eq.true&select=id`)).length; } catch { return false; }
 }
 
+// The hash of our master code, or null if one hasn't been set yet.
+export async function ownerCode() { const [r] = await db("engine_config?key=eq.owner_code_hash&select=value"); return r?.value ? String(r.value).trim() : null; }
+
 export async function savePeople(me, b) {
-  if (me.team || me.person || me.clients.length !== 1) return json(403, { error: "Only the company's main code can change people." });
+  if (me.team || me.person || me.clients.length !== 1) return json(403, { error: "Email team@sable.estate to change who has a code." });
+  if (!me.owner) { let set = true; try { set = await ownerCode(); } catch {} if (set) return json(403, { error: "Email team@sable.estate to add or remove someone." }); } // before a master code exists, the main code still can
   const client = me.clients[0], list = () => db(`engine_people?client_id=eq.${client}&active=eq.true&select=id,name,last_in&order=name`);
   // Shown once, here. Only its hash is kept.
   const withCode = async (save, robot) => { for (let i = 0; ; i++) { const code = robot ? newKey() : String(crypto.randomInt(0, 1e6)).padStart(6, "0"); try { return { code, rows: await save(sha256(code)) }; } catch (e) { if (i >= 4 || !/409|23505|duplicate/i.test(e.message)) throw e; } } };
