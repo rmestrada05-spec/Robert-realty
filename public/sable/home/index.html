@@ -272,7 +272,7 @@ function openFile(id) {
 /* ---------- getting in ---------- */
 function gate(msg = "") {
   $("#app").innerHTML = `<div class="gate"><span class="stem"></span><a class="logo" href="/" aria-label="Sable home" style="font-size:32px">sable</a><p style="margin:14px 0 0;color:var(--ink)">${esc(NAME())}</p>
-    <form id="g"><input id="code" inputmode="numeric" autocomplete="off" placeholder="Access code" aria-label="Access code" required><button class="btn solid">Enter</button></form><p id="m" role="status">${esc(msg)}</p>
+    <form id="g"><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Access code" aria-label="Access code" required><button class="btn solid">Enter</button></form><p id="m" role="status">${esc(msg)}</p>
     <p style="margin-top:26px"><a href="${esc(HERE)}?sample">See it with sample files</a></p><p class="hint">${CO.name ? `This page was prepared by Sable for ${esc(CO.name)}. ` : ""}Questions: <a href="mailto:team@sable.estate">team@sable.estate</a></p></div>`;
   $("#g").onsubmit = async (e) => {
     e.preventDefault(); const b = $("button", e.target); b.disabled = true; $("#m").textContent = "";
