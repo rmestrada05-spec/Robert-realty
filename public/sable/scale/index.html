@@ -213,6 +213,8 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
   .step p{font-size:12px;line-height:1.45}
   .duo .half+.half{margin-top:26px;padding-top:26px}
 }
+@media (max-width:480px){.nav{gap:clamp(9px,3.4vw,16px)}.nav a{font-size:9.5px;letter-spacing:.09em;white-space:nowrap}}
+@media (max-width:620px){#what .steps{grid-template-columns:1fr}#what .step{padding:22px 0}#what .step+.step{border-left:0;border-top:1px solid var(--hair);margin:0}#what .step h3{font-size:22px;margin:0 0 4px}#what .step p{font-size:16px;color:var(--body);max-width:30ch}}
 </style>
 </head>
 <body>
@@ -221,7 +223,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
   <div class="wrap">
     <a class="logo" href="/" aria-label="Sable home">sable</a>
     <nav class="nav">
-      <a class="on keep" href="/scale" aria-current="page">Scale</a>
+      <a class="on keep" href="/scale" aria-current="page">What is Sable</a>
       <a class="keep" href="/faq">FAQ</a>
       <a class="keep" href="/support">Support</a>
       <a class="keep" href="/desk">Members</a>
@@ -233,9 +235,22 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
   <div class="hero wrap">
     <span class="stem" aria-hidden="true"></span>
     <h1>sable is scale.</h1>
-    <p class="sub">Every deal that fits your box, on your phone in seconds.</p>
-    <a class="cta" href="#scale">See how it works</a>
+    <p class="sub">It finds the deals, grades them against your numbers, and keeps your closings on track.</p>
+    <a class="cta" href="#what">See how it works</a>
   </div>
+
+  <section id="what">
+    <div class="wrap">
+      <div class="mono eyebrow reveal">What is Sable</div>
+      <h2 class="reveal">Three jobs. One desk.</h2>
+      <div class="steps">
+        <div class="step reveal"><h3>Scale</h3><p>Watches for deals and grades each one against your numbers.</p></div>
+        <div class="step reveal"><h3>Email grading</h3><p>Sorts what wholesalers send you, best deal on top.</p></div>
+        <div class="step reveal"><h3>Coordinator</h3><p>Follows a contract from signed to closed, and writes the follow-ups for you to send.</p></div>
+      </div>
+      <a class="next reveal" href="#scale" style="margin-top:44px">Continue<i></i></a>
+    </div>
+  </section>
 
   <section id="scale">
     <div class="wrap">
