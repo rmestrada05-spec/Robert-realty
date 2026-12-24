@@ -58,7 +58,7 @@ const CSS = `.ex{border:1px solid var(--ink);margin:26px 0 30px;background:var(-
 .exl{padding:14px 18px 6px}
 /* inbox */
 .exm{display:grid;grid-template-columns:5fr 6fr}.exin{background:var(--ink);color:#e9e6dd;min-height:452px}.exin .exl{color:#a8a397}.exin li{padding:10px 18px;border-top:1px solid #2b2922;position:relative;transition:opacity .4s}.exin b{display:block;font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.exin span{font-size:13px;color:#a8a397}
-.exin li.now{background:#2b2922}.exin li.now::after{content:"";position:absolute;left:0;bottom:-1px;height:1px;width:100%;background:#d9bd7e;animation:exr .85s linear both}@keyframes exr{from{transform:scaleX(0);transform-origin:left}}.exin li.read{opacity:.38}
+.exin li.now{background:#2b2922}.exin li.now::after{content:"";position:absolute;left:0;bottom:-1px;height:1px;width:100%;background:#d9bd7e;animation:exr 2.3s linear both}@keyframes exr{from{transform:scaleX(0);transform-origin:left}}.exin li.read{opacity:.38}
 .exs button{display:grid;grid-template-columns:92px 1fr;gap:0 12px;width:100%;padding:12px 18px;border-top:1px solid var(--hair);text-align:left;font-size:15px}.exs button:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}.exs b{font-weight:400;color:var(--ink)}.exs small{grid-column:2;font-size:13.5px}
 .exs li.in{animation:exa .5s both}@keyframes exa{from{opacity:0;transform:translateX(-14px)}}.exg{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;height:fit-content;width:fit-content;margin-top:2px;padding:2px 0;color:var(--ink)}.exg.g-buy{background:var(--ink);color:#fff;padding:2px 8px}.exg.g-negotiate{color:#83672f}.exg.g-skip{color:#706c62}
 .exo{padding:2px 18px 16px 122px;font-size:14px}.exo p{margin:0 0 8px;padding-left:12px;border-left:1px solid var(--ink)}.exo div{display:flex;gap:10px;padding:3px 0}.exo em{font-style:normal;flex:none;width:66px;color:#706c62}
@@ -68,7 +68,7 @@ const CSS = `.ex{border:1px solid var(--ink);margin:26px 0 30px;background:var(-
 .exbar{height:2px;background:var(--hair);margin:8px 0 10px}.exbar span{display:block;height:100%;background:var(--ink);transition:width .5s}
 .ext{padding:16px 18px;min-height:430px}.ext h3{margin:0 0 12px;font-weight:300;font-size:19px;letter-spacing:-.015em;color:var(--ink)}.ext li{padding:11px 14px;margin-bottom:10px;border:1px solid var(--hair);max-width:92%;color:var(--ink);animation:exu .45s both}@keyframes exu{from{opacity:0;transform:translateY(8px)}}.ext li b{display:block;font-weight:400;font-size:12.5px;color:#706c62;margin-bottom:2px}
 .ext .out{margin-left:auto;background:var(--ink);border-color:var(--ink);color:#f4f3ef}.ext .out b{color:#a8a397}.ext .need{border-color:#a3341f}.ext .need b{color:#a3341f}.ext .stop{background:#7d2717;border-color:#7d2717;color:#fff}.ext .stop b{color:#f0cfc7}.ext :is(.note,.quiet){border-color:transparent;padding-left:0}.ext .quiet{color:#706c62}
-@media(max-width:620px){.exm,.exc{grid-template-columns:1fr}.exin{min-height:0}.exin li{padding:8px 18px}.exin li.read{display:none}.exin{padding-bottom:12px}.exs{min-height:440px}.exs button{grid-template-columns:80px 1fr}.exo{padding-left:18px}.exk{border-right:0;border-bottom:1px solid var(--hair)}.exk li:not(.new){display:none}.exk{min-height:118px}.ext{min-height:400px}.exr button{min-width:84px}}
+@media(max-width:620px){.exm,.exc{grid-template-columns:1fr}.exin{min-height:0}.exin li{padding:8px 18px}.exin li:not(.now,.nx){display:none}.exin ul{min-height:178px}.exin.end ul{min-height:0}.exin{padding-bottom:12px}.exs{min-height:440px}.exs button{grid-template-columns:80px 1fr}.exo{padding-left:18px}.exk{border-right:0;border-bottom:1px solid var(--hair)}.exk li:not(.new){display:none}.exk{min-height:118px}.ext{min-height:400px}.exr button{min-width:84px}}
 @media(prefers-reduced-motion:reduce){.ex *{animation:none!important;transition:none!important}}`;
 
 let stop = null, keep = {}; // where each one was, so a redraw doesn't start it over
@@ -85,13 +85,13 @@ export function inbox(el) {
   function draw(fresh) {
     const done = MAIL.slice(0, at.n), end = at.n >= MAIL.length;
     q(".exin .exl").textContent = end ? "Inbox, all read" : `Inbox, ${MAIL.length - at.n} unread`;
-    q(".exin ul").innerHTML = MAIL.map((m, i) => `<li class="${i < at.n ? "read" : i === at.n && at.on ? "now" : ""}"><b>${esc(m.sub)}</b><span>${esc(m.from)}</span></li>`).join("");
+    q(".exin").classList.toggle("end", end); q(".exin ul").innerHTML = MAIL.map((m, i) => `<li class="${i < at.n ? "read" : i === at.n && at.on ? "now" : i < at.n + 3 ? "nx" : ""}"><b>${esc(m.sub)}</b><span>${esc(m.from)}</span></li>`).join("");
     const by = (g) => done.filter((m) => m.g === g).length; q(".exs .exl").textContent = end ? `${by("buy")} to buy, ${by("negotiate")} to negotiate, ${by("ask")} to ask about, ${by("skip")} to skip` : "Sorted, best first";
     q(".exs ul").innerHTML = [...done].sort((a, b) => G[a.g][1] - G[b.g][1]).map((m) => { const i = MAIL.indexOf(m), o = at.open === i; return `<li class="${fresh && i === at.n - 1 ? "in" : ""}"><button data-i="${i}" aria-expanded="${o}"><span class="exg g-${m.g}">${G[m.g][0]}</span><b>${esc(m.sub)}</b><small>${esc(m.line)}</small></button>${o ? `<div class="exo"><p>${esc(m.text)}</p>${esc(m.why)}${(m.rows || []).map(([a, b]) => `<div><em>${esc(a)}</em><span>${esc(b)}</span></div>`).join("")}</div>` : ""}</li>`; }).join("");
     q(".exp").textContent = end ? "Play again" : at.on ? "Pause" : "Play";
   }
-  const run = () => { if (at.n >= MAIL.length) { at.on = false; if (at.open == null) at.open = 1; return draw(); } wait(() => { at.n++; draw(true); run(); }, 1000); };
-  q(".exs").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) { const i = +b.dataset.i; at.open = at.open === i ? null : i; draw(); q(`[data-i="${i}"]`)?.focus({ preventScroll: true }); } };
+  const run = () => { if (at.n >= MAIL.length) { at.on = false; if (at.open == null) at.open = 1; return draw(); } wait(() => { at.n++; draw(true); run(); }, 2400); };
+  q(".exs").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) { const i = +b.dataset.i; at.open = at.open === i ? null : i; if (at.on) { at.on = false; clear(); } draw(); /* they are reading: hold still */ q(`[data-i="${i}"]`)?.focus({ preventScroll: true }); } };
   q(".exp").onclick = () => { if (at.n >= MAIL.length) { at.n = 0; at.open = null; at.on = true; } else at.on = !at.on; draw(); at.on ? run() : clear(); };
   draw(); if (at.on) run();
 }
@@ -106,9 +106,9 @@ export function closing(el, kind) {
     const cur = q(`[data-b="${i}"]`), nav = q(".exr"); nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - nav.clientWidth / 2 + cur.offsetWidth / 2;
     el.querySelectorAll("[data-k]").forEach((l) => l.className = now.includes(l.dataset.k) ? "on new" : was.has(l.dataset.k) ? "on" : "");
     q(".when").textContent = `${nice(addDays(s.start, d))}. ${left > 0 ? `${left} days to closing` : left === 0 ? "Closing day" : "Closed"}. ${done} of ${s.steps.length} done.`; q(".exbar span").style.width = `${done / s.steps.length * 100}%`;
-    q(".ext h3").textContent = head; q(".ext ul").innerHTML = msgs.map(([k, who, t], n) => `<li class="${k}" style="animation-delay:${.15 + n * .9}s"><b>${esc(who)}</b>${esc(t)}</li>`).join("");
+    q(".ext h3").textContent = head; q(".ext ul").innerHTML = msgs.map(([k, who, t], n) => `<li class="${k}" style="animation-delay:${.15 + n * 1.3}s"><b>${esc(who)}</b>${esc(t)}</li>`).join("");
     q(".exp").textContent = at.on ? "Pause" : i === last ? "Play again" : "Play";
-    if (at.on) wait(() => { if (i === last) { at.on = false; q(".exp").textContent = "Play again"; } else show(i + 1); }, 3200 + msgs.length * 1500);
+    if (at.on) wait(() => { if (i === last) { at.on = false; q(".exp").textContent = "Play again"; } else show(i + 1); }, 3800 + msgs.length * 2200);
   }
   q(".exr").onclick = (e) => { const b = e.target.closest("[data-b]"); if (b) { at.on = false; show(+b.dataset.b); } };
   q(".exp").onclick = () => { if (at.on) { at.on = false; clear(); q(".exp").textContent = at.i === last ? "Play again" : "Play"; } else { at.on = true; show(at.i === last ? 0 : at.i); } };

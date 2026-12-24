@@ -1,6 +1,17 @@
 {
   "redirects": [
     {
+      "source": "/about",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?sable\\.estate"
+        }
+      ],
+      "destination": "/support",
+      "permanent": false
+    },
+    {
       "source": "/genisses",
       "has": [
         {
@@ -514,14 +525,14 @@
       "destination": "/sable/anessa/"
     },
     {
-      "source": "/about",
+      "source": "/support",
       "has": [
         {
           "type": "host",
           "value": "(www\\.)?sable\\.estate"
         }
       ],
-      "destination": "/sable/about/"
+      "destination": "/sable/support/"
     },
     {
       "source": "/faq",

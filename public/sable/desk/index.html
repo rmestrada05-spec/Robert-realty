@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--q) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--hair)}
 .bar{max-width:880px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:14px}
-.logo{font-weight:200;font-size:22px;letter-spacing:-.035em;color:var(--ink);line-height:1}
+.logo{font-weight:200;font-size:22px;letter-spacing:-.035em;color:var(--ink);line-height:1;text-decoration:none}
 .who{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live{display:flex;align-items:center;gap:7px}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
@@ -30,6 +30,10 @@ main{max-width:880px;margin:0 auto;padding:0 16px 80px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--hair)}
 .stat{padding:22px 0 18px}
 .stat b{display:block;font-weight:200;font-size:34px;letter-spacing:-.04em;color:var(--ink);line-height:1;margin-bottom:8px;font-variant-numeric:tabular-nums}
+/* the board: a fade and an arrow on whichever side has more */
+.board{position:relative}.more{position:absolute;top:1px;bottom:1px;width:64px;font-size:22px;line-height:1;color:var(--ink);display:flex;align-items:center}.more[hidden]{display:none}
+.more.r{right:0;justify-content:flex-end;background:linear-gradient(90deg,transparent,var(--q) 55%)}.more.l{left:0;background:linear-gradient(270deg,transparent,var(--q) 55%)}
+main.hold>*{display:none}main.hold::after{content:"Opening your desk";display:block;padding:26vh 0;text-align:center;font-size:15px;animation:late .4s .7s both}@keyframes late{from{opacity:0}}
 .tabs{display:flex;gap:22px;overflow-x:auto;padding:16px 0 0;border-bottom:1px solid var(--hair);scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{padding:0 0 13px;white-space:nowrap;border-bottom:1.5px solid transparent;margin-bottom:-1px}
@@ -59,7 +63,7 @@ main{max-width:880px;margin:0 auto;padding:0 16px 80px}
 .stem{display:block;width:1.5px;height:44px;background:var(--ink);margin:0 auto 26px}
 /* sheet */
 .veil{position:fixed;inset:0;background:rgba(20,19,15,.18);opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
-.sheet{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--q);border-left:1px solid var(--hair);transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.7,.2,1);z-index:10;overflow-y:auto;padding:22px 24px 60px}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--q);border-left:1px solid var(--hair);transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.7,.2,1);z-index:10;overflow:hidden auto;overflow-wrap:anywhere;padding:22px 24px 60px}
 .open .veil{opacity:1;pointer-events:auto}.open .sheet{transform:none}
 .sheet h2{font-weight:200;font-size:28px;letter-spacing:-.035em;color:var(--ink);line-height:1.15;margin:20px 0 6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--hair);margin:22px 0}
@@ -68,7 +72,7 @@ main{max-width:880px;margin:0 auto;padding:0 16px 80px}
 .sec{margin:26px 0 8px}
 .workup{white-space:pre-wrap;line-height:1.6;font-size:14.5px}
 .tags{display:flex;flex-wrap:wrap;gap:8px}.tags span{border:1px solid var(--hair);padding:5px 9px;font-size:13px;color:var(--ink)}
-ol.q{padding-left:20px;line-height:1.6}
+ol.q{list-style:none;counter-reset:q;margin:0;padding:0;line-height:1.55;border-top:1px solid var(--hair)}ol.q li{counter-increment:q;display:grid;grid-template-columns:30px 1fr;padding:13px 0;border-bottom:1px solid var(--hair)}ol.q li::before{content:counter(q);font-family:var(--mono);font-size:12px;line-height:23px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
 td,th{text-align:left;padding:8px 6px 8px 0;border-bottom:1px solid var(--hair);font-weight:400}th{color:var(--muted);font-size:10px;letter-spacing:.12em}
 .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
@@ -104,6 +108,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
   .stat{padding:16px 0 14px}.stat b{font-size:24px;margin-bottom:6px}.stat .mono{font-size:9px;letter-spacing:.12em}
   .deal{grid-template-columns:1fr auto}.deal .chip{grid-column:1;grid-row:1}.deal .h{grid-column:1/3;grid-row:2}.age{grid-row:1}
   .nums,.why,.reading,.src{grid-column:1/3}
+  .bar,main,.swap{padding-left:22px;padding-right:22px}
+  .comps tr{display:grid;grid-template-columns:1fr 1fr 1fr 1.6fr;border-bottom:1px solid var(--hair)}.comps :is(td,th){border:0}.comps td:first-child{grid-column:1/-1;padding-bottom:0}.comps th:first-child{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -112,6 +118,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 <div id="app"></div>
 <div class="veil" id="veil"></div>
 <aside class="sheet" id="sheet" aria-label="Deal"></aside>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm">
 <script src="/sable/config.js"></script>
 <script type="module">
 import { steps, risk, chase, trail, today, addDays } from "/sable/desk/closings.js";
@@ -157,11 +164,11 @@ function shell(clientName) {
   $("#app").innerHTML = `
   ${DEMO || !READY ? `<div class="banner mono">Preview desk · sample deals</div>` : ""}
   <header><div class="bar">
-    <span class="logo">sable</span><span class="mono who">${esc(clientName || "desk")}</span>
+    <a class="logo" href="/" aria-label="Sable home">sable</a><span class="mono who">${esc(clientName || "desk")}</span>
     <span class="live mono" id="live"><span class="dot"></span><span id="livet">connecting</span></span>
     ${DEMO || !READY || codeSession ? `<button class="mono" id="out">Lock</button>` : `<button class="mono" id="out">Sign out</button>`}
   </div>${coord() ? sides(DEMO ? atPath(location.pathname) : homeOf(codeSession.client.slug), EMAIL ? "emails" : "path", DEMO) : ""}</header>
-  <main>
+  <main class="hold">
     <div id="ex"></div>
     <section class="stats" id="stats"></section>
     ${EMAIL || (S.team && !DEMO) || (codeSession && !coord()) ? `<details class="team"${EMAIL || innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team && !DEMO ? "Forward a deal" : "Score an email"}</summary>
@@ -169,10 +176,13 @@ function shell(clientName) {
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
       <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button></div><p id="fwdm" role="status"></p></details>` : ""}
     ${codeSession && !codeSession.person && !EMAIL ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
-    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <div class="board"><nav class="tabs" id="tabs" role="tablist"></nav><button class="more l" aria-label="Back to the first tabs" hidden>‹</button><button class="more r" aria-label="More tabs" hidden>›</button></div>
     <ul class="feed" id="feed"></ul>
   </main>`;
   $("#out")?.addEventListener("click", async () => { try { sessionStorage.removeItem("sable_desk_code"); } catch {} try { sessionStorage.removeItem("sable_desk_session"); } catch {} if (supa && !codeSession) await supa.auth.signOut(); location.href = location.pathname; });
+  const tabs = $("#tabs");
+  tabs.addEventListener("scroll", edges, { passive: true });
+  for (const [c, n] of [[".more.l", -1], [".more.r", 1]]) $(c).onclick = () => tabs.scrollBy({ left: n * tabs.clientWidth * .7, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   $("#fwdgo")?.addEventListener("click", forward);
   $("#ppl")?.addEventListener("toggle", () => people($("#people"), async (b) => {
     const r = await fetch("/api/sable-desk", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + codeSession.token }, body: JSON.stringify({ people: b }) }), d = await r.json().catch(() => ({}));
@@ -181,7 +191,12 @@ function shell(clientName) {
   draw();
 }
 
+// Which way the board still has tabs hidden.
+function edges() { const t = $("#tabs"); if (!t) return; $(".more.l").hidden = t.scrollLeft < 8; $(".more.r").hidden = t.scrollLeft + t.clientWidth > t.scrollWidth - 8; }
+addEventListener("resize", edges); document.fonts?.ready.then(edges);
 function draw() {
+  if (!DEMO && !S.ready) return; // nothing shows until the deals are in, so an empty board never flashes by
+  $("main").classList.remove("hold");
   const all = [...S.deals.values()].filter(mine).sort((a, b) => new Date(b.received_at) - new Date(a.received_at));
   const today = all.filter((d) => Date.now() - new Date(d.received_at) < 864e5);
   const count = (k) => all.filter((d) => inTab(d, k)).length;
@@ -199,7 +214,8 @@ function draw() {
     const n = k === "score" ? "" : k === "closings" ? [...S.files.values()].filter((f) => f.status === "open").length : count(k);
     return `<button class="tab mono" role="tab" data-k="${k}" aria-selected="${S.tab === k}">${l}<i>${n}</i></button>`;
   }).join("");
-  $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); } };
+  $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); const on = $("#tabs [aria-selected=true]"), t = $("#tabs"); t.scrollTo({ left: on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2, behavior: "smooth" }); } };
+  edges();
 
   // The example stays up until something real fits. A redraw leaves it running.
   const ex = $("#ex"), need = EMAIL && (DEMO || (S.ready && !all.length)); // Scale is live, so it never needs one
@@ -367,7 +383,7 @@ function openDeal(id) {
     ${d.flags?.length ? `<div class="sec mono">Flags</div><div class="tags">${d.flags.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
     ${d.questions?.length ? `<div class="sec mono">Ask the wholesaler</div><ol class="q">${d.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}
     ${d.workup?.text ? `<div class="sec mono">Full read</div><div class="workup">${esc(d.workup.text)}</div>` : ""}
-    ${comps.length ? `<div class="sec mono">Comps</div><table><tr><th>ADDRESS</th><th>PRICE</th><th>SF</th><th>$/SF</th><th>${d.comps?.source === "web" ? "SOLD" : "MI"}</th></tr>${comps.map((c) => `<tr><td>${esc(c.address)}${c.source ? `<br><span style="color:var(--muted)">${esc(c.source)}</span>` : ""}</td><td>${K(c.price)}</td><td>${c.sqft ?? ""}</td><td>${c.sqft && c.price ? "$" + Math.round(c.price / c.sqft) : ""}</td><td>${d.comps?.source === "web" ? esc(c.date || "") : (c.miles?.toFixed?.(2) ?? "")}</td></tr>`).join("")}</table>` : ""}
+    ${comps.length ? `<div class="sec mono">Comps</div><table class="comps"><tr><th>ADDRESS</th><th>PRICE</th><th>SF</th><th>$/SF</th><th>${d.comps?.source === "web" ? "SOLD" : "MI"}</th></tr>${comps.map((c) => `<tr><td>${esc(c.address)}${c.source ? `<br><span style="color:var(--muted)">${esc(c.source)}</span>` : ""}</td><td>${K(c.price)}</td><td>${c.sqft ?? ""}</td><td>${c.sqft && c.price ? "$" + Math.round(c.price / c.sqft) : ""}</td><td>${d.comps?.source === "web" ? esc(c.date || "") : (c.miles?.toFixed?.(2) ?? "")}</td></tr>`).join("")}</table>` : ""}
     <div class="links">
       ${d.source_url ? `<a class="btn solid" href="${esc(d.source_url)}" target="_blank" rel="noopener">${/facebook\.com|fb\.com/.test(d.source_url) ? "Open the Facebook post" : "Open the post"}</a>` : ""}
       ${addr ? `<a class="btn" href="https://www.zillow.com/homes/${encodeURIComponent(addr)}_rb/" target="_blank" rel="noopener">Zillow</a>
@@ -481,7 +497,7 @@ function gate() {
   }, true);
 }
 function teamGate() {
-  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:30px">sable</div>
+  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><a class="logo" href="/" aria-label="Sable home" style="font-size:30px">sable</a>
     <p class="mono" style="margin-top:14px">team</p><input id="em" type="email" autocomplete="email" placeholder="Work email">
     <button class="btn solid" id="go">Send sign-in link</button><p class="mono" id="msg" style="margin-top:16px"></p></div>`;
   $("#go").onclick = async () => {
@@ -525,7 +541,7 @@ function demo() {
 
 // onCode(code) returns an error string, or nothing on success.
 function codeGate(onCode, teamLink) {
-  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><div class="logo" style="font-size:30px">sable</div>
+  $("#app").innerHTML = `<div class="gate"><span class="stem"></span><a class="logo" href="/" aria-label="Sable home" style="font-size:30px">sable</a>
     <p class="mono" style="margin-top:14px">members</p>
     <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="one-time-code" placeholder="Access code" aria-label="Access code">
     <button class="btn solid" id="enter">Enter</button>

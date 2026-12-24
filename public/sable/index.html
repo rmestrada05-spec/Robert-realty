@@ -56,7 +56,7 @@ footer{text-align:center;padding:0 24px calc(26px + env(safe-area-inset-bottom,0
 </style>
 </head>
 <body>
-<nav aria-label="Main"><a href="/scale">Scale</a><a href="/faq">FAQ</a><a href="/about">About</a></nav>
+<nav aria-label="Main"><a href="/scale">Scale</a><a href="/faq">FAQ</a><a href="/support">Support</a></nav>
 <main>
   <div class="mark"><span class="stem" aria-hidden="true"></span><h1>sable</h1></div>
   <div class="door">
@@ -72,17 +72,20 @@ if (/^#(scale|how|start)$/.test(location.hash)) location.replace("/scale" + loca
 const $ = (id) => document.getElementById(id), roll = $("roll"), LINES = ["Members", "Click to enter", "Your desk"], still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 let i = 0, widths = [];
 const measure = () => { const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:400 15px var(--sans);letter-spacing:-.005em"; document.body.append(s); widths = LINES.map((t) => (s.textContent = t, Math.ceil(s.offsetWidth) + 4)); s.remove(); roll.style.width = widths[i] + "px"; };
-measure(); document.fonts?.ready.then(measure);
+// Someone who is already signed in: the button takes them straight back.
+function inside() { try { const c = JSON.parse(sessionStorage.getItem("sable_desk_session") || "null"); return c?.expires > Date.now() + 60000 ? c : null; } catch { return null; } }
 function next() {
   if (document.hidden) return;
   i = (i + 1) % LINES.length; roll.style.width = widths[i] + "px";
   const old = roll.querySelector(".lbl:not(.leave)"), n = document.createElement("span"); n.className = "lbl enter"; n.textContent = LINES[i]; roll.append(n); void n.offsetHeight;
   old.classList.add("leave"); n.className = "lbl"; setTimeout(() => old.remove(), 620);
 }
+if (inside()) { LINES.splice(0, 3, "Your desk", "Go back in"); $("members").setAttribute("aria-label", "Back to your desk"); roll.querySelector(".lbl").textContent = LINES[0]; }
+measure(); document.fonts?.ready.then(measure);
 const cycle = still ? 0 : setInterval(next, 3600);
 const leave = (c) => location.assign(homeOf(c.client.slug)?.path || "/desk");
 $("members").onclick = () => {
-  try { const c = JSON.parse(sessionStorage.getItem("sable_desk_session") || "null"); if (c?.expires > Date.now() + 60000) return leave(c); } catch {}
+  const c = inside(); if (c) return leave(c);
   clearInterval(cycle); $("members").hidden = true; $("f").hidden = false; $("code").focus();
 };
 $("f").onsubmit = async (e) => {

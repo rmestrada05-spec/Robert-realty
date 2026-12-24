@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>sable — About</title>
-<meta name="description" content="About Sable.">
+<title>sable — Support</title>
+<meta name="description" content="Get help from Sable.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sable.estate/">
 <meta property="og:title" content="sable is scale">
@@ -132,7 +132,7 @@ footer p+p{margin-top:10px;font-size:11.5px;max-width:60ch;margin-left:auto;marg
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 
-.page{padding:72px 0 40px}
+.page{padding-top:72px;padding-bottom:40px}
 .page h1{font-size:clamp(44px,7vw,84px);animation:fade .9s .1s both}
 .page .sub{animation:fade .9s .25s both}
 .qa{max-width:640px;margin:48px auto 0;text-align:left;border-top:1px solid var(--ink)}
@@ -142,10 +142,12 @@ summary::after{content:"+";font-family:var(--mono);color:var(--muted);transition
 details[open] summary::after{transform:rotate(45deg)}
 summary::-webkit-details-marker{display:none}
 details p{margin-top:10px;font-size:15px;color:var(--body);max-width:56ch}
-.about{max-width:34ch;margin:28px auto 0;font-size:clamp(17px,2vw,20px);color:var(--body)}
-.about p+p{margin-top:28px}
-
+.about{max-width:560px;margin:44px auto 0;text-align:left;font-size:17px;color:var(--body)}
+.about p+p{margin-top:18px}
+.about b{font-weight:400;color:var(--ink)}
 .back{display:inline-block;margin-top:44px}
+textarea{font:inherit;font-family:var(--sans);font-size:16px;font-weight:300;letter-spacing:0;text-transform:none;line-height:1.5;padding:13px 14px;border:1px solid var(--hair);background:var(--card);color:var(--ink);border-radius:0;width:100%;resize:vertical}textarea:focus{outline:none;border-color:var(--ink)}
+#help{gap:18px}#help .hp{position:absolute;left:-9999px;width:1px}#help label{color:var(--body)}#note{font-size:15px;text-align:center;color:var(--ink);min-height:24px}#note a{text-underline-offset:3px}.also{margin-top:26px;font-size:15px;line-height:2}
 </style>
 </head>
 <body>
@@ -153,24 +155,44 @@ details p{margin-top:10px;font-size:15px;color:var(--body);max-width:56ch}
 <header>
   <div class="wrap">
     <a class="logo" href="/" aria-label="Sable home">sable</a>
-    <nav class="nav"><a class="keep" href="/scale">Scale</a><a class="keep" href="/faq">FAQ</a><a class="on keep" href="/about">About</a><a class="keep" href="/desk">Members</a></nav>
+    <nav class="nav"><a class="keep" href="/scale">Scale</a><a class="keep" href="/faq">FAQ</a><a class="on keep" href="/support">Support</a><a class="keep" href="/desk">Members</a></nav>
   </div>
 </header>
 <main>
   <div class="page wrap">
     <span class="stem" aria-hidden="true"></span>
-    <h1>About.</h1>
-    <p class="sub">Built by an agent, for agents and investors of every kind.</p>
-    <div class="about">
-      <p>Buying volume shouldn't be capped by the hours you can work. Sometimes you need more.</p>
-      <p>Sable runs 24 hours a day.</p>
-    </div>
+    <h1>Support.</h1>
+    <p class="sub">Tell us what you need. A person reads every message.</p>
+    <form id="help">
+      <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
+      <label>Email or phone<input name="contact" autocomplete="email" maxlength="120" required></label>
+      <label>What's going on?<textarea name="message" rows="5" maxlength="2000" required></textarea></label>
+      <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+      <button class="cta">Send</button>
+      <p id="note" role="status"></p>
+    </form>
+    <p class="also">Rather email? <a href="mailto:team@sable.estate">team@sable.estate</a><br>Quick question? <a href="/faq">Read the FAQ</a></p>
   </div>
 </main>
 <footer>
   <div class="wrap">
-    <p>Sable · <a href="mailto:team@sable.estate">team@sable.estate</a> · <a href="/faq">FAQ</a> · <a href="/about">About</a> · <a href="/policies">Policies</a></p>
+    <p>Sable · <a href="mailto:team@sable.estate">team@sable.estate</a> · <a href="/faq">FAQ</a> · <a href="/support">Support</a> · <a href="/policies">Policies</a></p>
   </div>
 </footer>
+<script>
+const f = document.getElementById("help"), note = document.getElementById("note"), btn = f.querySelector("button");
+f.onsubmit = async (e) => {
+  e.preventDefault(); const v = Object.fromEntries(new FormData(f)); btn.disabled = true; btn.textContent = "Sending"; note.textContent = "";
+  let d = {}, r = null;
+  try { r = await fetch("/api/sable-business-lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...v, support: true }) }); d = await r.json(); } catch {}
+  btn.disabled = false; btn.textContent = "Send";
+  if (r?.ok && d.delivered) { f.reset(); note.textContent = "Got it. We'll get back to you at " + v.contact + "."; return; }
+  if (r?.status === 400) { note.textContent = d.error; return; }
+  // Never say it sent when it didn't. Hand them the same message, ready to email.
+  const a = document.createElement("a"); a.textContent = "Send it by email";
+  a.href = "mailto:team@sable.estate?subject=" + encodeURIComponent("Support: " + v.name) + "&body=" + encodeURIComponent(v.message + "\n\n" + v.name + "\n" + v.contact);
+  note.replaceChildren("That didn't go through. ", a, " instead.");
+};
+</script>
 </body>
 </html>
