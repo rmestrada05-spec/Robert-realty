@@ -233,12 +233,16 @@ export const PER_VISIT = 6, PER_DAY = 18; // keeps one person's plan from being 
 const dayAgo = () => new Date(Date.now() - 864e5).toISOString();
 async function gradedToday(id) { return (await db(`engine_deals?client_id=eq.${id}&scored_at=gt.${dayAgo()}&workup->>model=eq.assistant&select=id&limit=${PER_DAY}`)).length; }
 const facts = (t) => (/\$\s?\d|\b\d{2,3}k\b/i.test(t) ? 2 : 0) + (/\b\d{2,5}\s+[A-Z][a-z]+/.test(t) ? 1 : 0) + (/\barv\b/i.test(t) ? 1 : 0);
+// Far from Nashville (Memphis, Jackson, Chattanooga, Knoxville, Tri-Cities). Still a deal, but it waits behind the closer ones.
+const FAR_ZIP = /\b(?:TN|Tennessee)\.?,?\s+(?:37[46-9]\d\d|38[0-3]\d\d|373(?:0[23789]|1[0-27]|2[01-359]|3[1-3678]|4[137]|5[0134]|6[1-49]|7[03479]|8[0145]|9[167]))\b/i;
+const FAR_TOWN = /\b(?:memphis|knoxville|chattanooga)\b|\b(?:millington|germantown|collierville|bartlett|cordova|arlington|lakeland|covington|jackson|parsons|dyersburg|union city|savannah|cleveland|ooltewah|hixson|soddy.daisy|east ridge|dayton|athens|madisonville|sweetwater|maryville|alcoa|oak ridge|lenoir city|sevierville|pigeon forge|gatlinburg|dandridge|newport|morristown|jefferson city|rogersville|greeneville|johnson city|jonesborough|kingsport|blountville|bristol|elizabethton|maynardville|tazewell|harrogate|jellico|la ?follette),?\s+(?:TN|Tennessee)\b/i;
+export const isFar = (t) => FAR_ZIP.test(t) || (FAR_TOWN.test(t) && !/\bnashville\b/i.test(t));
 export async function dealsWaiting(client) {
   const left = Math.min(PER_VISIT, PER_DAY - await gradedToday(client.id)); if (left <= 0) return { deals: [], note: "That's the limit for today. Stop here." };
   const rows = await db(`engine_deals?client_id=eq.${client.id}&status=eq.scoring&received_at=gt.${new Date(Date.now() - 3 * 864e5).toISOString()}&select=id,source,raw,posted_at,received_at&order=received_at.desc&limit=60`);
-  const pick = rows.sort((a, b) => facts(b.raw) - facts(a.raw)).slice(0, left); // the ones with real numbers first
+  const pick = rows.sort((a, b) => isFar(a.raw) - isFar(b.raw) || facts(b.raw) - facts(a.raw)).slice(0, left); // close to Nashville first, then the ones with real numbers
   if (!pick.length) return { deals: [], note: "Nothing is waiting. Stop here." };
-  return { how_to_grade: (await analystPrompt()).slice(0, 6000), buyers_box: client.buy_box, deals: pick.map((d) => ({ deal: d.id, posted: d.posted_at || d.received_at, post: d.raw.slice(0, d.source === "email" ? 9000 : 2500) })), still_waiting: rows.length - pick.length };
+  return { how_to_grade: (await analystPrompt()).slice(0, 6000), buyers_box: client.buy_box, deals: pick.map((d) => ({ deal: d.id, ...(isFar(d.raw) ? { far_from_nashville: true } : {}), posted: d.posted_at || d.received_at, post: d.raw.slice(0, d.source === "email" ? 9000 : 2500) })), still_waiting: rows.length - pick.length };
 }
 export async function fileGrades(client, list) {
   const out = [], day = PER_DAY - await gradedToday(client.id), str = (v, n) => (v == null ? null : String(v).slice(0, n)), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map((x) => String(x).slice(0, 160));
