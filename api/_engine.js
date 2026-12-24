@@ -235,10 +235,10 @@ async function gradedToday(id) { return (await db(`engine_deals?client_id=eq.${i
 const facts = (t) => (/\$\s?\d|\b\d{2,3}k\b/i.test(t) ? 2 : 0) + (/\b\d{2,5}\s+[A-Z][a-z]+/.test(t) ? 1 : 0) + (/\barv\b/i.test(t) ? 1 : 0);
 export async function dealsWaiting(client) {
   const left = Math.min(PER_VISIT, PER_DAY - await gradedToday(client.id)); if (left <= 0) return { deals: [], note: "That's the limit for today. Stop here." };
-  const rows = await db(`engine_deals?client_id=eq.${client.id}&status=eq.scoring&received_at=gt.${new Date(Date.now() - 3 * 864e5).toISOString()}&select=id,raw,posted_at,received_at&order=received_at.desc&limit=60`);
+  const rows = await db(`engine_deals?client_id=eq.${client.id}&status=eq.scoring&received_at=gt.${new Date(Date.now() - 3 * 864e5).toISOString()}&select=id,source,raw,posted_at,received_at&order=received_at.desc&limit=60`);
   const pick = rows.sort((a, b) => facts(b.raw) - facts(a.raw)).slice(0, left); // the ones with real numbers first
   if (!pick.length) return { deals: [], note: "Nothing is waiting. Stop here." };
-  return { how_to_grade: (await analystPrompt()).slice(0, 6000), buyers_box: client.buy_box, deals: pick.map((d) => ({ deal: d.id, posted: d.posted_at || d.received_at, post: d.raw.slice(0, 2500) })), still_waiting: rows.length - pick.length };
+  return { how_to_grade: (await analystPrompt()).slice(0, 6000), buyers_box: client.buy_box, deals: pick.map((d) => ({ deal: d.id, posted: d.posted_at || d.received_at, post: d.raw.slice(0, d.source === "email" ? 9000 : 2500) })), still_waiting: rows.length - pick.length };
 }
 export async function fileGrades(client, list) {
   const out = [], day = PER_DAY - await gradedToday(client.id), str = (v, n) => (v == null ? null : String(v).slice(0, n)), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map((x) => String(x).slice(0, 160));

@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { db, json, sha256 } from "./_sable.js";
 import { saveFile } from "./_files.js";
 import { dealsWaiting, fileGrades, PER_VISIT } from "./_engine.js";
+import { nextContract, contractPage, hasContract, finishContract, returnContract, waiting } from "./_contracts.js";
 import { steps, KEYS, today } from "../public/sable/desk/closings.js";
 import { plan, WIRE } from "../public/sable/desk/coordinator.js";
 
@@ -19,6 +20,7 @@ Each session: call today, handle what it lists, then read new mail about these f
 5. Don't give legal advice or decide repairs, price, or whether to end a contract. Those belong to the agent and client.
 6. The contract controls. When a date is blank or unclear, leave it out and say so. Never guess a date.
 7. A file you open is held until a person checks its dates against the contract. No messages are written for it before then.
+Contracts people add on the desk: call next_contract, read every page, and look at the signature and initial pages with contract_page. Then call open_file with the contract's id. The desk shows it right away and the stored copy is deleted. If the binding or closing date is blank, it isn't fully signed, or the address is already open, don't guess: call return_contract and say plainly what's needed. The people who use the desk read that note.
 8. Keep this company's information out of every other company's work and out of the owner's own deals.`;
 
 // Companies with lead gen also get their deals graded here.
@@ -38,7 +40,10 @@ const TOOLS = [
   { name: "today", description: "Start here. Messages to send today with who, subject and draft, files held for a date check, and steps that are overdue.", inputSchema: obj({}), annotations: { readOnlyHint: true } },
   { name: "list_files", description: "Every open file with its next step and closing date.", inputSchema: obj({}), annotations: { readOnlyHint: true } },
   { name: "get_file", description: "One file: contacts, dates, every step with its key, and recent history.", inputSchema: obj({ file: ID }, ["file"]), annotations: { readOnlyHint: true } },
-  { name: "open_file", description: "Open a file from a signed contract you have read. It is held until a person checks the dates.", inputSchema: obj({ ...FILE, source: S("Page and exact words for the binding and closing dates") }, ["address", "binding_on", "closing_on", "source"]) },
+  { name: "open_file", description: "Open a file from a signed contract you have read. It is held until a person checks the dates.", inputSchema: obj({ ...FILE, source: S("Page and exact words for the binding and closing dates"), contract: S("The id from next_contract, if it came from there"), watch: S("What a person must look at: blanks, missing signatures or initials, special stipulations, changed deadlines") }, ["address", "binding_on", "closing_on", "source"]) },
+  { name: "next_contract", description: "The oldest signed contract someone added on the desk and nobody has read yet, with the words on each page.", inputSchema: obj({ contract: S("Only to keep reading the same one"), from_page: { type: "integer" } }), annotations: { readOnlyHint: true } },
+  { name: "contract_page", description: "A picture of one contract page. Use it for signatures, initials, handwriting and scans.", inputSchema: obj({ contract: S("The id from next_contract"), page: { type: "integer" } }, ["contract", "page"]), annotations: { readOnlyHint: true } },
+  { name: "return_contract", description: "Hand a contract back to the people on the desk because it can't be opened yet. They see the reason.", inputSchema: obj({ contract: S("The id from next_contract"), reason: S("What's missing or wrong, in plain words") }, ["contract", "reason"]) },
   { name: "add_contacts", description: "Add or correct the people on a file.", inputSchema: obj({ file: ID, title_company: FILE.title_company, title_email: FILE.title_email, lender: FILE.lender, other_agent: FILE.other_agent, client: FILE.client, agent_email: FILE.agent_email, broker_email: FILE.broker_email }, ["file"]) },
   { name: "settle", description: "Mark steps done, or move a step's date, from what someone wrote. The exact words are required and kept in the file's history.", inputSchema: obj({ file: ID, from: S("Who said it"), steps: { type: "array", minItems: 1, maxItems: 15, items: obj({ step: S("Step key", { enum: KEYS.filter((k) => k !== "wire") }), done: { type: "boolean" }, due: D("New date"), quote: S("Their exact words") }, ["step", "quote"]) } }, ["file", "from", "steps"]) },
   { name: "log_sent", description: "Record that a message from today was approved and really sent. Starts the follow-up clock.", inputSchema: obj({ file: ID, message: S("The message id from today") }, ["file", "message"]) },
@@ -65,17 +70,22 @@ async function run(p, name, a) {
   const put = async (v) => { const r = await saveFile(me, v), d = await r.json(); if (!r.ok) bad(d.error); return d.file; };
   const parties = (old = {}) => { const m = { lender: a.lender, other_agent: a.other_agent, client: a.client, agent: a.agent_email, broker: a.broker_email }; return { ...old, ...Object.fromEntries(Object.entries(m).filter(([, v]) => v)) }; };
   if (name === "today") {
-    const files = await open();
-    return { company: c.name, date: today(), send: files.flatMap((f) => plan(f, c.setup || {})).sort((x, y) => x.rank - y.rank).map((m) => ({ file: m.file, message: m.id, address: m.address, to: m.to, who: m.who, why: m.why, call_instead: !!m.call, subject: m.subject, body: m.body })),
+    const files = await open(), docs = (await waiting(c.id).catch(() => [])).filter((d) => !d.note);
+    return { company: c.name, date: today(), contracts_to_read: docs.length, send: files.flatMap((f) => plan(f, c.setup || {})).sort((x, y) => x.rank - y.rank).map((m) => ({ file: m.file, message: m.id, address: m.address, to: m.to, who: m.who, why: m.why, call_instead: !!m.call, subject: m.subject, body: m.body })),
       held_for_date_check: files.filter(held).map((f) => ({ file: f.id, address: f.address })), overdue: files.map(brief).filter((f) => f.overdue.length).map(({ file, address, overdue }) => ({ file, address, overdue })),
       who_approves: c.setup?.approver || "Not set. Ask the owner.", who_may_write_to_clients: c.setup?.clients || "Not set. Go through the agent.", call_when_a_deadline_is_at_risk: c.setup?.escalate || "Not set. Ask the owner." };
   }
   if (name === "list_files") return { company: c.name, files: (await open()).map(brief) };
   if (name === "get_file") { const f = await one(); return { ...brief(f), status: f.status, contacts: { title: [f.title_company, f.title_email].filter(Boolean).join(", "), ...f.parties }, dates: { binding: f.binding_on, earnest: f.earnest_on, inspection: f.inspection_on, resolution: f.resolution_on, closing: f.closing_on }, price: f.price, steps: steps(f).map((s) => ({ step: s.k, what: s.t, due: s.due, waiting_on: s.who, done: s.done, asked: f.items?.[s.k]?.asks || 0, person_decides: s.agent })), history: (f.log || []).slice(-12) }; }
+  if (name === "next_contract") return nextContract(c.id, a);
+  if (name === "contract_page") return contractPage(c.id, a);
+  if (name === "return_contract") return returnContract(c.id, a);
   if (name === "open_file") {
+    if (a.contract && !(await hasContract(c.id, a.contract))) bad("That contract isn't waiting any more.");
     const same = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, ""), twin = (await open()).find((f) => same(f.address) === same(a.address)); if (twin) bad(`That address is already open as file ${twin.id}.`);
     const v = {}; for (const k of ["address", "side", "financed", "assigned", "binding_on", "closing_on", "earnest_on", "inspection_on", "resolution_on", "price", "earnest", "title_company", "title_email", "owner"]) if (a[k] != null) v[k] = a[k];
-    const f = await put({ ...v, parties: parties(), check: String(a.source || "").slice(0, 600) || "No source given" });
+    const f = await put({ ...v, parties: parties(), check: [String(a.source || "").slice(0, 700) || "No source given", String(a.watch || "").slice(0, 700)].filter(Boolean).join("\nLook at: ") });
+    if (a.contract) await finishContract(c.id, a.contract).catch((e) => console.error("contract cleanup", e.message));
     return { opened: f.id, held_for_date_check: true, next: "Tell the person to open this file in Sable, check the dates against the contract, and tap Dates checked." };
   }
   if (name === "add_contacts") { const f = await one(), v = { id: f.id, parties: parties(f.parties) }; for (const k of ["title_company", "title_email"]) if (a[k]) v[k] = a[k]; await put(v); return { saved: true }; }
@@ -110,6 +120,6 @@ export async function operator(request, key) {
   if (m.method === "tools/list") return ok({ tools: toolsFor(p) });
   if (m.method !== "tools/call") return no(-32601, "Not supported.");
   if (!toolsFor(p).some((t) => t.name === m.params?.name)) return no(-32602, "Unknown tool.");
-  try { return ok({ content: [{ type: "text", text: JSON.stringify(await run(p, m.params.name, m.params.arguments || {})) }] }); }
-  catch (e) { const hide = /^db /.test(e.message); if (hide) console.error("operator", e.message); return ok({ isError: true, content: [{ type: "text", text: hide ? "Couldn't reach the files. Try again." : e.message }] }); }
+  try { const r = await run(p, m.params.name, m.params.arguments || {}); return ok({ content: [r.image ? { type: "image", data: r.image, mimeType: "image/jpeg" } : { type: "text", text: JSON.stringify(r) }] }); }
+  catch (e) { const hide = /^(db|storage) /.test(e.message); if (hide) console.error("operator", e.message); return ok({ isError: true, content: [{ type: "text", text: hide ? "Couldn't reach the files. Try again." : e.message }] }); }
 }

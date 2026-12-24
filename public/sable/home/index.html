@@ -44,6 +44,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:300 16px var(
 .gate{max-width:390px;margin:0 auto;text-align:center;padding:13vh 16px 40px}.stem{display:block;width:1.5px;height:44px;background:var(--ink);margin:0 auto 24px}.gate .btn{width:100%;text-align:center;margin-top:10px}.gate input{text-align:center;margin-top:24px}
 .swap{max-width:880px;margin:0 auto;padding:0 16px 12px;display:flex;gap:22px}.swap a{text-decoration:none;padding:4px 0;border-bottom:1.5px solid transparent;color:var(--muted)}.swap a[aria-current]{color:var(--ink);border-color:var(--ink)}
 .job{border:1px solid var(--hair);background:var(--card);padding:14px 16px;margin-top:10px}.job.hot{border-color:var(--red)}.job summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr auto;gap:2px 14px}.job summary::-webkit-details-marker{display:none}.job summary .s{grid-column:1/3}.job[open] summary{margin-bottom:6px}
+.wait{display:flex;flex-wrap:wrap;gap:2px 16px;padding:15px 0;align-items:baseline}.wait .t{flex:1 1 200px;overflow-wrap:anywhere}.wait .s{flex-basis:100%}.drop{border:1px dashed #a8a397;padding:26px 20px;margin:20px 0 10px;text-align:center}.drop.over{border:1px solid var(--ink);background:var(--card)}.drop .btn{margin:0;color:var(--q)}.drop p{margin:12px 0 0}
 .person{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:1px solid var(--hair);font-size:14px;align-items:baseline}.person .t{flex:1 1 140px}.addp{display:flex;gap:10px;margin-top:14px}.addp input{margin:0;flex:1;min-width:0}.addp .btn{white-space:nowrap}
 @media(max-width:620px){.two{grid-template-columns:1fr}.go{grid-template-columns:1fr auto}.go .mono{grid-column:1/3}.s{grid-column:1/3}.stat b{font-size:27px}.stat .mono{font-size:9.5px;letter-spacing:.08em}.sheet{padding:18px 22px 70px}.bar,main,.swap{padding-left:22px;padding-right:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -56,6 +57,7 @@ import { steps, risk, chase, intro, update, ics, trail, today, addDays } from "/
 import { plan, planAll, WIRE } from "/sable/desk/coordinator.js";
 import { atPath, homeOf, sides } from "/sable/home/companies.js";
 import { people } from "/sable/desk/people.js";
+import { readPdf } from "/sable/desk/pdf.js";
 import { closing } from "/sable/desk/example.js";
 const Q = new URLSearchParams(location.search), CO = atPath(location.pathname) || { name: "Your company", slug: "", path: location.pathname };
 const DEMO = Q.has("sample") || !CO.slug, $ = (s, el = document) => el.querySelector(s);
@@ -65,7 +67,7 @@ const LEFT = (n) => n == null ? "needs a date" : n < 0 ? `${-n} day${n === -1 ? 
 // A company that buys houses gets the purchase checklist. A brokerage gets agent, lender and commission steps.
 const BUYS = CO.kind === "buyer" || CO.kind === "coordinator", HERE = CO.closings || CO.path, NAME = () => CO.name || session?.client?.name || "Members";
 const SIDE = { buyer: "Buyer side", listing: "Listing side", both: "Both sides" };
-const S = { files: new Map(), setup: {}, tab: "today", ready: false }; let session = null, supa = null, demoId = 10;
+const S = { files: new Map(), waiting: [], setup: {}, tab: "today", ready: false }; let session = null, supa = null, demoId = 10;
 document.title = `${CO.name || "Closings"} · sable`;
 
 /* ---------- screens ---------- */
@@ -84,7 +86,9 @@ function draw() {
 }
 const openFiles = () => [...S.files.values()].filter((f) => f.status === "open");
 const go = (f, tag, title, right, cls, sub) => `<li><button class="go" data-file="${f.id}"><span class="mono">${tag}</span><span class="t">${esc(title)}</span><span class="d ${cls}">${right}</span><span class="s">${esc(sub)}</span></button></li>`;
-const wire = () => document.querySelectorAll("[data-file]").forEach((b) => b.onclick = () => openFile(+b.dataset.file));
+// Contracts someone added that haven't become a file yet.
+const waits = () => S.waiting.length ? `<h2>New contracts</h2><p class="hint">Each one turns into a file once it's read. You check the dates before anything goes out.</p><ul class="rows">${S.waiting.map((d) => `<li class="wait"><span class="t">${esc(d.name)}</span><button class="ask" data-drop="${d.id}">Remove</button><span class="s${d.note ? " late" : ""}">${d.note ? `Needs you: ${esc(d.note)}` : `Waiting to be read. ${d.pages} page${d.pages === 1 ? "" : "s"}, added ${DAY(today(new Date(d.at)))}${d.by ? ` by ${esc(d.by)}` : ""}.`}</span></li>`).join("")}</ul>` : "";
+const wire = () => { document.querySelectorAll("[data-drop]").forEach((b) => b.onclick = async () => { b.disabled = true; try { S.waiting = (await patch({ contract: { id: b.dataset.drop, remove: true } })).waiting; draw(); } catch (x) { b.disabled = false; b.textContent = "Didn't work. Try again"; } }); document.querySelectorAll("[data-file]").forEach((b) => b.onclick = () => openFile(+b.dataset.file)); };
 function drawToday() {
   const fs = openFiles(), all = fs.flatMap((f) => steps(f).filter((s) => !s.done).map((s) => ({ f, s })));
   const act = all.filter(({ s }) => s.state === "late" || s.state === "soon").sort((a, b) => a.s.due.localeCompare(b.s.due)), late = act.filter((x) => x.s.state === "late");
@@ -92,17 +96,20 @@ function drawToday() {
   const who = Object.entries(Object.groupBy ? Object.groupBy(act, (x) => x.s.who) : act.reduce((m, x) => ((m[x.s.who] ||= []).push(x), m), {})).sort((a, b) => b[1].length - a[1].length);
   const seen = {}; for (const f of fs) (seen[f.address.toLowerCase().replace(/[^a-z0-9]/g, "")] ||= []).push(f);
   const twice = Object.values(seen).filter((l) => l.length > 1);
+  const due = planAll(fs, S.setup), add = `<div class="acts"><button class="btn solid" id="new">Add a contract</button></div>`;
   const list = (rows) => `<ul class="rows">${rows.map(({ f, s }) => go(f, s.agent ? "Agent decides" : s.state === "late" ? "Overdue" : "Coming up", s.t, LEFT(s.left), s.state, `${f.address}. Waiting on ${s.who}.${f.owner ? ` ${f.owner}'s file.` : ""}`)).join("")}</ul>`;
   $("#view").innerHTML = `${DEMO || !S.files.size ? `<div id="ex"></div>` : ""}<div class="stats"><div class="stat${late.length ? " bad" : ""}"><b>${late.length}</b><span class="mono">Overdue</span></div><div class="stat"><b>${act.length - late.length}</b><span class="mono">Due in 2 days</span></div><div class="stat"><b>${BUYS ? USD(fs.reduce((n, f) => n + risk(f).out, 0)) : fs.filter((f) => f.closing_on >= today() && f.closing_on <= addDays(today(), 7)).length}</b><span class="mono">${BUYS ? "Earnest money out" : "Closing this week"}</span></div></div>
     ${fs.filter((f) => f.items?._check).map((f) => `<div class="note"><b>Check the dates on ${esc(f.address)}.</b> Sable opened this file. Nothing goes out on it until a person checks. <button class="ask" data-file="${f.id}">Open it</button></div>`).join("")}
     ${twice.map((l) => `<div class="note"><b>Same address on ${l.length} open files:</b> ${esc(l[0].address)}. Check that this isn't a duplicate.</div>`).join("")}
-    <h2>Ready to send</h2><p class="hint">Sable wrote these from your open files. Read each one, send it from your own email, then tap Sent. It follows up if nobody answers.</p><div id="jobs"></div>
-    <div class="acts"><button class="btn solid" id="new">Start a file</button></div>
-    <h2 style="margin-top:0">Needs someone</h2>${act.length ? list(act) : `<p class="blank">${fs.length ? "Nothing is due in the next two days." : "No open files yet. Start one from a signed contract."}</p>`}
+    ${waits()}
+    ${fs.length ? "" : add}
+    <h2${fs.length ? "" : ` style="margin-top:0"`}>Ready to send</h2>${due.length ? `<p class="hint">Sable wrote these from your open files. Read each one, send it from your own email, then tap Sent. It follows up if nobody answers.</p>` : ""}<div id="jobs"></div>
+    ${fs.length ? add : ""}
+    <h2${fs.length ? ` style="margin-top:0"` : ""}>Needs someone</h2>${act.length ? list(act) : `<p class="blank">${fs.length ? "Nothing is due in the next two days." : "No open files yet. Add a signed contract to start one."}</p>`}
     ${undated.length ? `<h2>Missing a date</h2><p class="hint">These can't be watched until someone enters the date from the contract.</p>${list(undated)}` : ""}
     ${who.length ? `<h2>Who we're waiting on</h2><ul class="rows">${who.map(([w, l]) => `<li><div class="go"><span class="mono">${l.length} item${l.length > 1 ? "s" : ""}</span><span class="t">${esc(w)}</span><span class="d"></span><span class="s">${esc([...new Set(l.map((x) => x.f.address))].join(" · "))}</span></div></li>`).join("")}</ul>` : ""}`;
   if ($("#ex")) closing($("#ex"), BUYS ? "purchases" : "brokerage");
-  wire(); $("#new").onclick = startFile; jobs($("#jobs"), planAll(fs, S.setup), drawToday);
+  wire(); $("#new").onclick = startFile; jobs($("#jobs"), due, drawToday);
 }
 /* The bot's messages. Nothing here sends by itself. */
 function jobs(el, list, again) {
@@ -110,7 +117,7 @@ function jobs(el, list, again) {
     ${m.call ? `<div class="note" style="margin-top:8px"><b>Pick up the phone.</b> ${m.tries} messages and no answer logged. You can still send this one after.</div>` : ""}
     ${m.to.length ? "" : `<div class="note" style="margin-top:8px">No email on file for ${esc(m.who)}. <button class="ask" data-fix>Add it</button></div>`}
     <label>To<input class="to" value="${esc(m.to.join(", "))}" placeholder="name@company.com"></label><label>Subject<input class="su" value="${esc(m.subject)}"></label><label>Message<textarea rows="${Math.min(18, m.body.split("\n").length + 3)}">${esc(m.body)}</textarea></label>
-    <div class="acts" style="margin:12px 0 0"><button class="btn solid ml">Open in email</button><button class="btn cp">Copy</button><button class="btn" data-sent>Sent</button><button class="btn" data-skip>Not today</button></div><p class="late" role="alert"></p></details>`).join("") : `<p class="blank">Nothing to send right now. Messages show up here when someone owes you something.</p>`;
+    <div class="acts" style="margin:12px 0 0"><button class="btn solid ml">Open in email</button><button class="btn cp">Copy</button><button class="btn" data-sent>Sent</button><button class="btn" data-skip>Not today</button></div><p class="late" role="alert"></p></details>`).join("") : `<p class="blank">${openFiles().length ? "Nothing to send right now. When someone owes you something, Sable will write the message and put it here." : "Nothing yet. Once a contract is in, Sable will write the messages here: the first note to title, the reminders, the follow-ups. You read each one and send it from your own email."}</p>`;
   el.querySelectorAll(".job").forEach((d) => {
     const m = list[+d.dataset.i], q = (v) => encodeURIComponent(v); copy(d);
     $(".ml", d).onclick = () => location.href = `mailto:${$(".to", d).value.split(/[,;\s]+/).filter(Boolean).map(q).join(",")}?subject=${q($(".su", d).value)}&body=${q($("textarea", d).value)}`;
@@ -121,7 +128,7 @@ function jobs(el, list, again) {
 }
 function drawFiles() {
   const rank = { open: 0, closed: 1, dead: 2 }, l = [...S.files.values()].sort((a, b) => rank[a.status] - rank[b.status] || a.closing_on.localeCompare(b.closing_on));
-  $("#view").innerHTML = `<div class="acts"><button class="btn solid" id="new">Start a file</button></div>${l.length ? `<ul class="rows">${l.map((f) => { const r = risk(f); return go(f, SIDE[f.side] || "Purchase", f.address, f.status === "open" ? `closes ${DAY(f.closing_on)}` : f.status === "closed" ? "closed" : "ended", "", f.status !== "open" ? "" : (r.next ? `Next: ${r.next.t}, ${LEFT(r.next.left)}.` : "Every dated step is done.") + (f.owner ? ` ${f.owner}'s file.` : "")); }).join("")}</ul>` : `<p class="blank">No files yet.</p>`}`;
+  $("#view").innerHTML = `<div class="acts"><button class="btn solid" id="new">Add a contract</button></div>${waits()}${l.length ? `<ul class="rows">${l.map((f) => { const r = risk(f); return go(f, SIDE[f.side] || "Purchase", f.address, f.status === "open" ? `closes ${DAY(f.closing_on)}` : f.status === "closed" ? "closed" : "ended", "", f.status !== "open" ? "" : (r.next ? `Next: ${r.next.t}, ${LEFT(r.next.left)}.` : "Every dated step is done.") + (f.owner ? ` ${f.owner}'s file.` : "")); }).join("")}</ul>` : `<p class="blank">No files yet.</p>`}`;
   wire(); $("#new").onclick = startFile;
 }
 /* The questions nobody thinks to ask until a file goes wrong. */
@@ -154,9 +161,12 @@ function sheet(html) { if (!document.body.classList.contains("open")) back = doc
 function shut() { document.body.classList.remove("open"); draw(); (back?.isConnected ? back : $(".tab[aria-selected=true]"))?.focus(); }
 $("#veil").onclick = shut; addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("open")) shut(); });
 function startFile() {
-  sheet(`<h1>Start a file</h1><p class="hint">Send the signed contract and Sable fills in the dates for you to check. Or type them in.</p>
-    <div class="acts">${DEMO ? `<button class="btn solid" id="try">Read a sample contract</button>` : !S.reads ? `<a class="btn solid" id="mailc" href="mailto:team@sable.estate?subject=${encodeURIComponent(`New contract: ${NAME()}`)}&body=${encodeURIComponent("The signed contract is attached.\n\nProperty:\nWho has it:\n")}">Email us the contract</a>` : `<label class="btn solid" style="margin:0;color:var(--q)">Choose the contract PDF<input type="file" id="pdf" accept="application/pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>`}<button class="btn" id="type">Type it in</button></div>
-    ${DEMO || S.reads ? `<p class="hint">PDF, up to 3 MB. The contract goes to our AI provider to be read. Sable doesn't keep a copy.</p>` : `<p class="hint">Attach the signed contract and send it. We'll open the file and hold it until you check the dates. Need it open now? Type the dates in.</p>`}<p id="st" role="status"></p>`);
+  sheet(`<h1>Add a contract</h1><p class="hint">Add the signed PDF. Sable reads it and opens the file, and you check the dates.</p>
+    ${DEMO || S.reads ? "" : `<div class="drop" id="dz"><label class="btn solid">Choose the PDF<input type="file" id="add" accept="application/pdf,.pdf" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label><p class="hint">Or drop it here. Up to ${40} pages.</p></div><p id="st" role="status"></p>`}
+    <div class="acts">${DEMO ? `<button class="btn solid" id="try">Read a sample contract</button>` : !S.reads ? `<a class="btn" id="mailc" href="mailto:team@sable.estate?subject=${encodeURIComponent(`New contract: ${NAME()}`)}&body=${encodeURIComponent("The signed contract is attached.\n\nProperty:\nWho has it:\n")}">Email it instead</a>` : `<label class="btn solid" style="margin:0;color:var(--q)">Choose the contract PDF<input type="file" id="pdf" accept="application/pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>`}<button class="btn" id="type">Type it in</button></div>
+    ${DEMO || S.reads ? `<p class="hint">PDF, up to 3 MB. The contract goes to our AI provider to be read. Sable doesn't keep a copy.</p>` : `<p class="hint">Need the file open right now? Type the dates in. The contract goes to our AI provider to be read. Sable keeps it private until then and deletes its copy once the file is open.</p>`}${DEMO || S.reads ? `<p id="st" role="status"></p>` : ""}`);
+  if ($("#add")) { const dz = $("#dz"); $("#add").onchange = (e) => addContracts([...e.target.files]);
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); }; dz.ondragleave = () => dz.classList.remove("over"); dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); addContracts([...e.dataTransfer.files]); }; }
   $("#type").onclick = () => form({});
   if (DEMO) $("#try").onclick = () => form({}, sampleRead());
   else if ($("#pdf")) $("#pdf").onchange = async (e) => {
@@ -169,6 +179,19 @@ function startFile() {
       if (!r.ok) throw new Error(j.error || "Couldn't read that one. Type the dates in."); form({}, j.found);
     } catch (x) { if (st.isConnected) st.textContent = x.message; }
   };
+}
+// Opens each PDF here, sends it a page at a time, and leaves it waiting to be read.
+let adding = false;
+async function addContracts(files) {
+  if (adding || !files.length) return; adding = true; const say = (t) => { const s = $("#st"); if (s) s.textContent = t; }; $("#dz")?.setAttribute("aria-busy", "true");
+  try {
+    for (const f of files) {
+      const id = crypto.randomUUID(); say(`Opening ${f.name}`);
+      const pages = await readPdf(f, async (n, all, jpg) => { say(`Adding ${f.name}, page ${n} of ${all}`); await patch({ contract: { id, page: n, jpg } }); }, true);
+      S.waiting = (await patch({ contract: { id, name: f.name.replace(/\.pdf$/i, ""), pages } })).waiting;
+    }
+    adding = false; if ($("#dz")) shut(); else if (!document.body.classList.contains("open")) draw();
+  } catch (x) { adding = false; say(x.message); $("#dz")?.removeAttribute("aria-busy"); if ($("#add")) $("#add").value = ""; }
 }
 /* Paste what they wrote back. It proposes, a person ticks, then it saves. */
 function reply(f, open, box, put) {
@@ -267,9 +290,10 @@ async function enter(c) {
     const [a, b] = await Promise.all([supa.from("engine_files").select("*").order("closing_on", { ascending: false }).limit(500), supa.from("engine_clients").select("setup")]);
     if (a.error) throw new Error("Couldn't load your files. Refresh to try again."); S.files = new Map(a.data.map((f) => [f.id, f])); S.setup = b.data?.[0]?.setup || {};
   };
-  await pull(); shell();
+  const waitList = () => patch({ contract: { list: true } }).then((j) => { S.waiting = j.waiting; if (S.tab !== "setup" && !document.body.classList.contains("open") && !document.activeElement?.closest("#view input,#view textarea")) draw(); }).catch(() => {});
+  await pull(); shell(); waitList();
   if (/^#f\d+$/.test(location.hash)) openFile(+location.hash.slice(2)); // from the morning email
-  supa.channel("home").on("postgres_changes", { event: "*", schema: "public", table: "engine_files" }, (p) => { if (p.new?.id) { S.files.set(p.new.id, p.new); if (S.tab !== "setup" && !document.body.classList.contains("open")) draw(); } }).subscribe();
+  supa.channel("home").on("postgres_changes", { event: "*", schema: "public", table: "engine_files" }, (p) => { if (p.new?.id) { if (!S.files.has(p.new.id)) waitList(); S.files.set(p.new.id, p.new); if (S.tab !== "setup" && !document.body.classList.contains("open")) draw(); } }).subscribe();
   const tick = () => { if (Date.now() > c.expires) { try { sessionStorage.removeItem("sable_desk_session"); } catch {} location.reload(); } }; setInterval(tick, 30000); addEventListener("focus", tick);
 }
 /* ---------- sample ---------- */

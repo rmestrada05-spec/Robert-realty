@@ -102,6 +102,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 .person{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:1px solid var(--hair);font-size:14px;align-items:baseline}.person .t{color:var(--ink);flex:1 1 140px}.addp{display:flex;gap:10px;margin-top:14px}.addp input{margin:0;flex:1;min-width:0;font:300 16px var(--sans);padding:10px;border:1px solid #c9c5b9;border-radius:0;background:transparent;color:var(--ink)}.addp .btn{white-space:nowrap}.person .ask{text-decoration:underline;text-underline-offset:3px}.team .note{border:1px solid var(--hair);padding:12px 14px}
 .swap{max-width:880px;margin:0 auto;padding:0 16px 12px;display:flex;gap:22px}.swap a{text-decoration:none;padding:4px 0;border-bottom:1.5px solid transparent;color:var(--muted)}.swap a[aria-current]{color:var(--ink);border-color:var(--ink)}
 .team .row{display:flex;gap:10px}.team select{margin:0;flex:1}
+.pick{position:relative;cursor:pointer}.pick input{position:absolute;opacity:0;width:1px;height:1px}.pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .banner{background:var(--ink);color:var(--q);text-align:center;padding:8px 16px}
 .banner.mono{color:#cfcabe}
 @media (max-width:620px){
@@ -124,6 +125,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 import { steps, risk, chase, trail, today, addDays } from "/sable/desk/closings.js";
 import { homeOf, atPath, sides } from "/sable/home/companies.js";
 import { people } from "/sable/desk/people.js";
+import { readPdf } from "/sable/desk/pdf.js";
 import { inbox } from "/sable/desk/example.js";
 let CFG = window.SABLE || {};
 if (!CFG.supabaseUrl || /YOUR-PROJECT/.test(CFG.supabaseUrl)) {
@@ -172,9 +174,9 @@ function shell(clientName) {
     <div id="ex"></div>
     <section class="stats" id="stats"></section>
     ${EMAIL || (S.team && !DEMO) || (codeSession && !coord()) ? `<details class="team"${EMAIL || innerWidth > 620 ? " open" : ""}><summary class="mono">${S.team && !DEMO ? "Forward a deal" : "Score an email"}</summary>
-      <textarea id="fwd" placeholder="${S.team && !DEMO ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler. It goes in line to be graded against your box."}"></textarea>
+      <textarea id="fwd" placeholder="${S.team && !DEMO ? "Paste a Facebook post, a text from a wholesaler, anything with a deal in it." : "Paste an email or text from a wholesaler, or add a PDF. It goes in line to be graded against your box."}"></textarea>
       <div class="row">${S.clients.length > 1 ? `<select id="fwdc"><option value="">Every client</option>${S.clients.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("")}</select>` : ""}
-      <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button></div><p id="fwdm" role="status"></p></details>` : ""}
+      <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button><label class="btn pick">Add a PDF<input type="file" id="fwdpdf" accept="application/pdf,.pdf"></label></div><p id="fwdm" role="status"></p></details>` : ""}
     ${codeSession && !codeSession.person && !EMAIL ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
     <div class="board"><nav class="tabs" id="tabs" role="tablist"></nav><button class="more l" aria-label="Back to the first tabs" hidden>‹</button><button class="more r" aria-label="More tabs" hidden>›</button></div>
     <ul class="feed" id="feed"></ul>
@@ -184,6 +186,16 @@ function shell(clientName) {
   tabs.addEventListener("scroll", edges, { passive: true });
   for (const [c, n] of [[".more.l", -1], [".more.r", 1]]) $(c).onclick = () => tabs.scrollBy({ left: n * tabs.clientWidth * .7, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   $("#fwdgo")?.addEventListener("click", forward);
+  // The words come out of the PDF here in the browser and land in the box, so they can be read over before scoring.
+  $("#fwdpdf")?.addEventListener("change", async (e) => {
+    const f = e.target.files[0], say = (t) => { $("#fwdm").textContent = t; }; if (!f) return; say("Opening the PDF");
+    try {
+      const text = (await readPdf(f, (n, all) => say(`Reading page ${n} of ${all}`))).join("\n\n").trim();
+      if (text.length < 60) return say("That PDF is a scan, so there are no words to pull out. Type the address, price and repairs instead.");
+      const box = $("#fwd"); box.value = [box.value.trim(), `From ${f.name}:\n${text.slice(0, 8000)}`].filter(Boolean).join("\n\n");
+      say(""); if (coord() && /binding agreement date/i.test(text)) $("#fwdm").innerHTML = `This looks like a purchase contract. Already signed? <a href="${coord()}" style="color:var(--ink)">Add it under Coordinator</a> so its dates get tracked. Still deciding? Score it here.`; else say("Look it over, then score it.");
+    } catch (x) { say(x.message); } finally { e.target.value = ""; }
+  });
   $("#ppl")?.addEventListener("toggle", () => people($("#people"), async (b) => {
     const r = await fetch("/api/sable-desk", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + codeSession.token }, body: JSON.stringify({ people: b }) }), d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || "Didn't work. Try again."); return d;

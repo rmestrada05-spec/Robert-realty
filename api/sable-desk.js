@@ -10,6 +10,7 @@ import { db, json, sha256 } from "./_sable.js";
 import { POST as intake } from "./sable-intake.js";
 import { saveFile, saveSetup } from "./_files.js";
 import { readContract, readReply } from "./_reader.js";
+import { contracts } from "./_contracts.js";
 import { operator } from "./_operator.js";
 import { findPerson, savePeople, stillActive } from "./_people.js";
 
@@ -92,6 +93,7 @@ export async function PATCH(request) {
   const me = await who(request);
   if (!me) return json(401, { error: "Sign in again." });
   let b; try { b = await request.json(); } catch { return json(400, { error: "Send JSON." }); }
+  if (b?.contract) return contracts(me, b.contract);
   if (b?.people) return savePeople(me, b.people);
   if (b?.email) return scoreEmail(me, b.email);
   if (b?.setup) return saveSetup(me, b.setup);
