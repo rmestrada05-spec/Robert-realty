@@ -103,6 +103,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 .swap{max-width:880px;margin:0 auto;padding:0 16px 12px;display:flex;gap:22px}.swap a{text-decoration:none;padding:4px 0;border-bottom:1.5px solid transparent;color:var(--muted)}.swap a[aria-current]{color:var(--ink);border-color:var(--ink)}
 .team .row{display:flex;gap:10px}.team select{margin:0;flex:1}
 .pick{position:relative;cursor:pointer}.pick input{position:absolute;opacity:0;width:1px;height:1px}.pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.find{padding:18px 0 0}.find[hidden]{display:none}.find input{width:100%;font:300 16px var(--sans);padding:12px 13px;border:1px solid #c9c5b9;border-radius:0;background:var(--card);color:var(--ink);-webkit-appearance:none}.find p{margin:10px 0 0;font-size:14px}
 .banner{background:var(--ink);color:var(--q);text-align:center;padding:8px 16px}
 .banner.mono{color:#cfcabe}
 @media (max-width:620px){
@@ -143,8 +144,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const K = (n) => (n == null ? "—" : (n < 0 ? "−$" : "$") + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + "M" : Math.round(Math.abs(n) / 1e3) + "K"));
 const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; };
-const LABEL = { buy: "Buy", negotiate: "Negotiate", inquire: "Inquire", nuance: "Nuance", pass: "Pass", scoring: "In line", error: "Held" };
-const TABS = [["all", "Fits"], ["buy", "Buy"], ["negotiate", "Negotiate"], ["inquire", "Inquire"], ["nuance", "Nuance"], ["working", "Working"], ["closings", "Closings"], ["score", "Scoreboard"], ["pass", "Pass review"], ["older", "Older"]];
+const LABEL = { buy: "Buy", negotiate: "Negotiate", inquire: "Inquire", nuance: "Nuance", pass: "Pass", scoring: "In line", error: "Not graded" };
+const TABS = [["all", "Fits"], ["every", "Every deal"], ["buy", "Buy"], ["negotiate", "Negotiate"], ["inquire", "Inquire"], ["nuance", "Nuance"], ["working", "Working"], ["closings", "Closings"], ["score", "Scoreboard"], ["pass", "Pass review"], ["older", "Older"]];
 const FITS = ["buy", "negotiate", "inquire", "scoring"];
 const STEPS = { pursuing: "Pursuing", offered: "Offered", bought: "Bought", passed: "Passed" };
 const WHY = ["Price", "Area", "Condition", "Numbers don't work", "Already sold", "Bad info"];
@@ -154,12 +155,13 @@ const FRESH_DAYS = 14;
 const stale = (d) => Date.now() - Math.max(new Date(d.received_at), new Date(d.last_checked_at || 0)) > FRESH_DAYS * 864e5;
 const working = (d) => ["pursuing", "offered", "bought"].includes(d.outcome);
 const alive = (d) => !GONE[d.listing_status] && !stale(d) && !d.outcome;
-const inTab = (d, k) => k === "working" ? working(d)
+const inTab = (d, k) => k === "every" ? true : k === "working" ? working(d)
   : k === "older" ? !working(d) && !alive(d) && bucketOf(d) !== "pass" && bucketOf(d) !== "error"
   : k === "pass" ? bucketOf(d) === "pass"
   : alive(d) && (k === "all" ? FITS.includes(bucketOf(d)) : bucketOf(d) === k);
 const S = { deals: new Map(), tab: "all", team: false, clients: [], live: false, fresh: new Set(), files: null, score: null }; // files stays null until the closings table exists
-const bucketOf = (d) => d.status === "scoring" ? "scoring" : d.status === "error" ? "error" : (d.review_bucket || d.bucket);
+// Nothing older than 3 days gets handed over to be graded, so don't say it's in line.
+const bucketOf = (d) => d.status === "scoring" ? (Date.now() - new Date(d.received_at) > 3 * 864e5 ? "error" : "scoring") : d.status === "error" ? "error" : (d.review_bucket || d.bucket);
 
 /* ---------- render ---------- */
 function shell(clientName) {
@@ -179,12 +181,15 @@ function shell(clientName) {
       <button class="btn solid" id="fwdgo">${S.team ? "Run it" : "Score it"}</button><label class="btn pick">Add a PDF<input type="file" id="fwdpdf" accept="application/pdf,.pdf"></label></div><p id="fwdm" role="status"></p></details>` : ""}
     ${codeSession && !codeSession.person && !EMAIL ? `<details class="team" id="ppl"><summary class="mono">People</summary><div id="people"></div></details>` : ""}
     <div class="board"><nav class="tabs" id="tabs" role="tablist"></nav><button class="more l" aria-label="Back to the first tabs" hidden>‹</button><button class="more r" aria-label="More tabs" hidden>›</button></div>
+    <form class="find" id="find" hidden><input type="search" id="q" placeholder="Search a street, city or wholesaler" aria-label="Search every deal" maxlength="60"><p id="found" role="status"></p></form>
     <ul class="feed" id="feed"></ul>
+    <button class="btn" id="older" style="margin-top:22px;cursor:pointer" hidden>Show more</button>
   </main>`;
   $("#out")?.addEventListener("click", async () => { try { sessionStorage.removeItem("sable_desk_code"); } catch {} try { sessionStorage.removeItem("sable_desk_session"); } catch {} if (supa && !codeSession) await supa.auth.signOut(); location.href = location.pathname; });
   const tabs = $("#tabs");
   tabs.addEventListener("scroll", edges, { passive: true });
   for (const [c, n] of [[".more.l", -1], [".more.r", 1]]) $(c).onclick = () => tabs.scrollBy({ left: n * tabs.clientWidth * .7, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  $("#q").oninput = search; $("#find").onsubmit = (e) => { e.preventDefault(); $("#q").blur(); }; $("#older").onclick = showMore;
   $("#fwdgo")?.addEventListener("click", forward);
   // The words come out of the PDF here in the browser and land in the box, so they can be read over before scoring.
   $("#fwdpdf")?.addEventListener("change", async (e) => {
@@ -223,21 +228,55 @@ function draw() {
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span class="mono">${l}</span></div>`).join("");
 
   $("#tabs").innerHTML = TABS.filter(([k]) => k !== "closings" || (S.files && !coord())).map(([k, l]) => {
-    const n = k === "score" ? "" : k === "closings" ? [...S.files.values()].filter((f) => f.status === "open").length : count(k);
+    const n = k === "score" ? "" : k === "every" ? Math.max(S.total || 0, all.length) : k === "closings" ? [...S.files.values()].filter((f) => f.status === "open").length : count(k);
     return `<button class="tab mono" role="tab" data-k="${k}" aria-selected="${S.tab === k}">${l}<i>${n}</i></button>`;
   }).join("");
   $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { S.tab = b.dataset.k; draw(); const on = $("#tabs [aria-selected=true]"), t = $("#tabs"); t.scrollTo({ left: on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2, behavior: "smooth" }); } };
   edges();
 
+  $("#find").hidden = S.tab !== "every"; $("#older").hidden = true;
   // The example stays up until something real fits. A redraw leaves it running.
   const ex = $("#ex"), need = EMAIL && (DEMO || (S.ready && !all.length)); // Scale is live, so it never needs one
   if (need && !ex.firstChild) inbox(ex); else if (!need) ex.innerHTML = "";
   if (S.tab === "closings" && S.files) return drawClosings();
   if (S.tab === "score") return drawScore();
+  if (S.tab === "every") return drawEvery(all);
   const list = all.filter((d) => inTab(d, S.tab));
   $("#feed").innerHTML = list.length ? list.map(row).join("") : `<li class="empty"><span class="stem"></span><span class="mono">${S.tab === "all" ? (EMAIL ? "Paste an email above. Its grade lands here." : "Watching. Fits land here.") : "Nothing here yet"}</span></li>`;
   $("#feed").onclick = (e) => { const li = e.target.closest(".deal"); if (li) openDeal(+li.dataset.id); };
   S.fresh.clear();
+}
+
+/* ---------- every deal, passed ones and all ---------- */
+const E = { show: 40, q: "", hits: null, busy: false };
+const ours = (q) => !coord() ? q : EMAIL ? q.eq("source", "email") : q.neq("source", "email"); // the same split as mine()
+const words = (d) => [d.headline, d.address, d.city, d.zip, d.contact, d.raw].join(" ").toLowerCase();
+function drawEvery(all) {
+  const list = E.q ? all.filter((d) => E.hits?.has(d.id) || E.q.split(" ").every((w) => words(d).includes(w))) : all, total = Math.max(S.total || 0, all.length);
+  $("#found").textContent = E.q ? (E.busy ? "Searching" : `${list.length}${E.hits?.size >= 200 ? "+" : ""} found out of ${total}.`) : `Everything Sable has read, newest first. Passes and ungraded ones too.`;
+  $("#feed").innerHTML = list.slice(0, E.show).map(row).join("") || `<li class="empty"><span class="mono">${E.q ? (E.busy ? "Searching" : "Nothing matches that") : "Nothing read yet"}</span></li>`;
+  $("#feed").onclick = (e) => { const li = e.target.closest(".deal"); if (li) openDeal(+li.dataset.id); };
+  const more = list.length > E.show || (!E.q && all.length < total), b = $("#older"); b.hidden = !more; b.disabled = E.busy; b.textContent = E.busy ? "Loading" : "Show more";
+  S.fresh.clear();
+}
+async function showMore() {
+  const have = [...S.deals.values()].filter(mine); E.show += 40;
+  if (!E.q && E.show > have.length && have.length < (S.total || 0)) { // past what's loaded: fetch the next batch
+    E.busy = true; draw(); const last = have.reduce((m, d) => d.received_at < m ? d.received_at : m, have[0].received_at);
+    const { data } = await ours(supa.from("engine_deals").select("*")).lt("received_at", last).order("received_at", { ascending: false }).limit(200);
+    if (data?.length) data.forEach((d) => S.deals.set(d.id, d)); else S.total = have.length; E.busy = false;
+  }
+  draw();
+}
+let wait = 0;
+function search() {
+  E.q = $("#q").value.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/ +/g, " ").trim(); E.show = 40; E.hits = null; clearTimeout(wait);
+  const q = E.q, all = [...S.deals.values()].filter(mine).length; E.busy = q.length > 1 && !!supa && all < (S.total || 0); draw();
+  if (E.busy) wait = setTimeout(async () => { // look through the ones that aren't loaded yet
+    let r = ours(supa.from("engine_deals").select("*")); for (const w of q.split(" ")) r = r.or(["headline", "address", "city", "zip", "contact", "raw"].map((c) => `${c}.ilike.*${w}*`).join(","));
+    const { data } = await r.order("received_at", { ascending: false }).limit(200); if (E.q !== q) return;
+    (data || []).forEach((d) => S.deals.set(d.id, d)); E.hits = new Set((data || []).map((d) => d.id)); E.busy = false; draw();
+  }, 350);
 }
 
 /* ---------- closings ---------- */
@@ -360,7 +399,7 @@ function row(d) {
     <span class="chip ${b}">${LABEL[b]}${d.review_bucket ? " ·" : ""}</span>
     <span class="h">${esc(d.headline || (d.raw || "").split("\n")[0].slice(0, 90))}</span>
     <span class="mono age">${d.outcome ? STEPS[d.outcome] + (d.owner ? " · " + esc(d.owner) : "") : GONE[d.listing_status] || ago(d.received_at)}</span>
-    ${d.status === "scoring" ? `<div class="reading"></div>` : nums + (d.reason ? `<div class="why">${esc(d.reason)}</div>` : "")}
+    ${b === "scoring" ? `<div class="reading"></div>` : nums + (d.reason ? `<div class="why">${esc(d.reason)}</div>` : "")}
     ${/^https?:\/\//.test(d.source_url || "") ? `<a class="src mono" href="${esc(d.source_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${/facebook\.com|fb\.com/.test(d.source_url) ? "Facebook post" : "Original post"} ↗</a>` : ""}
   </li>`;
 }
@@ -480,6 +519,7 @@ async function member(c) {
 async function pull() {
   const { data: rows } = await supa.from("engine_deals").select("*").order("received_at", { ascending: false }).limit(300);
   (rows || []).forEach((d) => S.deals.set(d.id, d));
+  const { count } = await ours(supa.from("engine_deals").select("id", { count: "exact", head: true })); S.total = count || 0;
   const { data: files, error } = await supa.from("engine_files").select("*").order("closing_on", { ascending: false }).limit(500);
   if (!error) S.files = new Map((files || []).map((f) => [f.id, f]));
   S.score = null; S.ready = true; draw();
